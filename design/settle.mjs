@@ -127,6 +127,7 @@ writeFileSync(path('spec/tables.json'), json(spec) + '\n');
 const lines = (list, per, indent) =>
   Array.from({ length: Math.ceil(list.length / per) }, (_, i) => indent + list.slice(i * per, i * per + per).join(', ') + ',\n').join('');
 const quote = (s) => `'${s}'`;
+const double = (s) => `"${s}"`;
 const hex = (c) => '0x' + c;
 /** A small number as one character, counting from the character 0. */
 const character = (n) => {
@@ -253,6 +254,38 @@ writeFileSync(
     rust(ABOUT.kinds, `pub(crate) static KINDS: [Kind; ${kinds.length}] = [\n${lines(kinds.map((k) => `Kind::new([${k.parts.join(', ')}], ${k.accessory < 0 ? 'None' : `Some(${k.accessory})`}, ${k.start}, ${k.size})`), 2, '    ')}]`),
     rust('The faces of all kinds. A number is `pair * FACES + face`.', `pub(crate) const FACES: u32 = ${faces}`),
     ...partLists.map(([name, about, all]) => rust(about, `pub static ${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${p.chance}, stars: ${p.stars} }`))}`)),
+  ].join('\n'),
+);
+
+const tuple = (items) => `(${items.join(', ')}${items.length === 1 ? ',' : ''})`;
+const tupled = (items, per = 1) => `(\n${lines(items, per, '    ')})`;
+const python = (about, declaration) => `# ${about}\n${declaration}\n`;
+writeFileSync(
+  path('python/src/peeks/_tables.py'),
+  [
+    '# Written by design/settle.mjs. Do not change it by hand.\n# fmt: off\nfrom __future__ import annotations\n',
+    python(ABOUT.salt, `SALT = ${double(SALT)}`),
+    python(ABOUT.light, `LIGHT_PAIRS = ${light}`),
+    python('Hair, face, ink, cheek and tongue of every pair.', `COLOURS = ${tupled(COLOURS.map((r) => tuple(r.map(hex))))}`),
+    python(ABOUT.haircuts, `HAIRCUTS = ${tupled(SHAPES.haircuts.map(double), 6)}`),
+    python(ABOUT.heads, `HEAD_SHAPES = ${tupled(SHAPES.heads.map((l) => `(\n${lines(l.map(double), 6, '        ')}    )`))}`),
+    python(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
+    python(ABOUT.steps, `STEP_SHAPES = ${tupled(steps.map((l) => tuple(l.map(double))))}`),
+    python(ABOUT.cuts, `CUTS = ${tupled(SHAPES.cuts.map(double), 6)}`),
+    python(ABOUT.looks, `LOOKS = (\n${LOOKS.map((l) => `    (\n${lines(l.map(tuple), 8, '        ')}    ),\n`).join('')})`),
+    python(
+      `${ABOUT.accessories}\n# The name, the picture, the one for stepping in, and for each variant the tracks of its letters.`,
+      `ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (\n${accessories.map((a) => {
+        const picture = (p) => `        (\n${rowsOf(p).map((r) => `            "${r}"`).join('\n')}\n        ),\n`;
+        return `    (\n        "${a.name}",\n${picture(a.picture)}${a.stepping ? picture(a.stepping) : '        "",\n'}        ${tuple(a.variants.map(tuple))},\n    ),\n`;
+      }).join('')})`,
+    ),
+    python(ABOUT.ninja, `NINJA = ${ninja}`),
+    python(ABOUT.glasses, `FIRST_GLASSES = ${glasses}`),
+    python('The colours of accessories: one for everyone, or one per pair.', `TRACKS: tuple[tuple[int, ...], ...] = ${tupled(allTracks.map(([colours, pairs]) => tuple((pairs.length ? pairs.map((i) => colours[i]) : colours).map(hex))))}`),
+    python(`${ABOUT.kinds}\n# Pose, wear, head, eyes, accessory, first face and number of faces.`, `KINDS: tuple[tuple[int, int, int, int, int | None, int, int], ...] = ${tupled(kinds.map((k) => tuple([...k.parts, k.accessory < 0 ? 'None' : k.accessory, k.start, k.size])), 4)}`),
+    python('The faces of all kinds. A number is `pair * FACES + face`.', `FACES = ${faces}`),
+    ...partLists.map(([name, about, all]) => python(`${about} Name, chance and stars.`, `${name} = ${tupled(all.map((p) => tuple([double(p.name), p.chance, p.stars])))}`)),
   ].join('\n'),
 );
 

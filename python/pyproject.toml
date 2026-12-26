@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "peeks"
+version = "0.1.0"
+description = "A little pixel face for every person, made from their email or user id. The same on the web, in Rust and in Python."
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "World's Smallest Studio" }]
+keywords = ["avatar", "identicon", "profile picture", "pixel art", "svg", "png"]
+# Older versions do not know every capital letter in the test vectors.
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+  # PyPI refuses packages with this one. Remove to publish.
+  "Private :: Do Not Upload",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/worldssmalleststudio/peeks"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/peeks"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/LICENSE-MIT", "/LICENSE-APACHE"]

@@ -1,0 +1,194 @@
+"""From a number to 144 cells."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from . import _tables as _t
+
+GRID = 12
+
+# The haircuts with room for Boom below them.
+_HIGH_HAIRCUTS = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
+# The looks that fit when stepping in, where two columns are outside the picture.
+_NEAR_LOOKS = tuple(tuple(look for look in looks if look[1] > 0) for looks in _t.LOOKS)
+# Only the eyes of a ninja show, so one of each wink is enough.
+_NINJA_LOOKS = tuple(look for look in _t.LOOKS[1] if look[2:] == (0, 1))
+# The cells of each accessory, as an index and a colour.
+_PICTURES = tuple(
+    tuple(tuple((i, ord(letter) - 97 + 5) for i, letter in enumerate(picture) if letter != ".") for picture in pictures)
+    for _, *pictures, _ in _t.ACCESSORIES
+)
+
+
+def draw(face: int, kind: tuple[int, int, int, int, int | None, int, int], pair: int) -> tuple[list[int], bytearray]:
+    """Draws a Peek as 144 cells, row by row.
+
+    Each is an index into the colours: 0 hair, 1 face, 2 ink, 3 cheek, 4 tongue, and from 5 on the colours of the
+    accessory.
+    """
+    pose, _, head, sort, accessory, start, _ = kind
+    stepping = pose == 3
+    cells = bytearray(GRID * GRID)
+    n = face - start
+
+    def digit(count: int) -> int:
+        nonlocal n
+        n, taken = divmod(n, count)
+        return taken
+
+    side = digit(2) if pose == 1 else 0
+    own: tuple[int, ...] = ()
+    if accessory is not None and accessory >= _t.FIRST_GLASSES:
+        shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _t.HEAD_SHAPES)[head]
+        _body(cells, shapes[digit(len(shapes))])
+        own = _t.ACCESSORIES[accessory][3][0]
+        for i, colour in _PICTURES[accessory][stepping]:
+            cells[i] = colour
+        cheeks, mouth = divmod(digit(9) + 1, 5)  # never neither
+        if stepping:
+            _lower_face(cells, 2, 7, 9, cheeks, mouth, crooked=True)
+        else:
+            _lower_face(cells, 2, 9, 10, cheeks, mouth, crooked=True)
+    elif accessory is not None:
+        ninja = accessory == _t.NINJA
+        _body(cells, _t.CUTS[0 if ninja else digit(len(_t.CUTS))])
+        variants = _t.ACCESSORIES[accessory][3]
+        own = variants[digit(len(variants))]
+        looks = _NINJA_LOOKS if ninja else (_NEAR_LOOKS if stepping else _t.LOOKS)[sort]
+        eyes, gap, cheeks, mouth = looks[digit(len(looks))]
+        for i, colour in _PICTURES[accessory][0]:
+            cells[i] = colour
+        if ninja:
+            _face(cells, 2 + gap, 9 - gap, 6, eyes, 0, 0)
+        else:
+            _face(cells, 2 + gap, 9 - gap, 7, eyes, cheeks, mouth)
+        if stepping:
+            # two columns are outside the picture
+            for i in range(0, len(cells), GRID):
+                cells[i : i + GRID] = cells[i + 2 : i + GRID] + b"\0\0"
+            cells[5 * GRID + 9] = 0
+    elif stepping:
+        shapes = _t.STEP_SHAPES[head]
+        shape = shapes[digit(len(shapes))]
+        choices = (4, 5) if sort else (0, 1, 2)
+        eyes = choices[digit(len(choices))]
+        mouth = (1, 3, 4)[digit(3)]
+        cheeks, down = digit(2), digit(2)
+        _body(cells, shape, down)
+        _face(cells, 2, 7, 5 + down, eyes, cheeks, mouth)
+    else:
+        if head:
+            i = digit(len(_t.HEAD_SHAPES[1]))
+            down = digit(3)
+            top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
+            least = 0 if i < _t.FIRST_HIGH_HEAD else down + 4
+        else:
+            haircuts = _HIGH_HAIRCUTS if sort == 2 else _t.HAIRCUTS
+            top, least = _body(cells, haircuts[digit(len(haircuts))]), 0
+        eyes, gap, cheeks, mouth = _t.LOOKS[sort][digit(len(_t.LOOKS[sort]))]
+        a, b = 2 + gap, 9 - gap
+        # The first row below the hair where the eyes fit. Smiling ones are wider.
+        inside = 2 if eyes == 6 else 1
+        y = max(least, *top[a - 1 : a + inside], *top[b + 1 - inside : b + 2]) + 1
+        _face(cells, a, b, y, eyes, cheeks, mouth)
+
+    if pose == 1:
+        # rolled onto one side or the other
+        upright = cells[:]
+        for x in range(GRID):
+            column = upright[x::GRID]
+            row = (11 - x if side else x) * GRID
+            cells[row : row + GRID] = column if side else column[::-1]
+    elif pose == 2:
+        cells.reverse()  # upside down
+    elif stepping:
+        if digit(2):
+            cells[10 * GRID + 10 : 10 * GRID + 12] = b"\1\1"  # a hand
+        if n:
+            for i in range(0, len(cells), GRID):
+                cells[i : i + GRID] = cells[i : i + GRID][::-1]
+
+    colours = list(_t.COLOURS[pair])
+    for track in own:
+        # one colour for everyone, or one per pair
+        each = _t.TRACKS[track]
+        colours.append(each[0 if len(each) == 1 else pair])
+    return colours, cells
+
+
+def _body(cells: bytearray, shape: str, down: int = 0) -> list[int]:
+    """Fills each column with face, from the row in the shape and some more down. Returns those rows."""
+    top = [int(row) + down for row in shape]
+    for x, row in enumerate(top):
+        cells[row * GRID + x :: GRID] = b"\1" * (GRID - row)
+    return top
+
+
+def _face(cells: bytearray, a: int, b: int, y: int, eyes: int, cheeks: int, mouth: int) -> None:
+    """Eyes at columns a and b, and below them the cheeks and the mouth."""
+    left, right = y * GRID + a, y * GRID + b
+    ink: tuple[int, ...]
+    if eyes == 0:
+        ink = (left - 1, left, right, right + 1)
+    elif eyes == 1:
+        ink = (left, left + GRID, right, right + GRID)
+    elif eyes == 2:
+        ink = (left, right)
+    elif eyes == 4:
+        ink = (left, left + GRID, right + GRID, right + GRID + 1)
+    elif eyes == 5:
+        ink = (left + GRID - 1, left + GRID, right, right + GRID)
+    elif eyes == 6:  # smiling
+        ink = (left, left + GRID - 1, left + GRID + 1, right, right + GRID - 1, right + GRID + 1)
+    else:  # big, and Boom
+        ink = tuple(i + down for i in (left - 1, left, right, right + 1) for down in (0, GRID))
+    if eyes == 7:
+        middle = (y + 2) * GRID
+        below, last = middle + GRID, middle + 2 * GRID
+        ink += (middle + 5, middle + 6, below + 4, below + 5, below + 6, below + 7, last + 4, last + 7)
+    for i in ink:
+        cells[i] = 2
+    _lower_face(cells, a, b, y + (1 if eyes in (0, 2) else 2), cheeks, mouth)
+
+
+def _lower_face(cells: bytearray, a: int, b: int, y: int, cheeks: int, mouth: int, crooked: bool = False) -> None:
+    """Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked."""
+    row = y * GRID
+    if cheeks:
+        cells[row + a - 1] = cells[row + b + 1] = 3
+    middle = row + (a + b - 1) // 2
+    if mouth == 2:
+        if not crooked:
+            cells[middle - 1] = 2
+            middle += GRID
+        cells[middle + 2 - GRID] = 2
+    if mouth:
+        cells[middle] = cells[middle + 1] = 2
+    if mouth > 2:  # tongue out, or open
+        cells[middle + GRID] = cells[middle + GRID + 1] = 4 if mouth == 3 else 2
+
+
+def cells_at(size: int) -> list[int]:
+    """The cell under each pixel. Samples at pixel centres, as an SVG renderer does, so faces stay symmetrical."""
+    return [(2 * pixel + 1) * GRID // (2 * size) for pixel in range(size)]
+
+
+def rectangles(cells: bytearray, colours: int) -> list[str]:
+    """Covers the cells of each colour with rectangles: from each cell that is left go right, then down."""
+    left = cells[:]
+    out = [""] * colours
+    i = 0
+    while i < len(left):
+        colour = left[i]
+        y, x = divmod(i, GRID)
+        rest = left[i : i + GRID - x]
+        w = len(rest) - len(rest.lstrip(rest[:1]))
+        if colour != 255:  # covered already
+            run, row = rest[:w], i
+            while left[row : row + w] == run:
+                left[row : row + w] = b"\xff" * w
+                row += GRID
+            out[colour] += f"M{x} {y}h{w}v{(row - i) // GRID}h-{w}z"
+        i += w
+    return out
