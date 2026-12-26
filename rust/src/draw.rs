@@ -1,0 +1,308 @@
+//! From a number to a picture.
+use crate::tables::{
+    ACCESSORIES, COLOURS, CUTS, FACES, FIRST_GLASSES, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES,
+    LOOKS, MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
+};
+use crate::{rgba, Peek, Track};
+use alloc::vec::Vec;
+
+pub(crate) const GRID: usize = 12;
+
+/// Eyes, gap, cheeks and mouth.
+type Look = [usize; 4];
+
+impl Peek {
+    /// The picture as 12 by 12 RGBA pixels, row by row.
+    pub fn pixels(self) -> [[u8; 4]; 144] {
+        let (colours, cells) = self.draw();
+        cells.map(|c| rgba(colours[usize::from(c)]))
+    }
+
+    /// The picture as RGBA bytes, `size` pixels wide and high.
+    ///
+    /// Multiples of 12 give equal squares. The result is `size * size * 4` bytes, so set a limit
+    /// if the size comes from a request.
+    pub fn rgba(self, size: u32) -> Vec<u8> {
+        let pixels = self.pixels();
+        let mut out = Vec::with_capacity(size as usize * size as usize * 4);
+        for y in 0..size {
+            let row = cell_at(y, size) * GRID;
+            for x in 0..size {
+                out.extend_from_slice(&pixels[row + cell_at(x, size)]);
+            }
+        }
+        out
+    }
+
+    /// Draws the 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink,
+    /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory.
+    pub(crate) fn draw(self) -> ([u32; MAX_COLOURS], [u8; 144]) {
+        let kind = self.kind();
+        let [pose, _, head, eyes] = kind.parts;
+        let stepping = pose == 3;
+        let mut cells = Cells([0; 144]);
+        let mut digits = Digits(((self.0 % FACES) - kind.start) as usize);
+        let side = if pose == 1 { digits.next(2) } else { 0 };
+        let mut own: &[usize] = &[];
+
+        match kind.accessory {
+            Some(i) if i >= FIRST_GLASSES => {
+                let glasses = &ACCESSORIES[i];
+                own = glasses.variants[0];
+                let (picture, right, y) = match glasses.stepping {
+                    Some(picture) if stepping => {
+                        cells.body(digits.pick(STEP_SHAPES[head]), 0);
+                        (picture, 7, 9)
+                    }
+                    _ => {
+                        cells.body(digits.pick(HEAD_SHAPES[head]), 0);
+                        (glasses.picture, 9, 10)
+                    }
+                };
+                cells.put(picture);
+                let mouth = digits.next(9) + 1; // plus 5 with cheeks, and never neither
+                cells.lower_face([2, right], y, mouth / 5, mouth % 5, true);
+            }
+            Some(i) => {
+                let ninja = i == NINJA;
+                let cut = if ninja { 0 } else { digits.next(CUTS.len()) };
+                cells.body(CUTS[cut], 0);
+                let variants = ACCESSORIES[i].variants;
+                own = variants[digits.next(variants.len())];
+                let [eyes, gap, cheeks, mouth] = digits.look(eyes, |[_, gap, cheeks, mouth]| {
+                    if ninja {
+                        cheeks == 0 && mouth == 1 // only the eyes show, so one of each is enough
+                    } else {
+                        !stepping || gap > 0 // two columns will be outside the picture
+                    }
+                });
+                cells.put(ACCESSORIES[i].picture);
+                let columns = [2 + gap, 9 - gap];
+                if ninja {
+                    cells.face(columns, 6, [eyes, gap, 0, 0]);
+                } else {
+                    cells.face(columns, 7, [eyes, gap, cheeks, mouth]);
+                }
+                if stepping {
+                    for row in cells.0.chunks_exact_mut(GRID) {
+                        row.copy_within(2.., 0);
+                        row[10..].fill(0);
+                    }
+                    cells.set(9, 5, 0);
+                }
+            }
+            None if stepping => {
+                let shape = digits.pick(STEP_SHAPES[head]);
+                let eyes = digits.pick([&[0, 1, 2][..], &[4, 5]][eyes]);
+                let mouth = digits.pick(&[1, 3, 4]);
+                let (cheeks, down) = (digits.next(2), digits.next(2));
+                cells.body(shape, down as i32);
+                cells.face([2, 7], 5 + down, [eyes, 0, cheeks, mouth]);
+            }
+            None => {
+                let (top, least);
+                if head == 0 {
+                    // Boom needs room below the hair.
+                    let fits = |rows: &&&[u8; GRID]| rows[3..9].iter().all(|&row| row < b'7');
+                    let shape = if eyes == 2 {
+                        let count = HAIRCUTS.iter().filter(fits).count();
+                        HAIRCUTS.iter().filter(fits).nth(digits.next(count))
+                    } else {
+                        HAIRCUTS.get(digits.next(HAIRCUTS.len()))
+                    };
+                    top = cells.body(shape.expect("the digit is below the count"), 0);
+                    least = 0;
+                } else {
+                    let i = digits.next(HEAD_SHAPES[1].len());
+                    let down = digits.next(3);
+                    top = cells.body(HEAD_SHAPES[1][i], down as i32 - 1);
+                    least = if i < FIRST_HIGH_HEAD { 0 } else { down + 4 };
+                }
+                let look = digits.look(eyes, |_| true);
+                let [a, b] = [2 + look[1], 9 - look[1]];
+                // The first row below the hair where the eyes fit. Smiling ones are wider.
+                let hair = top[a - 1..=a].iter().chain(&top[b..=b + 1]);
+                let mut y = hair.copied().fold(least, usize::max);
+                if look[0] == 6 {
+                    y = y.max(top[a + 1]).max(top[b - 1]);
+                }
+                cells.face([a, b], y + 1, look);
+            }
+        }
+
+        match pose {
+            0 => {}
+            // rolled onto one side or the other
+            1 => {
+                for (i, c) in cells.0.into_iter().enumerate() {
+                    let (x, y) = (i % GRID, i / GRID);
+                    if side == 1 {
+                        cells.set(y, 11 - x, c);
+                    } else {
+                        cells.set(11 - y, x, c);
+                    }
+                }
+            }
+            // upside down
+            2 => cells.0.reverse(),
+            _ => {
+                if digits.next(2) == 1 {
+                    cells.flat(10, 10, 1); // a hand
+                }
+                if digits.next(2) == 1 {
+                    cells.0.chunks_exact_mut(GRID).for_each(<[u8]>::reverse);
+                }
+            }
+        }
+        let pair = self.pair() as usize;
+        let mut colours = [0; MAX_COLOURS];
+        let (first, rest) = colours.split_at_mut(5);
+        first.copy_from_slice(&COLOURS[pair]);
+        for (colour, &track) in rest.iter_mut().zip(own) {
+            let Track { colours, pairs } = &TRACKS[track];
+            *colour = colours[pairs.get(pair).map_or(0, |&i| usize::from(i - b'0'))];
+        }
+        (colours, cells.0)
+    }
+}
+
+/// What is left of a face number. Each choice takes the lowest digit off, in its own base.
+struct Digits(usize);
+
+impl Digits {
+    fn next(&mut self, count: usize) -> usize {
+        let digit = self.0 % count;
+        self.0 /= count;
+        digit
+    }
+
+    fn pick<T: Copy>(&mut self, list: &[T]) -> T {
+        list[self.next(list.len())]
+    }
+
+    /// One of the looks that fit, for a choice of eyes.
+    fn look(&mut self, eyes: usize, fits: impl Fn(Look) -> bool) -> Look {
+        let all = LOOKS[eyes].iter().map(|look| look.map(usize::from));
+        let looks = all.filter(|&look| fits(look));
+        let digit = self.next(looks.clone().count());
+        { looks }.nth(digit).expect("the digit is below the count")
+    }
+}
+
+struct Cells([u8; 144]);
+
+impl Cells {
+    fn set(&mut self, x: usize, y: usize, c: u8) {
+        self.0[y * GRID + x] = c;
+    }
+
+    fn tall(&mut self, x: usize, y: usize) {
+        self.set(x, y, 2);
+        self.set(x, y + 1, 2);
+    }
+
+    /// Two cells side by side, starting at x.
+    fn flat(&mut self, x: usize, y: usize, c: u8) {
+        self.set(x, y, c);
+        self.set(x + 1, y, c);
+    }
+
+    /// Fills each column with face, from the row in the shape and some more down. Returns those rows.
+    fn body<const N: usize>(&mut self, shape: &[u8; N], down: i32) -> [usize; N] {
+        let top = shape.map(|digit| (i32::from(digit - b'0') + down) as usize);
+        for (x, top) in top.into_iter().enumerate() {
+            (top..GRID).for_each(|y| self.set(x, y, 1));
+        }
+        top
+    }
+
+    fn put(&mut self, picture: &[u8; 144]) {
+        for (cell, &c) in self.0.iter_mut().zip(picture) {
+            if c != b'.' {
+                *cell = c - b'a' + 5;
+            }
+        }
+    }
+
+    /// Eyes at columns a and b, and below them the cheeks and the mouth.
+    fn face(&mut self, [a, b]: [usize; 2], y: usize, [eyes, _, cheeks, mouth]: Look) {
+        match eyes {
+            0 => {
+                self.flat(a - 1, y, 2);
+                self.flat(b, y, 2);
+            }
+            1 => [a, b].into_iter().for_each(|x| self.tall(x, y)),
+            2 => {
+                self.set(a, y, 2);
+                self.set(b, y, 2);
+            }
+            4 => {
+                self.tall(a, y);
+                self.flat(b, y + 1, 2);
+            }
+            5 => {
+                self.flat(a - 1, y + 1, 2);
+                self.tall(b, y);
+            }
+            // smiling
+            6 => {
+                for x in [a, b] {
+                    self.set(x, y, 2);
+                    self.set(x - 1, y + 1, 2);
+                    self.set(x + 1, y + 1, 2);
+                }
+            }
+            // big, and Boom
+            _ => {
+                for x in [a - 1, a, b, b + 1] {
+                    self.tall(x, y);
+                }
+                if eyes == 7 {
+                    self.flat(5, y + 2, 2);
+                    self.flat(4, y + 3, 2);
+                    self.flat(6, y + 3, 2);
+                    self.set(4, y + 4, 2);
+                    self.set(7, y + 4, 2);
+                }
+            }
+        }
+        let y = y + if eyes == 0 || eyes == 2 { 1 } else { 2 };
+        self.lower_face([a, b], y, cheeks, mouth, false);
+    }
+
+    /// Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked.
+    fn lower_face(
+        &mut self,
+        [a, b]: [usize; 2],
+        mut y: usize,
+        cheeks: usize,
+        mouth: usize,
+        crooked: bool,
+    ) {
+        if cheeks == 1 {
+            self.set(a - 1, y, 3);
+            self.set(b + 1, y, 3);
+        }
+        let x = (a + b - 1) / 2;
+        if mouth == 2 {
+            if !crooked {
+                self.set(x - 1, y, 2);
+                y += 1;
+            }
+            self.set(x + 2, y - 1, 2);
+        }
+        if mouth > 0 {
+            self.flat(x, y, 2);
+        }
+        if mouth > 2 {
+            // tongue out, or open
+            self.flat(x, y + 1, if mouth == 3 { 4 } else { 2 });
+        }
+    }
+}
+
+/// The cell under a pixel. Samples at pixel centres, as an SVG renderer does, so faces stay
+/// symmetrical.
+pub(crate) fn cell_at(pixel: u32, size: u32) -> usize {
+    ((2 * u64::from(pixel) + 1) * GRID as u64 / (2 * u64::from(size))) as usize
+}

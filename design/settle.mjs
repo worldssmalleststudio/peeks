@@ -127,6 +127,7 @@ writeFileSync(path('spec/tables.json'), json(spec) + '\n');
 const lines = (list, per, indent) =>
   Array.from({ length: Math.ceil(list.length / per) }, (_, i) => indent + list.slice(i * per, i * per + per).join(', ') + ',\n').join('');
 const quote = (s) => `'${s}'`;
+const hex = (c) => '0x' + c;
 /** A small number as one character, counting from the character 0. */
 const character = (n) => {
   if (n > 42) throw new Error('One character goes up to 42'); // after that comes a backslash
@@ -219,6 +220,39 @@ export interface Part {
   readonly stars: number;
 }`,
     ...partLists.map(([name, about, all]) => js(about, `${name}: readonly Part[] = ${list(all.map((p) => `{ name: ${quote(p.name)}, chance: ${p.chance}, stars: ${p.stars} }`))}`)),
+  ].join('\n'),
+);
+
+const rust = (about, declaration) => `/// ${about}\n${declaration};\n`;
+const array = (items, per = 1) => `[\n${lines(items, per, '    ')}]`;
+const shapesIn = (all, per = 6) => array(all.map((s) => `b"${s}"`), per);
+const pairOfLists = (lists) => `[\n${lists.map((l) => `    &[\n${lines(l.map((s) => `b"${s}"`), 6, '        ')}    ],\n`).join('')}]`;
+writeFileSync(
+  path('rust/src/tables.rs'),
+  [
+    '// Written by design/settle.mjs. Do not change it by hand.\n',
+    'use crate::{Accessory, Kind, Part, Track};\n',
+    rust(ABOUT.salt, `pub(crate) const SALT: &str = "${SALT}"`),
+    rust('How many colour pairs there are.', `pub(crate) const PAIR_COUNT: u32 = ${COLOURS.length}`),
+    rust(ABOUT.light, `pub(crate) const LIGHT_PAIRS: u32 = ${light}`),
+    rust('Hair, face, ink, cheek and tongue of every pair.', `pub(crate) static COLOURS: [[u32; 5]; ${COLOURS.length}] = ${array(COLOURS.map((r) => `[${r.map(hex).join(', ')}]`))}`),
+    rust(ABOUT.haircuts, `pub(crate) static HAIRCUTS: [&[u8; 12]; ${SHAPES.haircuts.length}] = ${shapesIn(SHAPES.haircuts)}`),
+    rust(ABOUT.heads, `pub(crate) static HEAD_SHAPES: [&[&[u8; 12]]; 2] = ${pairOfLists(SHAPES.heads)}`),
+    rust(ABOUT.high, `pub(crate) const FIRST_HIGH_HEAD: usize = ${SHAPES.firstHighHead}`),
+    rust(ABOUT.steps, `pub(crate) static STEP_SHAPES: [&[&[u8; 10]]; 2] = ${pairOfLists(steps)}`),
+    rust(ABOUT.cuts, `pub(crate) static CUTS: [&[u8; 12]; ${SHAPES.cuts.length}] = ${shapesIn(SHAPES.cuts)}`),
+    rust(ABOUT.looks, `pub(crate) static LOOKS: [&[[u8; 4]]; ${looks.length}] = [\n${LOOKS.map((l) => `    &[\n${lines(l.map((k) => `[${k.join(', ')}]`), 8, '        ')}    ],\n`).join('')}]`),
+    rust(ABOUT.accessories, `pub(crate) static ACCESSORIES: [Accessory; ${accessories.length}] = [\n${accessories.map((a) => {
+      const picture = (p) => `b"\\\n${rowsOf(p).map((r) => `            ${r}`).join('\\\n')}"`;
+      return `    Accessory {\n        name: "${a.name}",\n        picture: ${picture(a.picture)},\n        stepping: ${a.stepping ? `Some(${picture(a.stepping)})` : 'None'},\n        variants: &[${a.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`;
+    }).join('')}]`),
+    rust(ABOUT.ninja, `pub(crate) const NINJA: usize = ${ninja}`),
+    rust(ABOUT.glasses, `pub(crate) const FIRST_GLASSES: usize = ${glasses}`),
+    rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
+    rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs)}",\n    },\n`).join('')}]`),
+    rust(ABOUT.kinds, `pub(crate) static KINDS: [Kind; ${kinds.length}] = [\n${lines(kinds.map((k) => `Kind::new([${k.parts.join(', ')}], ${k.accessory < 0 ? 'None' : `Some(${k.accessory})`}, ${k.start}, ${k.size})`), 2, '    ')}]`),
+    rust('The faces of all kinds. A number is `pair * FACES + face`.', `pub(crate) const FACES: u32 = ${faces}`),
+    ...partLists.map(([name, about, all]) => rust(about, `pub static ${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${p.chance}, stars: ${p.stars} }`))}`)),
   ].join('\n'),
 );
 

@@ -1,0 +1,22 @@
+[package]
+name = "peeks"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "A little pixel face for every person, made from their email or user id. The same on the web, in Rust and in Python."
+license = "MIT OR Apache-2.0"
+authors = ["World's Smallest Studio"]
+repository = "https://github.com/worldssmalleststudio/peeks"
+keywords = ["avatar", "identicon", "profile", "pixel-art", "svg"]
+categories = ["graphics", "no-std"]
+include = ["/src", "/examples", "/LICENSE-MIT", "/LICENSE-APACHE"]
+# Remove to publish.
+publish = false
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The tests draw every Peek, which is slow without optimisation.
+[profile.test]
+opt-level = 2
