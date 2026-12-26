@@ -2,8 +2,8 @@
 //
 //   node design/pretend.mjs
 //
-// It copies the project, adds a pretend set 2 there, and runs the tests of all three packages on that. They have fixed
-// values for set 1. Then it compares what people have before and after.
+// It copies the project, adds a pretend set at the end there, and runs the tests of all three packages on that. They have
+// fixed values for every released set. Then it compares what people have before and after.
 import { spawn, execFileSync } from 'node:child_process';
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,17 +22,17 @@ symlinkSync(join(here, 'js/node_modules'), join(copy, 'js/node_modules'), 'junct
 appendFileSync(
   join(copy, 'design/drawing.mjs'),
   `
-const second = structuredClone(SETS[0]);
-second.EYES[0].chance -= 100;
-second.EYES[1].chance += 100;
-SETS.push(second);
+const pretend = structuredClone(SETS.at(-1));
+pretend.EYES[0].chance -= 100;
+pretend.EYES[1].chance += 100;
+const next = SETS.push(pretend);
 ACCESSORIES.push({
   name: 'pretend helmet', wear: 2, variants: 1, colours: hat([{ S: 'a9b4c6', W: WHITE, D: '6f7b91' }]),
   picture: ['WW........WW', '.WW.SSSS.WW.', '..WSSSSSSW..', '..SSSSSSSS..', '.DDDDDDDDDD.'],
 });
-for (const eyes of [0, 1, 3]) release(2, [0, 2, 0, eyes], 'pretend helmet', 1);
+for (const eyes of [0, 1, 3]) release(next, [0, 2, 0, eyes], 'pretend helmet', 1);
 const added = COLOURS.push(light(['7a1fa2', 'fff3e4']), light(['0b6e4f', 'ffe9a8'])) - 2;
-for (const extra of [null, 'cat mouth']) release(2, [0, 0, 0, 0], extra, 1, [added, 2, 2]);
+for (const extra of [null, 'cat mouth']) release(next, [0, 0, 0, 0], extra, 1, [added, 2, 2]);
 `,
 );
 execFileSync(process.execPath, ['design/settle.mjs'], { cwd: copy, stdio: 'inherit' });
@@ -53,19 +53,22 @@ await Promise.all([
   run('rust', 'cargo', 'test', '--locked', '--all-features'),
   run('python', process.env.PYTHON ?? 'python3', '-m', 'unittest', 'discover', 'tests'),
 ]);
-console.log('The tests of all three packages pass with a second set.');
+console.log('The tests of all three packages pass with one more set.');
 
 const [before, after] = await Promise.all([here, copy].map((root) => import(pathToFileURL(join(root, 'js/dist/index.js')))));
+const { NEWEST_SET } = before;
 const looks = ({ peekPixels, wears, rankOf }, n) => [peekPixels(n), wears(n), rankOf(n)].join();
-const changed = { 'saved numbers': 0, 'names from set 1': 0, 'names without a set': 0, 'ids from set 1': 0 };
+const changed = { 'saved numbers': 0, 'names from a set': 0, 'names without a set': 0, 'ids from a set': 0 };
 for (let n = 0; n < before.PEEK_COUNT; n += 1009) if (looks(before, n) !== looks(after, n)) changed['saved numbers']++;
 let fresh = 0;
 for (let i = 0; i < 100_000; i++) {
-  const [name, number] = [`person${i}`, before.peekNumber(`person${i}`, 1)];
-  if (after.peekNumber(name, 1) !== number) changed['names from set 1']++;
+  const name = `person${i}`;
   if (after.peekNumber(name) !== before.peekNumber(name)) changed['names without a set']++;
-  if (after.peekNumberFromId(i, 1) !== before.peekNumberFromId(i, 1)) changed['ids from set 1']++;
-  if (after.peekNumber(name, 2) >= before.PEEK_COUNT) fresh++;
+  for (let set = 1; set <= NEWEST_SET; set++) {
+    if (after.peekNumber(name, set) !== before.peekNumber(name, set)) changed['names from a set']++;
+    if (after.peekNumberFromId(i, set) !== before.peekNumberFromId(i, set)) changed['ids from a set']++;
+  }
+  if (after.peekNumber(name, NEWEST_SET + 1) >= before.PEEK_COUNT) fresh++;
 }
 // Everything in the test vectors is still there too, apart from the total. An SVG may list its colours in another order.
 const read = (root) => JSON.parse(readFileSync(join(root, 'spec/vectors.json'), 'utf8'));
@@ -76,6 +79,6 @@ for (const key of ['inputs', 'ids', 'pictures', 'scaled', 'next', 'motion']) {
   if (!kept(old[key], now[key])) throw new Error(`${key} in the test vectors changed`);
 }
 console.log('Changed:', changed);
-console.log(`New designs: ${fresh} of 100,000 names from set 2`);
+console.log(`New designs: ${fresh} of 100,000 names from the pretend set`);
 if (Object.values(changed).some(Boolean) || !fresh) throw new Error('People would lose their face');
 rmSync(copy, { recursive: true, force: true });
