@@ -3,6 +3,7 @@ use peeks::{motion, pairs, set_for, Edge, Part, Peek, Svg};
 use peeks::{COUNT, EYES, HEADS, NEWEST_SET, POSES, RANKS, WEAR};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Deserialize)]
 struct Vectors {
@@ -257,8 +258,19 @@ fn scaled_pixels() {
     assert!(peek(0).rgba(0).is_empty());
 }
 
+/// The first case goes past the end of its rank.
 #[test]
 fn order_of_free_numbers() {
+    check_order(|i| if i == 0 { 2_000_000 } else { 100_000 });
+}
+
+#[test]
+#[ignore = "only in the full check"]
+fn order_of_free_numbers_to_the_very_last_one() {
+    check_order(|_| usize::MAX);
+}
+
+fn check_order(most: impl Fn(usize) -> usize) {
     let blocks = blocks();
     let walks: Vec<_> = blocks
         .iter()
@@ -272,34 +284,33 @@ fn order_of_free_numbers() {
         let hair = hair[(b.first_pair + pair) as usize];
         ((b.start, face), walks[i], hair)
     };
-    let walk = |case: Next| {
-        let mut seen = vec![false; COUNT as usize];
-        let mut offers = case.offers.iter().peekable();
-        let mut tried = 0;
+    for (i, case) in vectors().next.into_iter().enumerate() {
+        let limit = case.limit.unwrap_or(usize::MAX).min(most(i));
+        let offers: BTreeMap<_, _> = case.offers.into_iter().collect();
+        let mut seen = Vec::new();
         let mut last = None;
         let all = peek(case.number).candidates_of_set(case.set).unwrap();
-        for p in all.take(case.limit.unwrap_or(usize::MAX)) {
+        for p in all.take(limit) {
             let n = p.number();
-            assert!(!std::mem::replace(&mut seen[n as usize], true));
-            if let Some((_, expected)) = offers.next_if(|(i, _)| *i == tried) {
-                assert_eq!(n, *expected, "offer {tried} after {}", case.number);
+            if let Some(&expected) = offers.get(&seen.len()) {
+                assert_eq!(n, expected, "offer {} after {}", seen.len(), case.number);
             }
             // Every step within a set and a rank changes the face and the hair.
             let now = about(n);
-            if let Some((_, (face, walk, hair))) = last {
+            if let Some((face, walk, hair)) = last {
                 assert!(walk != now.1 || (face != now.0 && hair != now.2));
             }
-            tried += 1;
-            last = Some((n, now));
+            last = Some(now);
+            seen.push(n);
         }
-        assert_eq!(offers.next(), None);
-        assert_eq!((tried, last.unwrap().0), (case.tried, case.last));
-    };
-    std::thread::scope(|scope| {
-        for case in vectors().next {
-            scope.spawn(|| walk(case));
+        if seen.len() < limit || Some(limit) == case.limit {
+            assert_eq!((seen.len(), seen.last()), (case.tried, Some(&case.last)));
         }
-    });
+        let tried = seen.len();
+        seen.sort_unstable();
+        seen.dedup();
+        assert_eq!(seen.len(), tried, "nothing is offered twice");
+    }
 }
 
 #[test]
@@ -307,11 +318,21 @@ fn next_free_moves_up_when_a_rank_is_full() {
     let p = Peek::of("mia@example.com");
     assert_eq!(p.next_free(|_| false), Some(p));
     assert_ne!(p.next_free(|q| q == p), Some(p));
-    // Set 1 is small enough to fill whole ranks.
+    check_full_ranks(0..1);
+}
+
+#[test]
+#[ignore = "only in the full check"]
+fn next_free_moves_down_when_everything_above_is_full() {
+    check_full_ranks(0..RANKS.len());
     let p = Peek::of_set("mia@example.com", 1).unwrap();
     assert_eq!(p.candidates_of_set(1).unwrap().find(|_| false), None);
+}
+
+/// With set 1, which is small enough to fill whole ranks.
+fn check_full_ranks(which: std::ops::Range<usize>) {
     let ranks = for_all(&blocks(), |b| peek(b.start).rank());
-    for rank in 0..RANKS.len() {
+    for rank in which {
         let p = peek(ranks.iter().position(|&r| r == rank).unwrap() as u32);
         let next = |full: std::ops::RangeInclusive<usize>| {
             let is_free = |q: &Peek| !full.contains(&ranks[q.number() as usize]);
@@ -325,48 +346,65 @@ fn next_free_moves_up_when_a_rank_is_full() {
     }
 }
 
-/// Every Peek of set 1 and every face of the others, with a spread of their colours, split over the
-/// processor cores.
+/// Every face in one pair, and 200 more of every block over all its pairs.
 #[test]
-fn all_peeks_look_different_and_show_both_their_colours() {
-    let pairs: Vec<_> = pairs().collect();
-    let blocks = &blocks();
-    let numbers = |b: &Block| {
-        let all = b.start..b.start + b.faces * b.pairs;
-        let faces = all.start..all.start + b.faces;
-        let spread = faces.end.next_multiple_of(1009)..all.end;
-        let (faces, step) = if b.set == 1 { (all, 1) } else { (faces, 1009) };
-        faces.chain(spread.step_by(step).filter(move |_| step > 1))
-    };
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get() as u32);
-    let mut digests: Vec<u64> = std::thread::scope(|scope| {
-        let check = |n: u32| {
-            let (p, pixels) = (peek(n), peek(n).pixels());
-            let pair = pairs[p.pair() as usize];
-            for [r, g, b] in [pair.hair, pair.face] {
-                assert!(pixels.contains(&[r, g, b, 255]), "Peek {n}");
-            }
-            fnv(colours(pixels))
-        };
-        let work: Vec<_> = (0..threads)
-            .map(|t| {
-                scope.spawn(move || {
-                    let mine = blocks.iter().flat_map(numbers);
-                    mine.skip(t as usize)
-                        .step_by(threads as usize)
-                        .map(check)
-                        .collect()
-                })
-            })
-            .collect();
-        let parts = work
-            .into_iter()
-            .flat_map(|w| -> Vec<u64> { w.join().unwrap() });
-        parts.collect()
+fn all_faces_look_different_and_show_both_their_colours() {
+    check_looks(|b| {
+        let more = (1..=200).map(|i| b.start + i % b.pairs * b.faces + i * 7919 % b.faces);
+        let end = b.start + b.faces;
+        (b.start..end).chain(more.filter(|&n| n >= end)).collect()
     });
+}
+
+/// Every Peek of set 1, and every face of the others with a spread of their colours.
+#[test]
+#[ignore = "only in the full check"]
+fn all_peeks_look_different_and_show_both_their_colours() {
+    check_looks(|b| {
+        let faces = if b.set == 1 {
+            b.faces * b.pairs
+        } else {
+            b.faces
+        };
+        let (first, end) = (b.start + faces, b.start + b.faces * b.pairs);
+        let spread = (first.next_multiple_of(1009)..end).step_by(1009);
+        (b.start..first).chain(spread).collect()
+    });
+}
+
+/// Split over three threads.
+fn check_looks(numbers: impl Fn(&Block) -> Vec<u32> + Sync) {
+    let pairs: Vec<_> = pairs().collect();
+    let blocks = blocks();
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut digests = Vec::new();
+        while let Some(block) = blocks.get(next.fetch_add(1, Ordering::Relaxed)) {
+            let mut numbers = numbers(block);
+            numbers.sort_unstable();
+            numbers.dedup();
+            for n in numbers {
+                let (p, pixels) = (peek(n), peek(n).pixels());
+                let pair = pairs[p.pair() as usize];
+                for [r, g, b] in [pair.hair, pair.face] {
+                    assert!(pixels.contains(&[r, g, b, 255]), "Peek {n}");
+                }
+                digests.push(fnv(colours(pixels)));
+            }
+        }
+        digests
+    };
+    let mut digests: Vec<u64> = std::thread::scope(|scope| {
+        let threads = [(); 3].map(|()| scope.spawn(work));
+        threads
+            .into_iter()
+            .flat_map(|t| t.join().unwrap())
+            .collect()
+    });
+    let all = digests.len();
     digests.sort_unstable();
     digests.dedup();
-    assert_eq!(digests.len(), blocks.iter().flat_map(numbers).count());
+    assert_eq!(digests.len(), all);
 }
 
 #[test]
@@ -482,17 +520,26 @@ fn nobody_shares_and_nobody_loses_their_rank() {
     assert!(moved > 1000, "the run must really have had clashes");
 }
 
-/// Every full block of 10,000 before a rank runs out.
 #[test]
 fn ids_that_count_up_never_share_and_get_the_exact_ranks() {
-    let mut taken = vec![false; COUNT as usize];
+    check_ids(30);
+}
+
+/// Every full block of 10,000 before a rank runs out.
+#[test]
+#[ignore = "only in the full check"]
+fn ids_that_count_up_never_share_until_a_rank_is_full() {
     let blocks = RANKS.iter().map(|r| f64::from(r.room) / r.chance / 10.0);
-    let blocks = blocks.fold(f64::MAX, f64::min) as u64;
+    check_ids(blocks.fold(f64::MAX, f64::min) as u64);
+}
+
+fn check_ids(blocks: u64) {
+    let mut taken = HashSet::new();
     for block in 0..blocks {
         let mut counts = [0; RANKS.len()];
         for id in block * 10_000..(block + 1) * 10_000 {
             let p = Peek::from_id(id);
-            assert!(!std::mem::replace(&mut taken[p.number() as usize], true));
+            assert!(taken.insert(p));
             counts[p.rank()] += 1;
         }
         for (count, rank) in counts.into_iter().zip(&RANKS) {

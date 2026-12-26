@@ -32,6 +32,6 @@ required-features = ["png"]
 [package.metadata.docs.rs]
 all-features = true
 
-# The tests draw every Peek, which is slow without optimisation.
+# The tests draw very many Peeks, which is slow without optimisation.
 [profile.test]
 opt-level = 2

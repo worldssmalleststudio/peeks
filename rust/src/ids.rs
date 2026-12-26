@@ -80,7 +80,17 @@ mod tests {
 
     #[test]
     fn a_shuffle_never_puts_two_in_the_same_place() {
-        for size in RANKS.iter().map(|r| r.room).chain([1, 2, 3, 10_000]) {
+        check([1, 2, 3, 10_000, RANKS[0].room]);
+    }
+
+    #[test]
+    #[ignore = "only in the full check"]
+    fn a_shuffle_of_any_rank_never_puts_two_in_the_same_place() {
+        check(RANKS.map(|r| r.room));
+    }
+
+    fn check(sizes: [u32; 5]) {
+        for size in sizes {
             let mut seen = alloc::vec![false; size as usize];
             for x in 0..size {
                 let place = shuffle(x, size, 7) as usize;

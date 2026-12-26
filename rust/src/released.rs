@@ -8,6 +8,7 @@ struct Released {
     layout: u64,
     step: usize,
     pictures: u64,
+    all: u64,
     numbers: u64,
 }
 
@@ -15,13 +16,15 @@ const RELEASED: [Released; 2] = [
     Released {
         layout: 0xe541_761e_c3c2_4d2a,
         step: 1009,
-        pictures: 0xd246_e100_ea83_59ab,
+        pictures: 0x5688_29f5_2018_ea3b,
+        all: 0xd246_e100_ea83_59ab,
         numbers: 0x8ac6_8c53_7b3d_54b6,
     },
     Released {
         layout: 0xef63_fc1c_4660_3182,
         step: 5003,
-        pictures: 0x3d51_e9db_dfdf_8742,
+        pictures: 0xbfd5_83dc_60c8_d40a,
+        all: 0x3d51_e9db_dfdf_8742,
         numbers: 0x9b4a_4aaf_bd70_bba0,
     },
 ];
@@ -57,23 +60,42 @@ fn chances_and_blocks_never_change() {
     }
 }
 
+fn digest_of(numbers: impl Iterator<Item = u32>) -> u64 {
+    fnv(numbers.flat_map(|n| {
+        let pixels = Peek::from_number(n).unwrap().pixels();
+        let digest = fnv(pixels.map(|[r, g, b, _]| u32::from_be_bytes([0, r, g, b])));
+        [(digest >> 32) as u32, digest as u32]
+    }))
+}
+
+/// Up to 300 faces of every block, spread over all its faces and pairs, and others in each block.
+#[test]
+fn pictures_never_change() {
+    for (set, released) in sets() {
+        let mine = (0..).zip(BLOCKS.iter()).filter(|(_, b)| b.set == set);
+        let pictures = digest_of(mine.flat_map(|(at, b)| {
+            (0..b.faces.min(300)).map(move |i| {
+                let face = (i + at * 300) * 3001 % b.faces;
+                b.start + (i + at) % b.pairs * b.faces + face
+            })
+        }));
+        assert_eq!(pictures, released.pictures, "set {set}: {pictures:016x}");
+    }
+}
+
 /// Every face once, but at most 50,000 of a block, and then every so many numbers, over all the
 /// pairs.
 #[test]
-fn pictures_never_change() {
+#[ignore = "only in the full check"]
+fn no_picture_ever_changes_with_many_more_of_them() {
     for (set, released) in sets() {
         let first = blocks_of(set).next().unwrap().start;
         let last = blocks_of(set).last().unwrap();
         let faces = blocks_of(set)
             .flat_map(|b| (b.start..b.start + b.faces).step_by(b.faces.div_ceil(50_000) as usize));
         let spread = (first..last.start + last.faces * last.pairs).step_by(released.step);
-        let digests = faces.chain(spread).flat_map(|n| {
-            let pixels = Peek::from_number(n).unwrap().pixels();
-            let digest = fnv(pixels.map(|[r, g, b, _]| u32::from_be_bytes([0, r, g, b])));
-            [(digest >> 32) as u32, digest as u32]
-        });
-        let pictures = fnv(digests);
-        assert_eq!(pictures, released.pictures, "set {set}: {pictures:016x}");
+        let all = digest_of(faces.chain(spread));
+        assert_eq!(all, released.all, "set {set}: {all:016x}");
     }
 }
 
