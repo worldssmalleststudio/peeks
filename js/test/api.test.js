@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, candidates, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
+import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, candidates, isPeekNumber, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
 import { FULL, BLOCKS, placeOf } from './helpers.js';
 
 test('numbers outside the range are refused', () => {
-  for (const n of [-1, PEEK_COUNT, 1.5, NaN, '5']) assert.throws(() => peekSvg(n), RangeError);
+  for (const n of [-1, PEEK_COUNT, 1.5, NaN, Infinity, '5', [5], null, undefined]) {
+    assert.throws(() => peekSvg(n), RangeError);
+    assert.equal(isPeekNumber(n), false);
+  }
+  for (const n of [0, PEEK_COUNT - 1]) assert.equal(isPeekNumber(n), true);
   assert.throws(() => withPair(0, PAIRS.length), RangeError);
   assert.throws(() => withPair(0, 0.5), RangeError);
   assert.throws(() => peekPixels(0, 0), RangeError);

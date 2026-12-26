@@ -50,9 +50,14 @@ export const BLOCKS: readonly Block[] = /* @__PURE__ */ (() => {
   return blocks;
 })();
 
+/** If this is the number of a Peek. For what comes from outside, like a request. */
+export function isPeekNumber(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < PEEK_COUNT;
+}
+
 /** The block that a number belongs to. */
 export function blockOf(n: number): Block {
-  if (!Number.isInteger(n) || n < 0 || n >= PEEK_COUNT) {
+  if (!isPeekNumber(n)) {
     throw new RangeError(`A Peek number is a whole number from 0 to ${PEEK_COUNT - 1}, got ${n}`);
   }
   let [low, high] = [0, BLOCKS.length - 1];

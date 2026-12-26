@@ -1,4 +1,4 @@
-export { partsOf, peekEdge, wears, type Edge, type Parts } from './blocks.js';
+export { isPeekNumber, partsOf, peekEdge, wears, type Edge, type Parts } from './blocks.js';
 export { peekPixels } from './draw.js';
 export { candidates, nextFree } from './free.js';
 export { peekNumberFromId } from './ids.js';

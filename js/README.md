@@ -11,12 +11,13 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
-number and its SVG take 8.8 KB, and what you do not import is left out.
+number and its SVG take 8.9 KB, and what you do not import is left out.
 
 | | |
 | --- | --- |
 | `peekNumber(text, set)` | The number for an email, user id or other text. |
 | `peekNumberFromId(id, set)` | The number for an id that counts up: 0, 1, 2 and so on. |
+| `isPeekNumber(value)` | If it is a whole number that exists. Everything else here throws a `RangeError` for one that does not. |
 | `peekSvg(number, { size, title })` | SVG text. Hidden from screen readers unless it has a title. |
 | `peekDataUrl(number, { size, title })` | The same as a `data:` URL, for `<img>` or CSS. |
 | `peekPixels(number, size)` | RGBA bytes, ready for `new ImageData(pixels, size)`. 12 by 12 unless you give a size. |
