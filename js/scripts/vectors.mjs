@@ -1,7 +1,12 @@
 // Writes spec/vectors.json. Once v1 is released, the only good reason to run this is to add cases: if a line
 // that was already there changes, the code is wrong, not the file.
 import { writeFileSync } from 'node:fs';
-import { PEEK_COUNT, peekNumber } from '../dist/index.js';
+import { PAIRS, PEEK_COUNT, peekNumber, peekPixels, peekSvg } from '../dist/index.js';
+import { describe, fnv, picture, sampleDigest } from '../test/helpers.js';
+
+const own = peekNumber('mia@example.com');
+const faces = PEEK_COUNT / PAIRS.length;
+const dark = PAIRS.findIndex((p) => p.dark);
 
 const codes = Array.from({ length: 0x110000 }, (_, i) => i).filter((c) => c < 0xd800 || c > 0xdfff);
 const characters = codes.map((c) => String.fromCodePoint(c));
@@ -41,7 +46,29 @@ const inputs = [
   ['very long', 'Long name \u0939 ', 10000],
 ].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), number: peekNumber(input.repeat(repeat ?? 1)) }));
 
-const file = { scheme: 'v1', count: PEEK_COUNT, inputs };
+// One Peek of every kind. The pairs go round, so every one is used.
+const all = Array.from({ length: faces }, (_, face) => face);
+const kinds = Map.groupBy(all, (face) => JSON.stringify(describe(face)));
+const pictures = [...kinds.values()]
+  .map((mine, i) => ((i * 13 + 5) % PAIRS.length) * faces + mine[(i * 7919) % mine.length])
+  .map((number) => ({ number, ...describe(number), ...picture(number), svg: peekSvg(number) }));
+
+const svg = [
+  { number: own, size: 48 },
+  { number: own, title: 'Mia' },
+  { number: own, title: '' },
+  { number: 0, size: 1, title: `<b>"Tom" & 'Jo'</b>` },
+  { number: dark * faces, size: 100, title: 'bad \u0000\u0008\uffff, fine \t\n\u{1f600}' },
+  { number: PEEK_COUNT - 1 },
+].map((c) => ({ ...c, svg: peekSvg(c.number, c) }));
+
+const scaled = [1, 7, 12, 16, 50, 96, 256].map((size) => ({
+  number: own,
+  size,
+  digest: fnv(peekPixels(own, size)),
+}));
+
+const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, pictures, svg, scaled };
 writeFileSync(
   new URL('../../spec/vectors.json', import.meta.url),
   JSON.stringify(file, null, 1) + '\n',
