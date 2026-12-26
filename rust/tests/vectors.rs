@@ -236,3 +236,19 @@ fn inputs_get_parts_at_the_promised_odds_and_light_pairs_evenly() {
     check("head", &HEADS, parts.iter().map(|p| p.head).collect());
     check("eyes", &EYES, parts.iter().map(|p| p.eyes).collect());
 }
+
+#[cfg(feature = "png")]
+#[test]
+fn png_holds_the_same_pixels() {
+    for (n, size) in [(161_000, 12), (161_000, 7), (COUNT - 1, 96), (5, 1)] {
+        let file = peek(n).png(size);
+        let mut decoder = png::Decoder::new(std::io::Cursor::new(file));
+        decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
+        let mut reader = decoder.read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), (size, size));
+        assert_eq!(pixels, peek(n).rgba(size));
+    }
+    assert!(peek(0).png(0).is_empty());
+}

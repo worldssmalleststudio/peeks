@@ -1,4 +1,4 @@
-//! Times 1,000 avatars: `cargo run --release --example speed`
+//! Times 1,000 avatars: `cargo run --release --example speed` (add `--features png` for PNG)
 use peeks::{Peek, Svg};
 use std::{hint::black_box, time::Instant};
 
@@ -24,4 +24,6 @@ fn main() {
     time("SVG", |n| Peek::of(n).svg(Svg::default()).len());
     time("RGBA 12px", |n| Peek::of(n).pixels().len());
     time("RGBA 96px", |n| Peek::of(n).rgba(96).len());
+    #[cfg(feature = "png")]
+    time("PNG 96px", |n| Peek::of(n).png(96).len());
 }

@@ -1,11 +1,13 @@
 //! A little pixel face for every person, made from their email or user id.
-#![no_std]
+#![cfg_attr(not(feature = "png"), no_std)]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
 extern crate alloc;
 
 mod draw;
+#[cfg(feature = "png")]
+mod png;
 mod svg;
 #[rustfmt::skip]
 mod tables;
