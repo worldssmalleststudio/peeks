@@ -6,7 +6,7 @@ A little pixel face for every person, made from their email or user id. There ar
 ```js
 import { peekNumber, peekSvg } from 'peeks';
 
-const number = peekNumber('mia@example.com'); // 1524460
+const number = peekNumber('mia@example.com'); // 2037004
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 

@@ -7,7 +7,7 @@ A little pixel face for every person, made from their email or user id. There ar
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 1524460);
+assert_eq!(peek.number(), 2037004);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 

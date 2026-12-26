@@ -3,7 +3,7 @@
 use crate::{Accessory, Block, Extra, Part, Rank, Track, Walk};
 
 /// The starting number. It goes in front of every text before hashing.
-pub(crate) const SALT: &str = "v408931413:";
+pub(crate) const SALT: &str = "v700160:";
 
 /// Hair, face, ink, cheek and tongue of every pair.
 pub(crate) static COLOURS: [[u32; 5]; 127] = [
@@ -996,7 +996,7 @@ pub(crate) const COUNT: u32 = 42756455;
 
 /// For each set, the chances of every pose, wear, head and eyes, out of 1,000.
 pub(crate) static CHANCES: [[&[u32]; 4]; 1] = [
-    [&[906, 45, 45, 4], &[845, 120, 35], &[840, 160], &[879, 100, 1, 20]],
+    [&[907, 45, 45, 3], &[845, 120, 35], &[840, 160], &[879, 100, 1, 20]],
 ];
 
 /// A block is one drawing in a range of colour pairs. They are in the order of their numbers.
@@ -1335,10 +1335,10 @@ pub(crate) static BLOCKS: [Block; 330] = [
 
 /// Which way a Peek looks in.
 pub static POSES: [Part; 4] = [
-    Part { name: "Front", chance: 906, stars: 0 },
+    Part { name: "Front", chance: 907, stars: 0 },
     Part { name: "Turned", chance: 45, stars: 1 },
     Part { name: "Hanging", chance: 45, stars: 1 },
-    Part { name: "Stepping in", chance: 4, stars: 5 },
+    Part { name: "Stepping in", chance: 3, stars: 5 },
 ];
 
 /// How special the thing is that a Peek wears.
@@ -1364,11 +1364,11 @@ pub static EYES: [Part; 4] = [
 
 /// The ranks, from the most common to the rarest.
 pub static RANKS: [Rank; 5] = [
-    Rank { name: "Common", chance: 565.2662652, room: 1630815 },
-    Rank { name: "Uncommon", chance: 267.665016, room: 2880750 },
-    Rank { name: "Rare", chance: 112.399896, room: 8142230 },
-    Rank { name: "Epic", chance: 48.5226936, room: 11826600 },
-    Rank { name: "Mythic", chance: 6.1461292, room: 14236080 },
+    Rank { name: "Common", chance: 565.8901794, room: 1630815 },
+    Rank { name: "Uncommon", chance: 267.960452, room: 2880750 },
+    Rank { name: "Rare", chance: 112.439612, room: 8142230 },
+    Rank { name: "Epic", chance: 48.5621802, room: 11826600 },
+    Rank { name: "Mythic", chance: 5.1475764, room: 14236080 },
 ];
 
 /// A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
@@ -1382,5 +1382,5 @@ pub(crate) static WALKS: [Walk; 5] = [
 
 /// For each set, how many of every 10,000 ids that count up get each rank.
 pub(crate) static QUOTAS: [[u32; 5]; 1] = [
-    [5653, 2677, 1124, 485, 61],
+    [5659, 2680, 1124, 486, 51],
 ];

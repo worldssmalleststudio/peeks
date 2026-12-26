@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 # The starting number. It goes in front of every text before hashing.
-SALT = "v408931413:"
+SALT = "v700160:"
 
 # Hair, face, ink, cheek and tongue of every pair.
 COLOURS = (
@@ -789,7 +789,7 @@ COUNT = 42756455
 
 # For each set, the chances of every pose, wear, head and eyes, out of 1,000.
 CHANCES = (
-    ((906, 45, 45, 4), (845, 120, 35), (840, 160), (879, 100, 1, 20)),
+    ((907, 45, 45, 3), (845, 120, 35), (840, 160), (879, 100, 1, 20)),
 )
 
 # A block is one drawing in a range of colour pairs. They are in the order of their numbers.
@@ -965,10 +965,10 @@ BLOCKS = (
 
 # Which way a Peek looks in. Name, chance and stars.
 POSES = (
-    ("Front", 906, 0),
+    ("Front", 907, 0),
     ("Turned", 45, 1),
     ("Hanging", 45, 1),
-    ("Stepping in", 4, 5),
+    ("Stepping in", 3, 5),
 )
 
 # How special the thing is that a Peek wears. Name, chance and stars.
@@ -994,11 +994,11 @@ EYES = (
 
 # The ranks, from the most common to the rarest. Name, chance and room.
 RANKS = (
-    ("Common", 565.2662652, 1630815),
-    ("Uncommon", 267.665016, 2880750),
-    ("Rare", 112.399896, 8142230),
-    ("Epic", 48.5226936, 11826600),
-    ("Mythic", 6.1461292, 14236080),
+    ("Common", 565.8901794, 1630815),
+    ("Uncommon", 267.960452, 2880750),
+    ("Rare", 112.439612, 8142230),
+    ("Epic", 48.5621802, 11826600),
+    ("Mythic", 5.1475764, 14236080),
 )
 
 # A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
@@ -1013,5 +1013,5 @@ WALKS = (
 
 # For each set, how many of every 10,000 ids that count up get each rank.
 QUOTAS = (
-    (5653, 2677, 1124, 485, 61),
+    (5659, 2680, 1124, 486, 51),
 )

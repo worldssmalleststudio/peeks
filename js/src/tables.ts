@@ -1,7 +1,7 @@
 // Written by design/settle.mjs. Do not change it by hand.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'v408931413:';
+export const SALT = 'v700160:';
 
 export const PAIR_COUNT = 127;
 /** Hair, face, ink, cheek and tongue. Each line has all the different colours, a space, and one character per pair
@@ -589,7 +589,7 @@ export const PEEK_COUNT = 42756455;
 
 /** For each set, the chances of every pose, wear, head and eyes, out of 1,000. */
 export const CHANCES = [
-  [[906, 45, 45, 4], [845, 120, 35], [840, 160], [879, 100, 1, 20]],
+  [[907, 45, 45, 3], [845, 120, 35], [840, 160], [879, 100, 1, 20]],
 ];
 
 /** A block is one drawing in a range of colour pairs. They are in the order of their numbers.
@@ -650,10 +650,10 @@ export interface Part {
 }
 /** Which way a Peek looks in. */
 export const POSES: readonly Part[] = [
-  { name: 'Front', chance: 906, stars: 0 },
+  { name: 'Front', chance: 907, stars: 0 },
   { name: 'Turned', chance: 45, stars: 1 },
   { name: 'Hanging', chance: 45, stars: 1 },
-  { name: 'Stepping in', chance: 4, stars: 5 },
+  { name: 'Stepping in', chance: 3, stars: 5 },
 ];
 
 /** How special the thing is that a Peek wears. */
@@ -688,11 +688,11 @@ export interface Rank {
 }
 /** The ranks, from the most common to the rarest. */
 export const RANKS: readonly Rank[] = [
-  { name: 'Common', chance: 565.2662652, room: 1630815 },
-  { name: 'Uncommon', chance: 267.665016, room: 2880750 },
-  { name: 'Rare', chance: 112.399896, room: 8142230 },
-  { name: 'Epic', chance: 48.5226936, room: 11826600 },
-  { name: 'Mythic', chance: 6.1461292, room: 14236080 },
+  { name: 'Common', chance: 565.8901794, room: 1630815 },
+  { name: 'Uncommon', chance: 267.960452, room: 2880750 },
+  { name: 'Rare', chance: 112.439612, room: 8142230 },
+  { name: 'Epic', chance: 48.5621802, room: 11826600 },
+  { name: 'Mythic', chance: 5.1475764, room: 14236080 },
 ];
 
 /** A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
@@ -707,5 +707,5 @@ export const WALKS = [
 
 /** For each set, how many of every 10,000 ids that count up get each rank. */
 export const QUOTAS = [
-  [5653, 2677, 1124, 485, 61],
+  [5659, 2680, 1124, 486, 51],
 ];

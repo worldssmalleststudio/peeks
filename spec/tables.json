@@ -1,5 +1,5 @@
 {
- "salt": "v408931413:",
+ "salt": "v700160:",
  "colours": [
   "ff8468 fff3e4 472731 ff86a0 ff5f86",
   "ff8468 ffe9a8 472731 ff86a0 ff5f86",
@@ -1674,10 +1674,10 @@
  "sets": [
   {
    "POSES": [
-    {"name":"Front","chance":906,"stars":0},
+    {"name":"Front","chance":907,"stars":0},
     {"name":"Turned","chance":45,"stars":1},
     {"name":"Hanging","chance":45,"stars":1},
-    {"name":"Stepping in","chance":4,"stars":5}
+    {"name":"Stepping in","chance":3,"stars":5}
    ],
    "WEAR": [{"name":"Nothing","chance":845,"stars":0},{"name":"Something small","chance":120,"stars":1},{"name":"Something special","chance":35,"stars":3}],
    "HEADS": [{"name":"Plain hair","chance":840,"stars":0},{"name":"Ears or a tuft","chance":160,"stars":1}],
@@ -1688,11 +1688,11 @@
     {"name":"UwU","chance":20,"stars":2}
    ],
    "ranks": [
-    {"name":"Common","chance":565.2662652,"room":1630815,"quota":5653},
-    {"name":"Uncommon","chance":267.665016,"room":2880750,"quota":2677},
-    {"name":"Rare","chance":112.399896,"room":8142230,"quota":1124},
-    {"name":"Epic","chance":48.5226936,"room":11826600,"quota":485},
-    {"name":"Mythic","chance":6.1461292,"room":14236080,"quota":61}
+    {"name":"Common","chance":565.8901794,"room":1630815,"quota":5659},
+    {"name":"Uncommon","chance":267.960452,"room":2880750,"quota":2680},
+    {"name":"Rare","chance":112.439612,"room":8142230,"quota":1124},
+    {"name":"Epic","chance":48.5621802,"room":11826600,"quota":486},
+    {"name":"Mythic","chance":5.1475764,"room":14236080,"quota":51}
    ]
   }
  ],

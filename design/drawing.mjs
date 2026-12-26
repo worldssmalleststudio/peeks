@@ -1,7 +1,7 @@
 // What a Peek looks like. Everything else is made from this, see settle.mjs.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'v408931413:';
+export const SALT = 'v700160:';
 
 // ---------- colours ----------
 
@@ -306,10 +306,10 @@ export const ACCESSORIES = [
 export const SETS = [
   {
     POSES: [
-      { name: 'Front', chance: 906, stars: 0 },
+      { name: 'Front', chance: 907, stars: 0 },
       { name: 'Turned', chance: 45, stars: 1 },
       { name: 'Hanging', chance: 45, stars: 1 },
-      { name: 'Stepping in', chance: 4, stars: 5 },
+      { name: 'Stepping in', chance: 3, stars: 5 },
     ],
     WEAR: [
       { name: 'Nothing', chance: 845, stars: 0 },

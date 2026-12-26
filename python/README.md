@@ -7,7 +7,7 @@ A little pixel face for every person, made from their email or user id. There ar
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-peek.number  # 1524460
+peek.number  # 2037004
 svg = peek.svg(size=48, title="Mia")
 ```
 

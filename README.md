@@ -16,7 +16,7 @@ The packages are not on npm, crates.io and PyPI yet.
 ```js
 import { peekNumber, peekSvg } from 'peeks';
 
-const number = peekNumber('mia@example.com'); // 1524460
+const number = peekNumber('mia@example.com'); // 2037004
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -34,7 +34,7 @@ More in [js/README.md](js/README.md).
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 1524460);
+assert_eq!(peek.number(), 2037004);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -46,7 +46,7 @@ More in [rust/README.md](rust/README.md).
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-assert peek.number == 1524460
+assert peek.number == 2037004
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -94,10 +94,10 @@ Every Peek has four parts, and each part has its own chance and its own stars.
 
 | Part | | Chance | Stars |
 | --- | --- | --- | --- |
-| Pose | Front | 90.6 in 100 | 0 |
+| Pose | Front | 90.7 in 100 | 0 |
 | | Turned | 4.5 in 100 | 1 |
 | | Hanging | 4.5 in 100 | 1 |
-| | Stepping in | 0.4 in 100 | 5 |
+| | Stepping in | 0.3 in 100 | 5 |
 | Wearing | Nothing | 84.5 in 100 | 0 |
 | | Something small, like a bow or a beanie | 12 in 100 | 1 |
 | | Something special, like a crown or a frog | 3.5 in 100 | 3 |
@@ -117,7 +117,7 @@ given out before a rank is full.
 | Uncommon | 1 | 27 in 100 | 2,880,750 |
 | Rare | 2 | 11 in 100 | 8,142,230 |
 | Epic | 3 or 4 | 4.9 in 100 | 11,826,600 |
-| Mythic | 5 or more | 0.61 in 100 | 14,236,080 |
+| Mythic | 5 or more | 0.51 in 100 | 14,236,080 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
