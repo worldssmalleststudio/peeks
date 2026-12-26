@@ -169,12 +169,13 @@ const PANS = [
   { S: 'e5383b', L: 'ff9c94', D: 'a81f2b', H: BLACK },
   { S: '2f7bff', L: 'a9ccff', D: '1c4fb0', H: BLACK },
 ];
+const LACE_UPS = [['e5383b', 'a81f2b'], ['2f7bff', '1c4fb0'], [BLACK, '0e0b15']].map(([R, D]) => ({ R, D, W: WHITE }));
 const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' };
 
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
  * shows what is below. `wear` is a position in WEAR. The ones with `on: 'head'` go on any head, and hide the eyes. They
- * come first, so that new things can go on the end.
+ * come first, so that new things can go on the end. `set` is the release it came with, if that is not the first.
  */
 export const ACCESSORIES = [
   {
@@ -295,6 +296,34 @@ export const ACCESSORIES = [
     name: 'potted plant', wear: 2, variants: 1, colours: hat([CLAY]),
     picture: ['....GG.GG...', '.....GE.....', '...DDDDDD...', '....LTTT....', '....LTTT....'],
   },
+  {
+    name: 'sock', set: 2, wear: 1, variants: 3,
+    colours: hat([['ff7eb0', 'ff7eb0'], ['2fb887', 'ffd84d'], ['8b6bf0', 'ff9a2e']].map(([T, A]) => ({ S: WHITE, T, A }))),
+    picture: ['....SSSSTT..', '....TSSSTT..', '....SSS.....', '....AAA.....', '....SSS.....'],
+  },
+  {
+    name: 'fried egg', set: 2, wear: 1, variants: 1, colours: hat([{ W: WHITE, Y: 'ffc21f', L: 'ffe08a' }]),
+    picture: ['............', '............', '...WWWWW....', '..WWLYYWWWW.', '.WWWYYYWWW..'],
+  },
+  {
+    name: 'shoe', set: 2, wear: 2, variants: 3, colours: hat(LACE_UPS),
+    picture: ['............', '..DDD.......', '..RRRWR.....', '..RRRRWRRR..', '..WWWWWWWWW.'],
+  },
+  {
+    name: 'upside-down shoe', set: 2, wear: 2, variants: 3, colours: hat(LACE_UPS),
+    picture: ['............', '...WWWWWWWW.', '...RRRRWRRR.', '...RRRRW....', '...DDDD.....'],
+  },
+  {
+    name: 'traffic cone', set: 2, wear: 2, variants: 1, colours: hat([{ O: 'ff7a1a', W: WHITE, D: 'd95b05' }]),
+    picture: ['.....OO.....', '.....OO.....', '....WWWW....', '....OOOO....', '..DDDDDDDD..'],
+  },
+  {
+    name: 'cat', set: 2, wear: 2, variants: 3,
+    colours: hat([
+      { C: 'ff9a3d', K: BLACK, D: 'd9731a' }, { C: '4a4458', K: 'ffd84d', D: '332e40' }, { C: 'f4f1ea', K: BLACK, D: 'd8d2c4' },
+    ]),
+    picture: ['............', '.D.....C..C.', 'D......CCCC.', 'D.CCCDCCKCK.', '.CCCDCCCCCC.'],
+  },
 ];
 
 // ---------- sets and blocks ----------
@@ -350,8 +379,9 @@ export const release = (set, parts, extra, weight, colours = everyColour) =>
   BLOCKS.push({ set, parts, extra, weight, colours });
 
 const named = (...names) => ACCESSORIES.filter(({ name }) => names.includes(name));
-const SMALL = ACCESSORIES.filter(({ wear }) => wear === 1);
-const HATS = ACCESSORIES.filter((a) => a.wear === 2 && a.on !== 'head' && a.name !== 'ninja');
+const FIRST = ACCESSORIES.filter(({ set }) => !set);
+const SMALL = FIRST.filter(({ wear }) => wear === 1);
+const HATS = FIRST.filter((a) => a.wear === 2 && a.on !== 'head' && a.name !== 'ninja');
 const every = (list, run) => list.forEach((_, i) => run(i));
 const [{ POSES, WEAR, HEADS, EYES }] = SETS;
 every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
@@ -367,6 +397,14 @@ every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, 
   // Only shades fit when stepping in.
   if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 2);
 }))));
+
+// Set 2: more things to wear.
+SETS.push(structuredClone(SETS[0]));
+every(POSES, (pose) => every(EYES, (eyes) => {
+  if (pose === 3 && eyes > 1) return;
+  const hats = ACCESSORIES.filter(({ set }) => set === 2);
+  for (const { name, wear } of hats) release(2, [pose, wear, 0, eyes], name, 2);
+}));
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
 export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

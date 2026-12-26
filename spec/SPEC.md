@@ -64,7 +64,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 42,756,455 Peeks, numbered from 0. All faces of all blocks together, there are 336665. A signed 32-bit number is
+There are 53,211,095 Peeks, numbered from 0. All faces of all blocks together, there are 418985. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
