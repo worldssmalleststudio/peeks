@@ -50,6 +50,19 @@ others.
 It draws one `<svg>`, passes other props on to it, and has no state, so it works in server components. `motion` loads its
 code the first time it is used, if your bundler splits code at `import()`.
 
+In a list, `motion="hop"` leaves out the sliding in. Set `hop` while somebody points at the row, and the Peek hops then:
+
+```jsx
+function Row({ user }) {
+  const [pointed, setPointed] = useState(false);
+  return (
+    <button onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)}>
+      <Peek number={user.peek} size={24} motion="hop" hop={pointed} /> {user.name}
+    </button>
+  );
+}
+```
+
 ## Motion
 
 ```js

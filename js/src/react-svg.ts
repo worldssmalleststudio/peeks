@@ -9,6 +9,14 @@ export type SvgPeekProps = Omit<SVGProps<SVGSVGElement>, 'name' | 'number' | 'ch
   title?: string;
 };
 
+export type MovingProps = SvgPeekProps & {
+  peek: number;
+  /** If it slides in when it appears. */
+  slides: boolean;
+  /** Set by the app to make it hop. Without it, pointing at the Peek does that. */
+  hop: boolean | undefined;
+};
+
 export function svgOf(drawing: Drawing, { size = 48, title, ...rest }: SvgPeekProps): ReactElement {
   return createElement(
     'svg',

@@ -108,6 +108,8 @@ test('React component renders on a server, hidden unless titled', () => {
   assert.equal(render({ number: peekNumber('mia@example.com') }), plain);
   // One that moves is finished on the server, for people without scripts.
   assert.deepEqual(paths(render({ name: 'mia@example.com', motion: true })), paths(plain));
+  // What is about motion does not end up in the page.
+  for (const motion of [undefined, true, 'hop']) assert.equal(render({ name: 'mia@example.com', motion, hop: true }), plain);
   const titled = render({ name: 'mia@example.com', title: 'Mia', size: 64, className: 'round' });
   assert.match(titled, /<svg[^>]*width="64"[^>]*role="img"[^>]*class="round"[^>]*><title>Mia<\/title>/);
   assert.doesNotMatch(titled, /aria-hidden/);
