@@ -52,7 +52,8 @@ four rolls, change what does not go together, in this order:
 1. Wear 1 makes head 0.
 2. Wear 0 with pose 1 or 2 makes head 1.
 3. Eyes 2 become 0 with head 1 or pose 3.
-4. Wear 2 with head 1 makes eyes 0.
+4. Eyes 3 become 0 with pose 3.
+5. Wear 2 with head 1 makes eyes 0.
 
 **Choose the Peek.** Take the `blocks` with these four `parts`, from this set and the ones before it, in order. Roll below the
 sum of their weights, and choose one in the same way by its `weight`. Then, with 64-bit numbers and the first roll first:
@@ -63,7 +64,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 42,031,539 Peeks, numbered from 0. All faces of all blocks together, there are 330957. A signed 32-bit number is
+There are 42,756,455 Peeks, numbered from 0. All faces of all blocks together, there are 336665. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -106,6 +107,7 @@ a cell and the one to its right. "Tall" means a cell and the one below. All of t
 | 5 | two at `(a-1, y+1)`, tall at `(b, y)` |
 | 6 | for both columns `x`: `(x, y)`, `(x-1, y+1)` and `(x+1, y+1)` |
 | 7 | as 3, then two at `(5, y+2)`, `(4, y+3)` and `(6, y+3)`, and `(4, y+4)` and `(7, y+4)` |
+| 8 | for both columns `x`: `(x-1, y)` and `(x+1, y)`, then `(x-1, y+1)`, `(x, y+1)` and `(x+1, y+1)` |
 
 Cheeks and mouth start at row `m`: `y+1` for eyes 0 and 2, `y+2` for the others.
 
@@ -125,11 +127,11 @@ A look is a digit from the list in `looks` for the eyes part. The columns are `a
 
 - With head 0: a shape from `haircuts`, then a look.
   - With eyes 2, only haircuts with every digit below 7 in columns 3 to 8 count.
-  - With `catMouth`, only those with every digit below 7 in columns 1 to 10 count.
+  - With eyes 3 or `catMouth`, only those with every digit below 7 in columns 1 to 10 count.
   - With eyes 0, only looks with mouth 5 or 6 count if the block has `catMouth`, and only the others if not.
 - With head 1: a shape from the second list of `heads`, a digit `d` of 3, then a look. Add `d - 1` to every row of the shape.
 
-`y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 also look at `a+1` and
+`y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 and 8 also look at `a+1` and
 `b-1`. For the heads from `firstHighHead` on, `y` is at least `d + 5`.
 
 ### Head: nothing to wear, pose 3

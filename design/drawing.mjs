@@ -118,7 +118,7 @@ export const SHAPES = {
 
 // ---------- faces ----------
 
-// Eyes: 0 flat, 1 tall, 2 dots, 3 big, 4 and 5 a wink, 6 smiling, 7 Boom. The gap moves them in.
+// Eyes: 0 flat, 1 tall, 2 dots, 3 big, 4 and 5 a wink, 6 smiling, 7 Boom, 8 UwU. The gap moves them in.
 // Mouth: 0 none, 1 small, 2 smile, 3 tongue out, 4 open, 5 cat, 6 cat with its tongue out.
 const looks = [];
 for (let eyes = 0; eyes < 6; eyes++)
@@ -143,6 +143,7 @@ export const LOOKS = [
   ],
   looks.filter(([eyes]) => eyes > 3),
   [[7, 2, 0, 0]],
+  cats(8, 0),
 ];
 
 // ---------- things to wear ----------
@@ -320,9 +321,10 @@ export const SETS = [
       { name: 'Ears or a tuft', chance: 160, stars: 1 },
     ],
     EYES: [
-      { name: 'Both open', chance: 899, stars: 0 },
+      { name: 'Both open', chance: 879, stars: 0 },
       { name: 'Wink or twitch', chance: 100, stars: 1 },
       { name: 'Boom', chance: 1, stars: 5 },
+      { name: 'UwU', chance: 20, stars: 2 },
     ],
   },
 ];
@@ -331,6 +333,7 @@ export function fitting(pose, wear, head, eyes) {
   if (wear === 1) head = 0; // small things need flat hair
   if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
+  if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
   return [pose, wear, head, eyes];
 }

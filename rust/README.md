@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 42,031,539 of them, the same in Rust,
+A little pixel face for every person, made from their email or user id. There are 42,756,455 of them, the same in Rust,
 [on the web and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```rust

@@ -116,6 +116,14 @@ export function draw(n: number): Drawing {
         set(x - 1, y + 1, 2);
         set(x + 1, y + 1, 2);
       }
+    } else if (eyes === 8) {
+      // UwU
+      for (const x of [a, b]) {
+        set(x - 1, y, 2);
+        set(x + 1, y, 2);
+        flat(x - 1, y + 1);
+        set(x + 1, y + 1, 2);
+      }
     } else {
       tall(a, y);
       tall(b, y);
@@ -136,7 +144,7 @@ export function draw(n: number): Drawing {
   };
   /** The first row below the hair where the eyes fit. */
   const below = (rows: Shape, a: number, eyes: number) => {
-    const columns = eyes === 6 ? [a - 1, a, a + 1] : [a - 1, a];
+    const columns = eyes === 6 || eyes === 8 ? [a - 1, a, a + 1] : [a - 1, a];
     return Math.max(...columns.flatMap((x) => [rows[x]!, rows[GRID - 1 - x]!])) + 1;
   };
 
@@ -183,7 +191,7 @@ export function draw(n: number): Drawing {
     face(a, Math.max(below(rows, a, look[0]), which < FIRST_HIGH_HEAD ? 0 : down + 6), look);
   } else {
     const cat = accessory === CAT_MOUTH;
-    const rows = pick(cat ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
+    const rows = pick(cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
     const look = pick(cat ? CAT_LOOKS : sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
     const a = 2 + look[1];
     body(rows);

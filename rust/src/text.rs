@@ -33,6 +33,9 @@ fn choose(input: &str, set: u32) -> Peek {
     if eyes == 2 && (head == 1 || pose == 3) {
         eyes = 0; // Boom needs flat hair and room
     }
+    if eyes == 3 && pose == 3 {
+        eyes = 0; // and UwU needs room
+    }
     if wear == 2 && head == 1 {
         eyes = 0; // only glasses go with ears, and they hide the eyes
     }

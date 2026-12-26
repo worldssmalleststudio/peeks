@@ -138,6 +138,8 @@ class Peek:
             head = 1  # something has to show which way is up
         if eyes == 2 and (head == 1 or pose == 3):
             eyes = 0  # Boom needs flat hair and room
+        if eyes == 3 and pose == 3:
+            eyes = 0  # and UwU needs room
         if wear == 2 and head == 1:
             eyes = 0  # only glasses go with ears, and they hide the eyes
         blocks = [block for block in BY_PARTS[pose, wear, head, eyes] if block.set <= set]

@@ -103,9 +103,10 @@ impl Peek {
                 let cat = block.extra == Extra::CatMouth;
                 let (top, least);
                 if head == 0 {
-                    // Boom and a cat mouth need room below the hair.
+                    // Boom, UwU and a cat mouth need room below the hair.
                     let middle = match eyes {
                         2 => 3..9,
+                        3 => 1..11,
                         _ if cat => 1..11,
                         _ => 0..0,
                     };
@@ -130,10 +131,11 @@ impl Peek {
                     head == 1 || eyes > 0 || cat == (mouth > 4)
                 });
                 let [a, b] = [2 + look[1], 9 - look[1]];
-                // The first row below the hair where the eyes fit. Smiling ones are wider.
+                // The first row below the hair where the eyes fit. Smiling ones and UwU
+                // are wider.
                 let hair = top[a - 1..=a].iter().chain(&top[b..=b + 1]);
                 let mut y = hair.copied().fold(least, usize::max);
-                if look[0] == 6 {
+                if look[0] == 6 || look[0] == 8 {
                     y = y.max(top[a + 1]).max(top[b - 1]);
                 }
                 cells.face([a, b], y + 1, look);
@@ -262,6 +264,15 @@ impl Cells {
                 for x in [a, b] {
                     self.set(x, y, 2);
                     self.set(x - 1, y + 1, 2);
+                    self.set(x + 1, y + 1, 2);
+                }
+            }
+            // UwU
+            8 => {
+                for x in [a, b] {
+                    self.set(x - 1, y, 2);
+                    self.set(x + 1, y, 2);
+                    self.flat(x - 1, y + 1, 2);
                     self.set(x + 1, y + 1, 2);
                 }
             }

@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **42,031,539 different Peeks:** 330,957 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **42,756,455 different Peeks:** 336,665 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -81,11 +81,11 @@ async function givePeek(user) {
 - **Only your database can promise that a face is not shared.** Two people can sign up at the same moment and both be told
   that a number is free, so the column needs a unique constraint and the code needs the retry.
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
-- Commons run out at about 2.8 million people in one app. After that, new people get something rarer.
+- Commons run out at about 2.9 million people in one app. After that, new people get something rarer.
 - Look in your database again when somebody changes their colours. Another person can have that face in those colours.
 
 **If your users are numbered 0, 1, 2 and so on**, `peekNumberFromId(user.id)` does this without a database. The first
-2,820,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
+2,880,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
 Anyone can work out the id from the picture.
 
 ## Ranks
@@ -103,8 +103,9 @@ Every Peek has four parts, and each part has its own chance and its own stars.
 | | Something special, like a crown or a frog | 3.5 in 100 | 3 |
 | Head | Plain hair | 84 in 100 | 0 |
 | | Ears or a tuft | 16 in 100 | 1 |
-| Eyes | Both open | 89.9 in 100 | 0 |
+| Eyes | Both open | 87.9 in 100 | 0 |
 | | Wink or twitch | 10 in 100 | 1 |
+| | UwU | 2 in 100 | 2 |
 | | Boom | 0.1 in 100 | 5 |
 
 Some parts do not go together, and then one gives way. Add up the stars and you have the rank. The room is how many can be
@@ -112,11 +113,11 @@ given out before a rank is full.
 
 | Rank | Stars | Chance | Room |
 | --- | --- | --- | --- |
-| Common | 0 | 58 in 100 | 1,630,815 |
+| Common | 0 | 57 in 100 | 1,630,815 |
 | Uncommon | 1 | 27 in 100 | 2,880,750 |
-| Rare | 2 | 10 in 100 | 8,104,050 |
-| Epic | 3 or 4 | 4.3 in 100 | 11,506,440 |
-| Mythic | 5 or more | 0.56 in 100 | 13,938,000 |
+| Rare | 2 | 11 in 100 | 8,142,230 |
+| Epic | 3 or 4 | 4.9 in 100 | 11,826,600 |
+| Mythic | 5 or more | 0.61 in 100 | 14,236,080 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.

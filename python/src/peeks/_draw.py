@@ -9,10 +9,10 @@ from ._blocks import CAT_MOUTH, NOTHING, Block
 
 GRID = 12
 
-# The haircuts with room below them for Boom, and for a cat mouth.
+# The haircuts with room below them for Boom, and for UwU or a cat mouth.
 _FOR_BOOM = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
 _FOR_CATS = tuple(shape for shape in _t.HAIRCUTS if max(shape[1:11]) < "7")
-_HAIRCUTS = (_t.HAIRCUTS, _t.HAIRCUTS, _FOR_BOOM)
+_HAIRCUTS = (_t.HAIRCUTS, _t.HAIRCUTS, _FOR_BOOM, _FOR_CATS)
 # Without an accessory, ordinary eyes with a cat mouth have a block of their own.
 _CAT_LOOKS = tuple(look for look in _t.LOOKS[0] if look[3] > 4)
 _FLAT_LOOKS = (tuple(look for look in _t.LOOKS[0] if look[3] < 5), *_t.LOOKS[1:])
@@ -96,8 +96,8 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         looks = _t.LOOKS[sort] if head else _CAT_LOOKS if accessory == CAT_MOUTH else _FLAT_LOOKS[sort]
         eyes, gap, cheeks, mouth = looks[digit(len(looks))]
         a, b = 2 + gap, 9 - gap
-        # The first row below the hair where the eyes fit. Smiling ones are wider.
-        inside = 2 if eyes == 6 else 1
+        # The first row below the hair where the eyes fit. Smiling ones and UwU are wider.
+        inside = 2 if eyes in (6, 8) else 1
         y = max(least, *top[a - 1 : a + inside], *top[b + 1 - inside : b + 2]) + 1
         _face(cells, a, b, y, eyes, cheeks, mouth)
 
@@ -150,6 +150,8 @@ def _face(cells: bytearray, a: int, b: int, y: int, eyes: int, cheeks: int, mout
         ink = (left + GRID - 1, left + GRID, right, right + GRID)
     elif eyes == 6:  # smiling
         ink = (left, left + GRID - 1, left + GRID + 1, right, right + GRID - 1, right + GRID + 1)
+    elif eyes == 8:  # UwU
+        ink = tuple(i for x in (left, right) for i in (x - 1, x + 1, x + 11, x + 12, x + 13))
     else:  # big, and Boom
         ink = tuple(i + down for i in (left - 1, left, right, right + 1) for down in (0, GRID))
     if eyes == 7:
