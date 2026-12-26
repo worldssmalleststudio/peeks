@@ -17,7 +17,7 @@ const bayer = (x, y) => (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
 
 /* ---------- state ---------- */
 
-const you = { name: 'sunil@example.com', pair: null, empty: false };
+const you = { name: 'tom', pair: null, empty: false };
 const numberOf = () => { const n = peekNumber(you.name); return you.pair === null ? n : withPair(n, you.pair); };
 let N = peekNumber(you.name);
 const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length > max ? c.slice(0, max - 1).join('') + '\u2026' : t; };
@@ -52,7 +52,7 @@ function paintFringe(v) {
 const stage = new View($('stage-peek'), paintFringe);
 const logo = new View($('logo-peek')), barPeek = new View($('bar-peek'));
 
-const OTHERS = ['thomas', 'rachel', 'emeka', 'zoe', 'hamza', 'priya', 'juan', 'meg'];
+const OTHERS = ['grace', 'kofi', 'diego', 'juno', 'iris', 'rhea', 'otis', 'elena'];
 OTHERS.forEach((name) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'other';
@@ -659,11 +659,11 @@ const tiers = RANKS.map(({ name }, t) => {
 function ensureTiers() {
   if (tiersInit) return;
   tiersInit = true;
-  const mythicDemo = rankOf(peekNumber('user10605')) === 4 ? peekNumber('user10605') : -1;
+  const luis = peekNumber('luis'); /* a real Mythic, big enough to fill the last box */
   tiers.forEach(({ views }, t) => {
     const used = new Set();
     views.forEach((v) => {
-      const n = (t === 4 && mythicDemo >= 0) ? mythicDemo : someone(t, used);
+      const n = t === 4 && rankOf(luis) === 4 ? luis : someone(t, used);
       v.hide(n);
     });
   });
@@ -945,7 +945,7 @@ new ResizeObserver((es) => {
 }).observe(filterEl);
 
 /* the last row: everyone looks over the bottom of the page */
-const FOOT = ['thomas', 'nolan', 'rachel', 'lucy', 'emeka', 'priya', 'juan', 'june', 'brooks', 'sunil', 'leo', 'jamie', 'meg', 'paul', 'felix', 'david', 'vera', 'omar', 'celine', 'may'].filter((s) => kindOf(peekNumber(s)).p === 0);
+const FOOT = ['rachel', 'iris', 'kofi', 'gus', 'clara', 'elena', 'marco', 'fern', 'zoe', 'olive', 'quinn', 'nina', 'hamza', 'juno', 'cleo', 'boris', 'val', 'amir', 'walter', 'lucy'].filter((s) => kindOf(peekNumber(s)).p === 0);
 let footViews = [], footSeen = false;
 function footRow() {
   const cols = innerWidth >= 1500 ? 20 : innerWidth >= 1000 ? 14 : innerWidth >= 640 ? 10 : 6;
