@@ -359,6 +359,14 @@ const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 const hasRIC = typeof requestIdleCallback === 'function';
 const crowd = { w: 0, h: 0, rows: [], seats: [], count: 0, at: 0, has: new Map(), done: false, started: false, show: -1, job: 0, idle: 0, counts: [0, 0, 0, 0, 0] };
 const ccv = $('crowd-cv'), ccx = ccv.getContext('2d', { alpha: false });
+const carpetEl = $('carpet'), filterEl = $('filter'), lensEl = $('lens'), spotEl = $('spot'), barEl = $('bar');
+const lensIdEl = $('lens-id'), lensRankEl = $('lens-rank');
+let carpetTop = 0, filterH = 48, lensW = 0, lensH = 0, crowdRect = null;
+addEventListener('scroll', () => { crowdRect = null; }, { passive: true });
+new ResizeObserver((es) => {
+  const r = es[0].contentRect;
+  if (r.width > 0 && r.height > 0) { lensW = r.width; lensH = r.height; }
+}).observe(lensEl);
 const filterButtons = [];
 ['Everyone', ...RANKS.map((r) => r.name)].forEach((label, i) => {
   const b = document.createElement('button');
@@ -370,10 +378,10 @@ const filterButtons = [];
   b.addEventListener('click', () => showTier(i - 1));
 });
 
-function seatPlan(w) {
+function seatPlan(w, topOffset) {
   const front = w >= 1000 ? [8, 5, 3, 2, 2, 2] : [5, 3, 2, 2];
   /* as many far rows as fit, so the front row and the back row share one screen */
-  const room = innerHeight - 64 - $('carpet').offsetTop - front.reduce((h, k) => h + 12 * k + 4, 0);
+  const room = innerHeight - 64 - topOffset - front.reduce((h, k) => h + 12 * k + 4, 0);
   const back = Math.min(56, Math.max(w >= 640 ? 26 : 56, Math.floor(room / 14))), thin = 7;
   const scales = [...front, ...Array(back).fill(1)], rows = [], seats = [];
   let y = 0;
@@ -400,17 +408,19 @@ function cancelCrowdJobs() {
   if (crowd.job) { cancelAnimationFrame(crowd.job); crowd.job = 0; }
   if (crowd.idle && hasRIC) { cancelIdleCallback(crowd.idle); crowd.idle = 0; }
 }
-function crowdLayout() {
-  const w = $('carpet').clientWidth;
-  if (w === crowd.w) return;
+function crowdLayout(measuredW) {
+  const w = Math.round(measuredW || carpetEl.clientWidth);
+  if (!w || w === crowd.w) return;
   cancelCrowdJobs();
   if (!crowd.count) $('crowd-n').textContent = '0,000'; /* same width as the real number, so the space above is measured right */
-  const { rows, seats, h } = seatPlan(w), count = seats.length;
+  carpetTop = carpetEl.offsetTop;
+  const { rows, seats, h } = seatPlan(w, carpetTop), count = seats.length;
   Object.assign(crowd, {
     w, h, rows, seats, count, at: 0, cursor: 0, visibleEnd: 0, done: false, has: new Map(),
     im: null, out: null, px: null, n: null, tier: null, filled: null, lit: null, bayerT: null, order: null,
     counts: [0, 0, 0, 0, 0],
   });
+  crowdRect = null;
   ccv.style.width = w + 'px'; ccv.style.height = h + 'px';
   $('crowd-n').textContent = fmt(count);
   hideLens();
@@ -470,10 +480,14 @@ function sit(i, on) {
     for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
   }
 }
+function getCrowdRect() {
+  if (!crowdRect) crowdRect = ccv.getBoundingClientRect();
+  return crowdRect;
+}
 function buildCrowdOrder() {
   const { count, seats, h } = crowd;
   const order = new Int32Array(count);
-  const rect = ccv.getBoundingClientRect();
+  const rect = getCrowdRect();
   const visTop = Math.max(0, -rect.top - 120);
   const visBot = Math.min(h, innerHeight - rect.top + 120);
   let head = 0;
@@ -589,23 +603,24 @@ function seatAt(x, y) {
   return i === undefined || i < 0 || !crowd.filled || !crowd.filled[i] ? -1 : i;
 }
 function moveLens(e) {
-  const r = ccv.getBoundingClientRect(), box = $('carpet').getBoundingClientRect(), i = seatAt(e.clientX - r.left, e.clientY - r.top);
+  const r = getCrowdRect(), px = e.clientX - r.left, py = e.clientY - r.top, i = seatAt(px, py);
   if (i < 0 || (crowd.show >= 0 && crowd.tier[i] !== crowd.show)) { hideLens(); return; }
   if (i !== lensAt) {
     const q = crowd.seats[i];
     lensAt = i; lens.set(crowd.n[i]);
-    $('lens-id').textContent = 'User ' + fmt(i); $('lens-rank').textContent = RANKS[crowd.tier[i]].name;
-    $('lens').hidden = $('spot').hidden = false;
-    $('spot').style.width = $('spot').style.height = 12 * q.k + 'px';
-    $('spot').style.transform = `translate(${q.x}px, ${q.y}px)`;
+    lensIdEl.textContent = 'User ' + fmt(i); lensRankEl.textContent = RANKS[crowd.tier[i]].name;
+    lensEl.hidden = spotEl.hidden = false;
+    spotEl.style.width = spotEl.style.height = 12 * q.k + 'px';
+    spotEl.style.transform = `translate(${q.x}px, ${q.y}px)`;
+    if (!lensW) { lensW = lensEl.offsetWidth || 240; lensH = lensEl.offsetHeight || 258; }
   }
-  const w = $('lens').offsetWidth, h = $('lens').offsetHeight, px = e.clientX - box.left, py = e.clientY - box.top;
+  const w = lensW || 240, h = lensH || 258;
   const off = Math.max(28, 6 * crowd.seats[i].k + 34);
-  const lx = px + off + w > box.width ? px - off - w : px + off;
-  const ly = Math.min(box.height - h - 12, Math.max(12, py - h / 2));
-  $('lens').style.transform = `translate(${Math.round(Math.max(8, lx))}px, ${Math.round(ly)}px)`;
+  const lx = px + off + w > r.width ? px - off - w : px + off;
+  const ly = Math.min(r.height - h - 12, Math.max(12, py - h / 2));
+  lensEl.style.transform = `translate(${Math.round(Math.max(8, lx))}px, ${Math.round(ly)}px)`;
 }
-function hideLens() { lensAt = -1; $('lens').hidden = $('spot').hidden = true; }
+function hideLens() { lensAt = -1; lensEl.hidden = spotEl.hidden = true; }
 ccv.addEventListener('pointermove', moveLens);
 ccv.addEventListener('pointerdown', moveLens);
 ccv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideLens(); });
@@ -908,9 +923,17 @@ stage.pop(N, 12, 120, 620);
 everythingElse();
 onSeen($('wall'), () => { wallSeen = true; drawWall('wave'); }, '-15% 0px');
 /* the crowd fits itself under its headline, so wait for the real font before measuring */
-document.fonts.ready.then(() => { crowdLayout(); onSeen($('crowd'), crowdFill, '30% 0px'); });
+document.fonts.ready.then(() => {
+  crowdLayout();
+  onSeen($('crowd'), crowdFill, '30% 0px');
+  new ResizeObserver((es) => { crowdLayout(es[0].contentRect.width); }).observe(carpetEl);
+});
 let sized = 0;
-addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { crowdLayout(); footRow(); lines.forEach((watch) => watch()); }, 160); });
+addEventListener('resize', () => {
+  crowdRect = null; lensW = lensH = 0;
+  clearTimeout(sized);
+  sized = setTimeout(() => { footRow(); lines.forEach((watch) => watch()); }, 160);
+}, { passive: true });
 /* Which of these are behind a line `y` pixels down the screen? */
 const lines = [];
 function behind(y, els, say) {
@@ -918,24 +941,29 @@ function behind(y, els, say) {
   let io;
   const watch = () => {
     if (io) io.disconnect();
-    io = new IntersectionObserver((es) => { for (const e of es) on[e.isIntersecting ? 'add' : 'delete'](e.target); say(on); }, { rootMargin: `${-y()}px 0px ${y() + 1 - innerHeight}px 0px` });
+    const yv = y();
+    io = new IntersectionObserver((es) => { for (const e of es) on[e.isIntersecting ? 'add' : 'delete'](e.target); say(on); }, { rootMargin: `${-yv}px 0px ${yv + 1 - innerHeight}px 0px` });
     els.forEach((el) => io.observe(el));
   };
   lines.push(watch); watch();
 }
 /* The bar is smoked glass over the dark sections. On a wide screen the code panel only fills half, so it stays light there. */
 const stacked = matchMedia('(max-width: 900px)'), panel = document.querySelector('.code'), field = $('name').parentElement, nav = document.querySelector('.nav');
-behind(() => 32, [$('crowd'), panel, document.querySelector('.foot')], (on) => $('bar').classList.toggle('smoke', [...on].some((el) => el !== panel || stacked.matches)));
+behind(() => 32, [$('crowd'), panel, document.querySelector('.foot')], (on) => barEl.classList.toggle('smoke', [...on].some((el) => el !== panel || stacked.matches)));
 /* The bar arrives once the page's own nav has gone, so it slides over the portrait. On a phone it waits for the name field too. */
 const gone = new Set();
 const leaving = new IntersectionObserver((es) => {
   for (const e of es) gone[!e.isIntersecting && e.boundingClientRect.top < 64 ? 'add' : 'delete'](e.target);
   const past = gone.has(stacked.matches ? field : nav);
-  $('bar').classList.toggle('on', past); $('bar').inert = !past;
+  barEl.classList.toggle('on', past); barEl.inert = !past;
 });
 leaving.observe(nav); leaving.observe(field);
 /* The rank filter turns to glass once the crowd slides under it. */
-behind(() => 63 + $('filter').offsetHeight, [$('carpet')], (on) => $('filter').classList.toggle('stuck', on.size > 0));
+behind(() => 63 + filterH, [carpetEl], (on) => filterEl.classList.toggle('stuck', on.size > 0));
+new ResizeObserver((es) => {
+  const h = Math.round(es[0].borderBoxSize?.[0]?.blockSize || filterEl.offsetHeight);
+  if (h && h !== filterH) { filterH = h; lines.forEach((watch) => watch()); }
+}).observe(filterEl);
 
 /* the last row: everyone looks over the bottom of the page */
 const FOOT = ['thomas', 'nolan', 'rachel', 'lucy', 'emeka', 'priya', 'juan', 'june', 'brooks', 'sunil', 'leo', 'jamie', 'meg', 'paul', 'felix', 'david', 'vera', 'omar', 'celine', 'may'].filter((s) => kindOf(peekNumber(s)).p === 0);

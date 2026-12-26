@@ -463,47 +463,83 @@ const blocks = all('[data-code]').map((el, at) => {
       }
     }
   }
+  /* cached tab geometry avoids forced reflows when switching languages */
+  const tabMetrics = new Map();
+  function measure() {
+    for (let i = 0; i < langs.length; i++) {
+      const b = tabs[i];
+      tabMetrics.set(langs[i], { x: b.offsetLeft, w: b.offsetWidth });
+    }
+  }
   /* the yellow line sits under the chosen language and slides to the next one */
-  function line() { const b = tabs[langs.indexOf(now())]; mark.style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth / 100})`; }
+  function line() {
+    const m = tabMetrics.get(now());
+    if (m) mark.style.transform = `translateX(${m.x}px) scaleX(${m.w / 100})`;
+  }
   /* new code comes in from the side of its tab; the Peek under it ducks, and is the same one again */
-  function swap(way) {
-    const r = el.getBoundingClientRect(); if (calm.matches || r.bottom < 0 || r.top > innerHeight) return;
+  function swap(way, inView) {
+    if (calm.matches || !inView) return;
     for (const e of api ? [panel] : [cmd, src.parentNode]) if (e) e.animate([{ opacity: 0, transform: `translateX(${way * 12}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     if (who) who.duck();
   }
-  return { key, show, bar, line, swap, now };
+  return { key, el, show, bar, measure, line, swap, now };
 });
+const sayEls = all('[data-say]'), onlyEls = all('[data-only]').map((e) => ({ e, langs: new Set(e.dataset.only.split(' ')) }));
 /* one choice for the whole page, and the tab you pressed stays where it is */
 function choose(l, from) {
-  const y = from && from.getBoundingClientRect().top;
+  const y = from ? from.getBoundingClientRect().top : 0;
   const was = blocks.map((b) => b.now()), order = Object.keys(LANGS), way = Math.sign(order.indexOf(l) - order.indexOf(lang));
   lang = l; try { localStorage.peeksLang = l; } catch { /* fine without */ }
   blocks.forEach((b) => b.show());
   const l3 = l === 'react' ? 'npm' : l;
-  all('[data-say]').forEach((e) => { e.textContent = SAY[e.dataset.say][l3]; });
-  all('[data-only]').forEach((e) => { e.hidden = !e.dataset.only.split(' ').includes(l); });
+  for (let i = 0; i < sayEls.length; i++) sayEls[i].textContent = SAY[sayEls[i].dataset.say][l3];
+  for (let i = 0; i < onlyEls.length; i++) onlyEls[i].e.hidden = !onlyEls[i].langs.has(l);
   blocks.forEach((b) => b.line());
-  if (from) { scrollBy({ top: from.getBoundingClientRect().top - y, behavior: 'instant' }); blocks.forEach((b, i) => { if (b.now() !== was[i]) b.swap(way); }); }
+  if (from) {
+    scrollBy({ top: from.getBoundingClientRect().top - y, behavior: 'instant' });
+    const vis = blocks.map((b) => { const r = b.el.getBoundingClientRect(); return r.bottom >= 0 && r.top <= innerHeight; });
+    blocks.forEach((b, i) => { if (b.now() !== was[i]) b.swap(way, vis[i]); });
+  }
 }
 choose(lang); pick(picked);
 
 /* ---------- where you are ---------- */
 
-const toc = new Map(all('.toc a').map((a) => [a.hash.slice(1), a])), near = new Set(), parts = all('main > section');
+const tocLinks = all('.toc a'), toc = new Map(tocLinks.map((a) => [a.hash.slice(1), a])), near = new Set(), parts = all('main > section');
 /* one square for the whole list, and it glides to where you are */
 const dot = make('i', 'dot'), list = document.querySelector('.toc'); list.append(dot);
-const glide = () => { const a = list.querySelector('[aria-current]') || list.querySelector('a'); dot.style.transform = `translateY(${a.offsetTop + a.offsetHeight / 2 - 4}px)`; };
+const tocY = new Map();
+let activeToc = tocLinks[0];
+function measureAll() {
+  for (let i = 0; i < blocks.length; i++) blocks[i].measure();
+  for (let i = 0; i < tocLinks.length; i++) {
+    const a = tocLinks[i];
+    tocY.set(a, a.offsetTop + a.offsetHeight / 2 - 4);
+  }
+}
+const glide = () => {
+  const y = tocY.get(activeToc);
+  if (y !== undefined) dot.style.transform = `translateY(${y}px)`;
+};
 const io = new IntersectionObserver((es) => {
   for (const e of es) near[e.isIntersecting ? 'add' : 'delete'](e.target);
   const here = parts.find((s) => near.has(s));
-  if (here) toc.forEach((a, id) => { if (id === here.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-  glide();
+  if (here) {
+    activeToc = toc.get(here.id) || activeToc;
+    toc.forEach((a, id) => { if (id === here.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    glide();
+  }
 }, { rootMargin: '-25% 0px -65% 0px' });
 parts.forEach((s) => io.observe(s));
-/* put the lines and the square in place without a slide: at the start, when the font arrives and when the page changes width */
+/* put the lines and the square in place without a slide: batch reads first, then cached writes */
+let stillRaf = 0;
 function settle() {
-  document.body.classList.add('still'); blocks.forEach((b) => b.line()); glide();
-  void document.body.offsetWidth; document.body.classList.remove('still');
+  measureAll();
+  document.body.classList.add('still');
+  for (let i = 0; i < blocks.length; i++) blocks[i].line();
+  glide();
+  cancelAnimationFrame(stillRaf);
+  stillRaf = requestAnimationFrame(() => { document.body.classList.remove('still'); });
 }
 let width = 0;
 new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; settle(); } }).observe(document.body);
