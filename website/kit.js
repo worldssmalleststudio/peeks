@@ -3,6 +3,8 @@ const PeeksKit = (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, SLIDE_MS, SLIDE_MS_PER_PIXEL, SLIDE_OVERSHOOT, pairOf, peekEdge, peekPixels } = Peeks;
 const $ = (id) => document.getElementById(id);
+/* 42,756,455. The first toLocaleString starts up all of Intl, which is a long wait for a few commas. */
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- Peeks that move ---------- */
@@ -193,5 +195,5 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
-return { INSTALL, View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake };
+return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake };
 })();

@@ -1,13 +1,12 @@
 /* Peeks site. Every face, number, rank and colour comes from the real npm package, in peeks.bundle.js (loaded before this file). */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { INSTALL, View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake } = PeeksKit;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
+const { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
 const $ = (id) => document.getElementById(id);
-const fmt = (n) => n.toLocaleString('en-US');
 
 /* ---------- dither ---------- */
 
@@ -146,11 +145,22 @@ function wallEnsureCanvas() {
   return true;
 }
 
+/* The five colours of a bare face in every pair. They are the same for everybody. */
+let wallInks = null;
+function wallEnsureInks(n) {
+  wallInks = new Uint32Array(PAIRS.length * 5);
+  for (let i = 0; i < PAIRS.length; i++) drawAt(withPair(n, i), 0).colours.forEach((c, k) => { wallInks[i * 5 + k] = rgba('#' + c); });
+}
 function wallEnsurePixels(n) {
   const faceKey = withPair(n, 0); /* the same for this face in any colours */
   if (wallPaintedN === faceKey && wallPx) return;
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
-  for (let i = 0; i < PAIRS.length; i++) packPixels(withPair(n, i), wallPx, i * 144);
+  /* One drawing does for all pairs, and only the colours are looked up. Things to wear bring colours of their own, so those are drawn one by one. */
+  const { colours, cells } = drawAt(n, 0);
+  if (colours.length === 5) {
+    if (!wallInks) wallEnsureInks(n);
+    for (let i = 0, at = 0; i < PAIRS.length; i++) for (let k = 0; k < 144; k++) wallPx[at++] = wallInks[i * 5 + cells[k]];
+  } else for (let i = 0; i < PAIRS.length; i++) packPixels(withPair(n, i), wallPx, i * 144);
   wallFrom = peekEdge(n);
   wallPaintedN = faceKey;
 }
@@ -177,22 +187,17 @@ function wallBlitTile(s) {
     return;
   }
   if (size % 12 === 0) {
-    const k = size / 12;
-    if (off === 0) {
-      const px = wallPx, o = i * 144;
-      for (let r = 0; r < 12; r++) {
-        const base = (y + r * k) * w + x, src = o + r * 12;
-        let dst = base;
-        for (let c = 0; c < 12; c++) { const v = px[src + c]; for (let m = 0; m < k; m++) out[dst++] = v; }
-        for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
+    /* a row is a few runs of one colour, and the rows below it are copies */
+    const k = size / 12, px = wallPx, o = i * 144;
+    for (let r = 0; r < 12; r++) {
+      const base = (y + r * k) * w + x;
+      let from = 0, run = off ? wallSample(i, 0, r, off) : px[o + r * 12];
+      for (let c = 1; c < 12; c++) {
+        const v = off ? wallSample(i, c, r, off) : px[o + r * 12 + c];
+        if (v !== run) { out.fill(run, base + from * k, base + c * k); from = c; run = v; }
       }
-    } else {
-      for (let r = 0; r < 12; r++) {
-        const base = (y + r * k) * w + x;
-        let dst = base;
-        for (let c = 0; c < 12; c++) { const v = wallSample(i, c, r, off); for (let m = 0; m < k; m++) out[dst++] = v; }
-        for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
-      }
+      out.fill(run, base + from * k, base + size);
+      for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
     }
     return;
   }

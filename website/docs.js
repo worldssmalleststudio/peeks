@@ -2,10 +2,9 @@
 (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
-const { INSTALL, View, calm, copy, moving, onSeen, paintCode, soon, tile } = PeeksKit;
+const { INSTALL, View, calm, copy, fmt, moving, onSeen, paintCode, soon, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
-const fmt = (n) => n.toLocaleString('en-US');
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* how many ids that count up are all different, in whole blocks of 10,000 */
