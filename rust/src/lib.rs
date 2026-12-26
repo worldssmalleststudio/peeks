@@ -6,6 +6,7 @@
 extern crate alloc;
 
 mod draw;
+mod free;
 #[cfg(feature = "png")]
 mod png;
 mod svg;

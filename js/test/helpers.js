@@ -42,6 +42,24 @@ export function describe(n) {
   return { ...Object.fromEntries(parts), wears: wears(n), stars: starsOf(n), rank: RANKS[rankOf(n)].name };
 }
 
+/** Lets nextFree offer everything it has, and keeps the offers at some positions, which must go up. */
+export async function walk(nextFree, number, at) {
+  const seen = new Uint8Array(PEEK_COUNT);
+  const offers = [];
+  let tried = 0;
+  let last;
+  const wanted = [...at].sort((a, b) => a - b);
+  const end = await nextFree(number, (n) => {
+    if (seen[n]++) throw new Error(`${n} is offered twice`);
+    if (wanted[offers.length] === tried) offers.push([tried, n]);
+    tried++;
+    last = n;
+    return true;
+  });
+  if (end !== null) throw new Error('A taken Peek was given out');
+  return { tried, last, offers };
+}
+
 /**
  * A picture is one face in one colour pair, so these cover everything: every face in the first pair, then every
  * pair with a spread of faces.

@@ -1,7 +1,7 @@
 //! The same checks as js/test, on the same file: spec/vectors.json.
 use peeks::{pairs, Part, Peek, Svg, COUNT, EYES, HEADS, POSES, RANKS, SCHEME, WEAR};
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Deserialize)]
 struct Vectors {
@@ -12,6 +12,7 @@ struct Vectors {
     pictures: Vec<Picture>,
     svg: Vec<SvgCase>,
     scaled: Vec<Scaled>,
+    next: Vec<Next>,
 }
 
 #[derive(Deserialize)]
@@ -50,6 +51,14 @@ struct Scaled {
     number: u32,
     size: u32,
     digest: String,
+}
+
+#[derive(Deserialize)]
+struct Next {
+    number: u32,
+    tried: usize,
+    last: u32,
+    offers: Vec<(usize, u32)>,
 }
 
 /// Peeks with the same colours.
@@ -144,6 +153,56 @@ fn scaled_pixels() {
         assert_eq!(format!("{digest:016x}"), case.digest, "size {}", case.size);
     }
     assert!(peek(0).rgba(0).is_empty());
+}
+
+#[test]
+fn order_of_free_numbers_to_the_very_last_one() {
+    for case in vectors().next {
+        let mut seen = vec![false; COUNT as usize];
+        let mut offers = case.offers.iter().peekable();
+        let (mut tried, mut last) = (0, None::<u32>);
+        let hair: Vec<_> = pairs().map(|p| p.hair).collect();
+        let ranks: Vec<_> = (0..faces()).map(|n| peek(n).rank()).collect();
+        let about = |n: u32| {
+            (
+                n % faces(),
+                ranks[(n % faces()) as usize],
+                hair[(n / faces()) as usize],
+            )
+        };
+        for p in peek(case.number).candidates() {
+            assert!(!std::mem::replace(&mut seen[p.number() as usize], true));
+            if let Some((_, n)) = offers.next_if(|(i, _)| *i == tried) {
+                assert_eq!(p.number(), *n, "offer {tried} after {}", case.number);
+            }
+            // Every step within a rank changes the face and the hair.
+            if let Some(before) = last {
+                let ((face, rank, hair), now) = (about(before), about(p.number()));
+                assert!(rank != now.1 || (face != now.0 && hair != now.2));
+            }
+            (tried, last) = (tried + 1, Some(p.number()));
+        }
+        assert_eq!(offers.next(), None);
+        assert_eq!((tried, last), (case.tried, Some(case.last)));
+    }
+}
+
+#[test]
+fn next_free_moves_up_when_a_rank_is_full() {
+    let p = Peek::of("mia@example.com");
+    assert_eq!(p.next_free(|_| false), Some(p));
+    assert_ne!(p.next_free(|q| q == p), Some(p));
+    assert_eq!(p.next_free(|_| true), None);
+    for rank in 0..RANKS.len() {
+        let p = (0..faces()).map(peek).find(|p| p.rank() == rank).unwrap();
+        let next = |full: std::ops::RangeInclusive<usize>| {
+            p.next_free(|q| full.contains(&q.rank())).unwrap().rank()
+        };
+        assert_eq!(next(rank..=rank), if rank < 4 { rank + 1 } else { 3 });
+        if rank > 0 {
+            assert_eq!(next(rank..=4), rank - 1);
+        }
+    }
 }
 
 /// Every Peek there is, split over the processor cores.
@@ -243,6 +302,20 @@ fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
     parts.retain(|p| (p.pose, p.wear) == (&POSES[0], &WEAR[0]));
     check("head", &HEADS, parts.iter().map(|p| p.head).collect());
     check("eyes", &EYES, parts.iter().map(|p| p.eyes).collect());
+}
+
+#[test]
+fn nobody_shares_and_nobody_loses_their_rank() {
+    let mut taken = HashSet::new();
+    let mut moved = 0;
+    for p in sign_ups() {
+        let mine = p.next_free(|q| taken.contains(&q)).unwrap();
+        assert_eq!(mine.rank(), p.rank());
+        assert!(taken.insert(mine));
+        moved += u32::from(mine != p);
+    }
+    assert_eq!(taken.len(), SIGN_UPS as usize);
+    assert!(moved > 1000, "the run must really have had clashes");
 }
 
 #[cfg(feature = "png")]

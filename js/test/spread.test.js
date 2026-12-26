@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, pairOf, partsOf, peekNumber, rankOf, wears } from '../dist/index.js';
+import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, rankOf, wears } from '../dist/index.js';
 
 const total = 200_000;
 const faces = PEEK_COUNT / PAIRS.length;
@@ -47,4 +47,18 @@ test('200,000 inputs spread evenly over colours, faces and things to wear', () =
   const small = numbers.filter((n) => partsOf(n).wear === WEAR[1]).map(wears);
   const names = [...new Set(small)];
   fits('small things', tally(names.length, small.map((name) => names.indexOf(name))), new Array(names.length).fill(1));
+});
+
+test('200,000 sign-ups: nobody shares a Peek and nobody loses their rank', async () => {
+  const taken = new Set();
+  let moved = 0;
+  for (const n of numbers) {
+    const mine = await nextFree(n, (m) => taken.has(m));
+    assert.ok(mine !== null && !taken.has(mine));
+    assert.equal(rankOf(mine), rankOf(n));
+    if (mine !== n) moved++;
+    taken.add(mine);
+  }
+  assert.equal(taken.size, total);
+  assert.ok(moved > 1000, 'the run must really have had clashes');
 });

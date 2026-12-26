@@ -1,8 +1,8 @@
 // Writes spec/vectors.json. Once v1 is released, the only good reason to run this is to add cases: if a line
 // that was already there changes, the code is wrong, not the file.
 import { writeFileSync } from 'node:fs';
-import { PAIRS, PEEK_COUNT, peekNumber, peekPixels, peekSvg } from '../dist/index.js';
-import { describe, fnv, picture, sampleDigest } from '../test/helpers.js';
+import { PAIRS, PEEK_COUNT, RANKS, nextFree, peekNumber, peekPixels, peekSvg, rankOf } from '../dist/index.js';
+import { describe, fnv, picture, sampleDigest, walk } from '../test/helpers.js';
 
 const own = peekNumber('mia@example.com');
 const faces = PEEK_COUNT / PAIRS.length;
@@ -68,8 +68,18 @@ const scaled = [1, 7, 12, 16, 50, 96, 256].map((size) => ({
   digest: fnv(peekPixels(own, size)),
 }));
 
-const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, pictures, svg, scaled };
+// An ordinary Peek, a dark one, and one in the middle of the ranks. Offers are listed by their position.
+const next = [];
+const rare = all.find((face) => rankOf(face) === 2);
+for (const number of [own, dark * faces + 7, 40 * faces + rare]) {
+  const { room } = RANKS[rankOf(number)];
+  const at = [0, 1, 2, dark - 1, dark, dark + 1, room - 1, room, room + 1];
+  for (let i = 1; i <= 10; i++) at.push(i * 1_000_003);
+  next.push({ number, ...(await walk(nextFree, number, at)) });
+}
+
+const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, pictures, svg, scaled, next };
 writeFileSync(
   new URL('../../spec/vectors.json', import.meta.url),
-  JSON.stringify(file, null, 1) + '\n',
+  JSON.stringify(file, null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]') + '\n',
 );

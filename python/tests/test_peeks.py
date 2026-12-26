@@ -42,6 +42,21 @@ def digests(numbers):
     return [fnv(colours(Peek(n))) for n in numbers]
 
 
+def walk(case):
+    """Goes through every Peek there is to offer, and says what is wrong."""
+    offers = dict(case["offers"])
+    seen = bytearray(COUNT)
+    tried = last = 0
+    for tried, peek in enumerate(Peek(case["number"]).candidates(), 1):
+        last = peek.number
+        if seen[last]:
+            return f"{last} is offered twice"
+        seen[last] = 1
+        if offers.pop(tried - 1, last) != last:
+            return f"offer {tried - 1} is {last}"
+    return None if (tried, last, offers) == (case["tried"], case["last"], {}) else f"{tried} offers, {last} is the last"
+
+
 def sign_ups(numbers):
     return [Peek.of(f"user{i}@example.com") for i in numbers]
 
@@ -100,12 +115,14 @@ class Vectors(unittest.TestCase):
         for case in VECTORS["scaled"]:
             self.assertEqual(f"{fnv(Peek(case['number']).rgba(case['size'])):016x}", case["digest"])
 
-    def test_every_face(self):
-        """Split over the processor cores."""
+    def test_every_face_and_every_free_number(self):
+        """The two long ones, split over the processor cores."""
         sample = [*range(FACES), *(p * FACES + f for p in range(len(PAIRS)) for f in range(p, FACES, 421))]
         parts = [sample[i : i + 5000] for i in range(0, len(sample), 5000)]
         with ProcessPoolExecutor(os.cpu_count()) as pool:
+            walks = pool.map(walk, VECTORS["next"])
             each = [digest for part in pool.map(digests, parts) for digest in part]
+            self.assertEqual(list(walks), [None] * len(VECTORS["next"]))
         self.assertEqual(fnv_of(each), VECTORS["sample"])
         self.assertEqual(len(set(each[:FACES])), FACES, "all faces look different")
 
@@ -141,6 +158,19 @@ class Api(unittest.TestCase):
         for face in range(0, FACES, 97):
             self.assertEqual(Peek(face).with_pair(90).rank, Peek(face).rank)
 
+    def test_next_free_stays_in_the_rank_and_always_changes_face_and_hair(self):
+        peek = Peek.of("mia@example.com")
+        self.assertEqual(peek.next_free(lambda _: False), peek)
+        for pair in range(len(PAIRS)):
+            before = peek.with_pair(pair)
+            for _, after in zip(range(100), before.candidates()):
+                if after != before:
+                    self.assertEqual(after.rank, peek.rank)
+                    self.assertNotEqual(after.number % FACES, before.number % FACES)
+                    self.assertNotEqual(PAIRS[after.pair].hair, PAIRS[before.pair].hair)
+                    self.assertFalse(PAIRS[after.pair].dark)
+                before = after
+
 
 class Spread(unittest.TestCase):
     def fits(self, counts, shares):
@@ -150,7 +180,7 @@ class Spread(unittest.TestCase):
         free = len(counts) - 1
         self.assertLess((chi - free) / (2 * free) ** 0.5, 4, counts[:10])
 
-    def test_sign_ups_get_the_odds(self):
+    def test_sign_ups_get_the_odds_and_nobody_shares(self):
         """200,000 of them."""
         with ProcessPoolExecutor(os.cpu_count()) as pool:
             chunks = pool.map(sign_ups, (range(i, i + 5000) for i in range(0, 200_000, 5000)))
@@ -158,8 +188,11 @@ class Spread(unittest.TestCase):
         ranks, pairs = [0] * len(RANKS), [0] * sum(not pair.dark for pair in PAIRS)
         parts = {id(part): 0 for part in (*POSES, *WEAR)}
         free_parts = {id(part): 0 for part in (*HEADS, *EYES)}
+        taken = set()
+        moved = 0
         for peek in everyone:
-            ranks[peek.rank] += 1
+            rank = peek.rank
+            ranks[rank] += 1
             pairs[peek.pair] += 1
             pose, wear, head, eyes = peek.parts
             parts[id(pose)] += 1
@@ -167,6 +200,13 @@ class Spread(unittest.TestCase):
             if pose is POSES[0] and wear is WEAR[0]:  # elsewhere head and eyes sometimes give way
                 free_parts[id(head)] += 1
                 free_parts[id(eyes)] += 1
+            mine = peek.next_free(taken.__contains__)
+            self.assertEqual(mine.rank, rank)
+            self.assertNotIn(mine, taken)
+            taken.add(mine)
+            moved += mine != peek
+        self.assertEqual(len(taken), 200_000)
+        self.assertGreater(moved, 1000, "the run must really have had clashes")
         self.fits(ranks, [rank.chance for rank in RANKS])
         self.fits(pairs, [1] * len(pairs))
         for counts, choices in ((parts, POSES), (parts, WEAR), (free_parts, HEADS), (free_parts, EYES)):

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { PAIRS, PEEK_COUNT, SCHEME, peekNumber, peekPixels, peekSvg } from '../dist/index.js';
-import { describe, fnv, picture, sampleDigest } from './helpers.js';
+import { PAIRS, PEEK_COUNT, SCHEME, nextFree, peekNumber, peekPixels, peekSvg } from '../dist/index.js';
+import { describe, fnv, picture, sampleDigest, walk } from './helpers.js';
 
 const vectors = JSON.parse(readFileSync(new URL('../../spec/vectors.json', import.meta.url), 'utf8'));
 
@@ -31,4 +31,10 @@ test('SVG size and title', () => {
 
 test('scaled pixels', () => {
   for (const { number, size, digest } of vectors.scaled) assert.equal(fnv(peekPixels(number, size)), digest);
+});
+
+test('order of free numbers, to the very last one', async () => {
+  for (const { number, ...expected } of vectors.next) {
+    assert.deepEqual(await walk(nextFree, number, expected.offers.map(([i]) => i)), expected);
+  }
 });

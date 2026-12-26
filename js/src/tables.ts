@@ -586,3 +586,9 @@ export const RANKS: readonly Rank[] = [
   { name: 'Epic', chance: 42.7471176, room: 6681960 },
   { name: 'Mythic', chance: 5.5604812, room: 9742800 },
 ];
+
+/** How far to go over the light pairs for the next free Peek. The hair always gets another colour. */
+export const PAIR_STEP = 96;
+
+/** How far to go over the faces of each rank. It shares no factor with their number, so none is skipped. */
+export const FACE_STEPS = [6919, 11611, 31939, 35911, 52361];

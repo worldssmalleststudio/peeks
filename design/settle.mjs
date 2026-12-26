@@ -96,12 +96,36 @@ PARTS.POSES.forEach((P, pose) => PARTS.WEAR.forEach((W, wear) => PARTS.HEADS.for
   for (const k of fits) k.weight += (P.chance * W.chance * H.chance * E.chance) / fits.length;
 }))));
 
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const ranks = RANKS.map((name, i) => {
   const mine = kinds.filter((k) => rankOfStars(k.stars) === i);
   const add = (key) => mine.reduce((sum, k) => sum + k[key], 0);
   const [chance, size] = [Math.round(add('weight')) / 1e9, add('size')];
-  return { name, chance, room: size * light };
+  // How far nextFree goes over the faces of this rank. Near the golden ratio, every few faces are far apart.
+  let step = Math.round(size / ((1 + Math.sqrt(5)) / 2));
+  while (gcd(step, size) !== 1) step++;
+  return { name, chance, room: size * light, step };
 });
+
+// How far nextFree goes over the light pairs. One step has to change the hair, and so do two, three and four. Of the
+// steps that manage that, take the one whose hair colours stay furthest apart, by a usual measure for the eye.
+const channels = (c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
+function distance(a, b) {
+  const [[r, g, b1], [r2, g2, b2]] = [channels(a), channels(b)];
+  const mean = (r + r2) / 2;
+  return Math.sqrt((2 + mean / 256) * (r - r2) ** 2 + 4 * (g - g2) ** 2 + (2 + (255 - mean) / 256) * (b1 - b2) ** 2);
+}
+const hairStep = (step, times) =>
+  Array.from({ length: light }, (_, i) => distance(COLOURS[i][0], COLOURS[(i + step * times) % light][0]));
+const [{ step: pairStep, least }] = Array.from({ length: light - 1 }, (_, i) => i + 1)
+  .filter((step) => gcd(step, light) === 1)
+  .map((step) => ({
+    step,
+    least: Math.min(...[1, 2, 3, 4].flatMap((times) => hairStep(step, times))),
+    first: hairStep(step, 1).reduce((a, b) => a + b),
+  }))
+  .sort((a, b) => b.least - a.least || b.first - a.first || a.step - b.step);
+if (!least) throw new Error('No step over the colour pairs changes the hair every time');
 
 // ---------- the tables of the spec ----------
 
@@ -126,6 +150,7 @@ const spec = {
   parts: PARTS,
   kinds: kinds.map((k) => ({ parts: k.parts, accessory: k.accessory < 0 ? null : k.accessory, start: k.start, faces: k.size, stars: k.stars })),
   ranks,
+  pairStep,
 };
 /** JSON with everything short on one line. */
 function json(value, indent = '') {
@@ -171,6 +196,8 @@ const ABOUT = {
   headParts: 'The kinds of head.',
   eyes: 'The kinds of eyes.',
   ranks: 'The ranks, from the most common to the rarest.',
+  pairStep: 'How far to go over the light pairs for the next free Peek. The hair always gets another colour.',
+  faceSteps: 'How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.',
 };
 const partLists = [
   ['POSES', ABOUT.poses], ['WEAR', ABOUT.wear], ['HEADS', ABOUT.headParts], ['EYES', ABOUT.eyes],
@@ -250,6 +277,8 @@ export interface Rank {
   readonly room: number;
 }`,
     js(ABOUT.ranks, `RANKS: readonly Rank[] = ${list(ranks.map((r) => `{ name: ${quote(r.name)}, chance: ${r.chance}, room: ${r.room} }`))}`),
+    js(ABOUT.pairStep, `PAIR_STEP = ${pairStep}`),
+    js(ABOUT.faceSteps, `FACE_STEPS = [${ranks.map((r) => r.step).join(', ')}]`),
   ].join('\n'),
 );
 
@@ -284,6 +313,8 @@ writeFileSync(
     rust('The faces of all kinds. A number is `pair * FACES + face`.', `pub(crate) const FACES: u32 = ${faces}`),
     ...partLists.map(([name, about, all]) => rust(about, `pub static ${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${p.chance}, stars: ${p.stars} }`))}`)),
     rust(ABOUT.ranks, `pub static RANKS: [Rank; ${ranks.length}] = ${array(ranks.map((r) => `Rank { name: "${r.name}", chance: ${r.chance}, room: ${r.room} }`))}`),
+    rust(ABOUT.pairStep, `pub(crate) const PAIR_STEP: u32 = ${pairStep}`),
+    rust(ABOUT.faceSteps, `pub(crate) static FACE_STEPS: [u32; ${ranks.length}] = [${ranks.map((r) => r.step).join(', ')}]`),
   ].join('\n'),
 );
 
@@ -317,6 +348,8 @@ writeFileSync(
     python('The faces of all kinds. A number is `pair * FACES + face`.', `FACES = ${faces}`),
     ...partLists.map(([name, about, all]) => python(`${about} Name, chance and stars.`, `${name} = ${tupled(all.map((p) => tuple([double(p.name), p.chance, p.stars])))}`)),
     python(`${ABOUT.ranks} Name, chance and room.`, `RANKS = ${tupled(ranks.map((r) => tuple([double(r.name), r.chance, r.room])))}`),
+    python(ABOUT.pairStep, `PAIR_STEP = ${pairStep}`),
+    python(ABOUT.faceSteps, `FACE_STEPS = ${tuple(ranks.map((r) => r.step))}`),
   ].join('\n'),
 );
 

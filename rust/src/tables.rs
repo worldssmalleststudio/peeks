@@ -1011,3 +1011,9 @@ pub static RANKS: [Rank; 5] = [
     Rank { name: "Epic", chance: 42.7471176, room: 6681960 },
     Rank { name: "Mythic", chance: 5.5604812, room: 9742800 },
 ];
+
+/// How far to go over the light pairs for the next free Peek. The hair always gets another colour.
+pub(crate) const PAIR_STEP: u32 = 96;
+
+/// How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.
+pub(crate) static FACE_STEPS: [u32; 5] = [6919, 11611, 31939, 35911, 52361];

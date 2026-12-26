@@ -168,3 +168,18 @@ then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` with
   go right as far as you can, then down while the whole width still fits.
 - In the title, `&`, `<`, `>` and `"` become `&amp;`, `&lt;`, `&gt;` and `&quot;`. Characters that XML 1.0 does not allow
   become U+FFFD.
+
+## 5. The next free one
+
+Offer numbers in this order. For a dark pair, first the number itself. Then the Peeks of its own rank, of each rank above
+it, and of each rank below it, from near to far.
+
+Line up the faces of a rank: its kinds in order, each with all its faces. Let `s` be how many there are, `p` the pair of the
+Peek, and `x` the position of its face in its own rank. For a dark pair, add `pairStep` to `p` and the `step` of its own rank
+to `x`. Every rank uses the same `x`. For every `k` from 0 up to `s * lightPairs`, with `q = k / lightPairs` and
+`r = k % lightPairs`, offer
+
+- the pair `(p + r * pairStep) % lightPairs`
+- with the face at position `(x + (q + r) * step) % s`, where `step` is that of the rank.
+
+No step shares a factor with what it goes around, so each Peek of the rank comes up exactly once.

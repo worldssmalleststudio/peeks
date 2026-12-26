@@ -1666,10 +1666,11 @@
   {"parts":[3,2,1,0],"accessory":18,"start":224229,"faces":252,"stars":9}
  ],
  "ranks": [
-  {"name":"Common","chance":578.1278412,"room":1287195},
-  {"name":"Uncommon","chance":272.28924,"room":2160390},
-  {"name":"Rare","chance":101.27532,"room":5942970},
-  {"name":"Epic","chance":42.7471176,"room":6681960},
-  {"name":"Mythic","chance":5.5604812,"room":9742800}
- ]
+  {"name":"Common","chance":578.1278412,"room":1287195,"step":6919},
+  {"name":"Uncommon","chance":272.28924,"room":2160390,"step":11611},
+  {"name":"Rare","chance":101.27532,"room":5942970,"step":31939},
+  {"name":"Epic","chance":42.7471176,"room":6681960,"step":35911},
+  {"name":"Mythic","chance":5.5604812,"room":9742800,"step":52361}
+ ],
+ "pairStep": 96
 }
