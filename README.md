@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **53,211,095 different Peeks:** 418,985 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **56,923,559 different Peeks:** 448,217 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 

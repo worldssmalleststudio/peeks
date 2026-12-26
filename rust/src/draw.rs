@@ -1,9 +1,9 @@
 //! From a number to a picture.
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, GLASSES, HAIRCUTS, HEAD_SHAPES, LOOKS,
-    MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
+    ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS, MAX_COLOURS, NINJA,
+    STEP_SHAPES, TRACKS,
 };
-use crate::{rgba, Extra, Peek, Track};
+use crate::{rgba, Extra, Over, Peek, Track};
 use alloc::vec::Vec;
 
 pub(crate) const GRID: usize = 12;
@@ -46,22 +46,26 @@ impl Peek {
         let mut own: &[usize] = &[];
 
         match block.extra {
-            Extra::Accessory(i) if i < GLASSES => {
+            Extra::Accessory(i) if ACCESSORIES[i].over != Over::Nothing => {
                 let glasses = &ACCESSORIES[i];
-                own = glasses.variants[0];
+                let capped = |row: u8| row.min(b'6');
                 let (picture, right, y) = match glasses.stepping {
                     Some(picture) if stepping => {
-                        cells.body(digits.pick(STEP_SHAPES[head]), 0);
+                        cells.body(&digits.pick(STEP_SHAPES[head]).map(capped), 0);
                         (picture, 7, 9)
                     }
                     _ => {
-                        cells.body(digits.pick(HEAD_SHAPES[head]), 0);
+                        cells.body(&digits.pick(HEAD_SHAPES[head]).map(capped), 0);
                         (glasses.picture, 9, 10)
                     }
                 };
+                own = glasses.variants[digits.next(glasses.variants.len())];
                 cells.put(picture);
                 let mouth = digits.next(9) + 1; // plus 5 with cheeks, and never neither
-                cells.lower_face([2, right], y, mouth / 5, mouth % 5, true);
+                cells.lower_face([2, right], y, mouth / 5, mouth % 5, glasses.over);
+                if glasses.over == Over::EyePatch && digits.next(2) == 1 {
+                    cells.mirror();
+                }
             }
             Extra::Accessory(i) => {
                 let ninja = i == NINJA;
@@ -162,7 +166,7 @@ impl Peek {
                     cells.flat(10, 10, 1); // a hand
                 }
                 if digits.next(2) == 1 {
-                    cells.0.chunks_exact_mut(GRID).for_each(<[u8]>::reverse);
+                    cells.mirror();
                 }
             }
         }
@@ -231,6 +235,10 @@ impl Cells {
         top
     }
 
+    fn mirror(&mut self) {
+        self.0.chunks_exact_mut(GRID).for_each(<[u8]>::reverse);
+    }
+
     fn put(&mut self, picture: &[u8; 144]) {
         for (cell, &c) in self.0.iter_mut().zip(picture) {
             if c != b'.' {
@@ -291,17 +299,18 @@ impl Cells {
             }
         }
         let y = y + if eyes == 0 || eyes == 2 { 1 } else { 2 };
-        self.lower_face([a, b], y, cheeks, mouth, false);
+        self.lower_face([a, b], y, cheeks, mouth, Over::Nothing);
     }
 
-    /// Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked.
+    /// Cheeks outside columns a and b, and a mouth in the middle. A smile below something
+    /// over the eyes is flatter.
     fn lower_face(
         &mut self,
         [a, b]: [usize; 2],
         mut y: usize,
         cheeks: usize,
         mouth: usize,
-        crooked: bool,
+        over: Over,
     ) {
         let cat = usize::from(mouth > 4);
         y += cat;
@@ -330,11 +339,15 @@ impl Cells {
             return;
         }
         if mouth == 2 {
-            if !crooked {
+            if over == Over::CrookedGlasses {
+                self.set(x + 2, y - 1, 2);
+            } else {
                 self.set(x - 1, y, 2);
+                self.set(x + 2, y, 2);
+            }
+            if over == Over::Nothing {
                 y += 1;
             }
-            self.set(x + 2, y - 1, 2);
         }
         if mouth > 0 {
             self.flat(x, y, 2);

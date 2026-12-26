@@ -48,8 +48,6 @@ const maxColours = 5 + Math.max(...accessories.map((a) => a.variants[0].length))
 if (maxColours > 16) throw new Error('A picture may have 16 colours at most, for PNG');
 const thing = (name) => accessories.findIndex((a) => a.name === name);
 const ninja = thing('ninja');
-const glasses = ACCESSORIES.filter((a) => a.over).length;
-if (ACCESSORIES.slice(glasses).some((a) => a.over)) throw new Error('Glasses come first');
 
 // ---------- blocks ----------
 
@@ -176,12 +174,11 @@ const spec = {
   steps: SHAPES.steps,
   cuts: SHAPES.cuts,
   looks,
-  accessories: accessories.map(({ name, picture, stepping, variants }) => ({
-    name, picture: rowsOf(picture), ...(stepping && { stepping: rowsOf(stepping) }), variants,
+  accessories: accessories.map(({ name, over, picture, stepping, variants }) => ({
+    name, ...(over && { over }), picture: rowsOf(picture), ...(stepping && { stepping: rowsOf(stepping) }), variants,
   })),
   tracks: allTracks.map(([colours, pairs]) => ({ colours, pairs })),
   ninja,
-  glasses,
   sets: sets.map(({ chances, ranks }) => ({ ...chances, ranks })),
   blocks: blocks.map(({ accessory, ...b }) => ({
     ...b, ...(accessory === CAT_MOUTH ? { catMouth: true } : accessory === NOTHING ? {} : { accessory }),
@@ -224,7 +221,6 @@ const ABOUT = {
   looks: 'Eyes, gap, cheeks and mouth, for each choice of eyes.',
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
   ninja: 'The one that covers all but the eyes.',
-  glasses: 'The ones before this are glasses, which go on any head and hide the eyes.',
   sets: 'How many sets of designs there are.',
   count: 'How many different Peeks there are.',
   chances: 'For each set, the chances of every pose, wear, head and eyes, out of 1,000.',
@@ -341,7 +337,7 @@ writeFileSync(
   path('rust/src/tables.rs'),
   [
     '// Written by design/settle.mjs. Do not change it by hand.\n',
-    'use crate::{Accessory, Block, Extra, Part, Rank, Track, Walk};\n',
+    'use crate::{Accessory, Block, Extra, Over, Part, Rank, Track, Walk};\n',
     rust(ABOUT.salt, `pub(crate) const SALT: &str = "${SALT}"`),
     rust('Hair, face, ink, cheek and tongue of every pair.', `pub(crate) static COLOURS: [[u32; 5]; ${COLOURS.length}] = ${array(COLOURS.map((r) => `[${r.map(hex).join(', ')}]`))}`),
     rust(ABOUT.haircuts, `pub(crate) static HAIRCUTS: [&[u8; 12]; ${SHAPES.haircuts.length}] = ${shapesIn(SHAPES.haircuts)}`),
@@ -352,10 +348,9 @@ writeFileSync(
     rust(ABOUT.looks, `pub(crate) static LOOKS: [&[[u8; 4]]; ${looks.length}] = [\n${LOOKS.map((l) => `    &[\n${lines(l.map((k) => `[${k.join(', ')}]`), 8, '        ')}    ],\n`).join('')}]`),
     rust(ABOUT.accessories, `pub(crate) static ACCESSORIES: [Accessory; ${accessories.length}] = [\n${accessories.map((a) => {
       const picture = (p) => `b"\\\n${rowsOf(p).map((r) => `            ${r}`).join('\\\n')}"`;
-      return `    Accessory {\n        name: "${a.name}",\n        picture: ${picture(a.picture)},\n        stepping: ${a.stepping ? `Some(${picture(a.stepping)})` : 'None'},\n        variants: &[${a.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`;
+      return `    Accessory {\n        name: "${a.name}",\n        over: Over::${['Nothing', 'CrookedGlasses', 'Glasses', 'EyePatch'][a.over]},\n        picture: ${picture(a.picture)},\n        stepping: ${a.stepping ? `Some(${picture(a.stepping)})` : 'None'},\n        variants: &[${a.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`;
     }).join('')}]`),
     rust(ABOUT.ninja, `pub(crate) const NINJA: usize = ${ninja}`),
-    rust(ABOUT.glasses, `pub(crate) const GLASSES: usize = ${glasses}`),
     rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
     rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs)}",\n    },\n`).join('')}]`),
     rust(ABOUT.sets, `pub(crate) const NEWEST_SET: u32 = ${SETS.length}`),

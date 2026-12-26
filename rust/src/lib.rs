@@ -95,12 +95,25 @@ struct Walk {
 /// Something a Peek can wear.
 struct Accessory {
     name: &'static str,
+    over: Over,
     /// The whole picture. A dot shows what is below it, and a letter is a colour of its own.
     picture: &'static [u8; 144],
     /// The picture for stepping in, if that is another one.
     stepping: Option<&'static [u8; 144]>,
     /// For each variant, the tracks that give the letters their colours.
     variants: &'static [&'static [usize]],
+}
+
+/// What a thing to wear hides of the face.
+#[derive(Clone, Copy, PartialEq)]
+enum Over {
+    Nothing,
+    /// The eyes, and a smile below is crooked.
+    CrookedGlasses,
+    /// The eyes.
+    Glasses,
+    /// One eye.
+    EyePatch,
 }
 
 /// The colour of one letter in every pair.

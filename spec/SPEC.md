@@ -64,7 +64,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 53,211,095 Peeks, numbered from 0. All faces of all blocks together, there are 418985. A signed 32-bit number is
+There are 56,923,559 Peeks, numbered from 0. All faces of all blocks together, there are 448217. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -113,7 +113,8 @@ Cheeks and mouth start at row `m`: `y+1` for eyes 0 and 2, `y+2` for the others.
 
 - Cheeks 1: `(a-1, m)` and `(b+1, m)`.
 - The mouth is at column `c = (a+b-1)/2`. 0 is none, and 1 is two at `(c, m)`.
-- Mouth 2 is `(c-1, m)`, `(c+2, m)` and two at `(c, m+1)`. Below glasses it is `(c+2, m-1)` and two at `(c, m)`.
+- Mouth 2 is `(c-1, m)`, `(c+2, m)` and two at `(c, m+1)`. With `over` 1, see below, it
+  is `(c+2, m-1)` and two at `(c, m)`. With `over` 2 and 3 it is `(c-1, m)`, two at `(c, m)`, and `(c+2, m)`.
 - Mouth 3 is as 1, and two in the tongue colour at `(c, m+1)`. Mouth 4 is the same in ink.
 - Mouths 5 and 6 are those of a cat. For these, `m` is one more, and the cheeks are one column further out: `(a-2, m)` and
   `(b+2, m)`. Mouth 5 is `(c-1, m)`, `(c+1, m)` and `(c+3, m)`, then `(c, m+1)` and `(c+2, m+1)`. Mouth 6 is `(c-2, m)`, two at
@@ -143,9 +144,12 @@ cheeks of 2, and a digit `d` of 2. Add `d` to every row of the shape. Then draw 
 
 An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a letter is a colour of its own.
 
-**Glasses** are those before position `glasses`. Digits: a shape from the list in `heads` for the head part, then `k` of 9.
-Draw the shape, then the picture. Then draw only cheeks `(k+1) / 5` and mouth `(k+1) % 5`, with `a = 2`, `b = 9` and `m = 10`.
-With pose 3, the shape comes from `steps`, the picture is `stepping`, and `b = 7` and `m = 9`.
+**Those with `over`** go over the eyes. Digits: a shape from the list in `heads` for the head part, one of the `variants`, then
+`k` of 9. In the shape, every 7 becomes a 6. Draw it, then the picture. Then draw only cheeks `(k+1) / 5` and mouth
+`(k+1) % 5`, with `a = 2`, `b = 9` and `m = 10`.
+
+- With pose 3, the shape comes from `steps`, the picture is `stepping`, and `b = 7` and `m = 9`.
+- With `over` 3, an eye patch, there is one more digit of 2, and 1 flips the picture left to right.
 
 **All others.** Digits: a shape from `cuts`, one of the `variants`, and a look. Draw the shape, the picture, and the face with
 `y = 7`.

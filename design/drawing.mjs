@@ -162,6 +162,15 @@ const hat = (variants) => (pair, variant) => {
   const colours = variants[variant];
   return { ...colours, ...around(apart(pair[0], Object.values(colours)[0]) < 110, pair) };
 };
+const isDark = ([hair, , ink]) => ink === hair;
+/** On a dark face, what sits on it is lighter. */
+const onFace = (pair, colour) => (isDark(pair) ? mix(colour, WHITE, 72) : colour);
+/** Glasses: some colours for each variant, and a glint on the lenses. */
+const frames = (variants) => (pair, variant) => ({
+  ...Object.fromEntries(Object.entries(variants[variant]).map(([letter, colour]) => [letter, onFace(pair, colour)])),
+  W: isDark(pair) ? BLACK : WHITE,
+});
+const NO_HAT = Array(6).fill('............');
 const accented = (colours) => (pair, variant) => colours(accents(pair)[variant]);
 const PETALS = ['ff7eb0', WHITE, '8b6bf0'];
 const PANS = [
@@ -175,8 +184,8 @@ const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' }
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
  * shows what is below. `wear` is a position in WEAR. `set` is the release it came with, if that is not the first. The ones
- * with an `over` go on any head and hide the eyes. It is 1 for glasses with a crooked smile below, 2 for other glasses, and
- * 3 for an eye patch.
+ * with an `over` go on any head and hide the eyes. It is 1 for glasses
+ * with a crooked smile below, 2 for other glasses, and 3 for an eye patch.
  */
 export const ACCESSORIES = [
   {
@@ -325,6 +334,40 @@ export const ACCESSORIES = [
     ]),
     picture: ['............', '.D.....C..C.', 'D......CCCC.', 'D.CCCDCCKCK.', '.CCCDCCCCCC.'],
   },
+  {
+    name: 'classic shades', set: 2, wear: 2, over: 2, variants: 6,
+    colours: frames([BLACK, '6b3f22', '1c2f6b', 'b3202c', '1f5b49', '4c2f70'].map((K) => ({ K }))),
+    picture: [...NO_HAT, 'KKKKKKKKKKKK', 'KWKKK..KWKKK', '.KKKK..KKKK.', '..KK....KK..'],
+  },
+  {
+    name: 'aviators', set: 2, wear: 2, over: 2, variants: 6,
+    colours: frames(['6b3f22', '27315f', '1f5b49', '4c2f70', '2b2f3a', 'a63a1e'].map((G) => ({ G, D: mix(G, '140e22', 45) }))),
+    picture: [...NO_HAT, '.GGGGDDGGGG.', 'GWGGG..GWGGG', 'GGGGG..GGGGG', '.GGG....GGG.'],
+  },
+  {
+    name: 'round glasses', set: 2, wear: 2, over: 2, variants: 6,
+    colours: frames(['2f62d6', '1f7d5c', '6c44cc', BLACK, '0f7c78', 'a81f2b'].map((G) => ({ G, K: BLACK }))),
+    picture: [...NO_HAT, '.GGG....GGG.', 'GWGGGKKGWGGG', 'GGGGG..GGGGG', '.GGG....GGG.'],
+  },
+  {
+    name: 'ski goggles', set: 2, wear: 2, over: 2, variants: 6,
+    colours: (pair, variant) => {
+      const [A, B, C] = [['ff7eb0', 'ff9a2e', 'ffd84d'], ['2fa8ff', '8b6bf0', 'ff7eb0'], ['ffd84d', 'ff7a1a', 'e5383b']][variant % 3];
+      return { S: onFace(pair, variant < 3 ? BLACK : '27315f'), A, B, C, W: WHITE };
+    },
+    picture: [...NO_HAT, 'SSSSSSSSSSSS', 'SAABBBBCCCCS', 'SAWBBBBCCCCS', '.SSSS..SSSS.'],
+  },
+  {
+    // The other eye is flat or tall.
+    name: 'patch', set: 2, wear: 2, over: 3, variants: 2,
+    colours: (pair, variant) => {
+      const [, face, ink] = pair;
+      return { K: onFace(pair, BLACK), I: ink, F: variant ? face : ink, T: variant ? ink : face };
+    },
+    picture: [
+      ...NO_HAT.slice(3), 'KK..........', '..KK........', '....KK.....K', '..T...KKKKK.', '..IF..KKKKK.', '.......KKK..',
+    ],
+  },
 ];
 
 // ---------- sets and blocks ----------
@@ -403,8 +446,12 @@ every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, 
 SETS.push(structuredClone(SETS[0]));
 every(POSES, (pose) => every(EYES, (eyes) => {
   if (pose === 3 && eyes > 1) return;
-  const hats = ACCESSORIES.filter(({ set }) => set === 2);
-  for (const { name, wear } of hats) release(2, [pose, wear, 0, eyes], name, 2);
+  const things = ACCESSORIES.filter(({ set }) => set === 2);
+  for (const { name, wear } of things.filter(({ over }) => !over)) release(2, [pose, wear, 0, eyes], name, 2);
+  if (pose === 3 || eyes) return;
+  every(HEADS, (head) => {
+    for (const { name } of things.filter(({ over }) => over)) release(2, [pose, 2, head, 0], name, 2);
+  });
 }));
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
