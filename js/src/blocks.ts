@@ -11,7 +11,7 @@ export interface Block {
   wear: number;
   head: number;
   eyes: number;
-  /** Position in ACCESSORIES, or NOTHING. */
+  /** Position in ACCESSORIES, NOTHING or CAT_MOUTH. */
   accessory: number;
   weight: number;
   stars: number;
@@ -23,8 +23,9 @@ export interface Block {
   pairs: number;
   named: number;
 }
-// What the character - is in BLOCK_ACCESSORIES.
+// What the characters - and . are in BLOCK_ACCESSORIES.
 export const NOTHING = -3;
+export const CAT_MOUTH = -2;
 
 /** What one character of a packed table stands for. */
 export const valueAt = (packed: string, i: number) => packed.charCodeAt(i) - 48;

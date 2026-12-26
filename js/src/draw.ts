@@ -1,4 +1,4 @@
-import { blockOf } from './blocks.js';
+import { CAT_MOUTH, blockOf } from './blocks.js';
 import { colourOf, pairOf } from './pairs.js';
 import {
   ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, GLASSES, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
@@ -21,8 +21,10 @@ const shape = (digits: string, down = 0): Shape => Array.from(digits, (row) => N
 const HAIRCUTS = /* @__PURE__ */ HAIRCUT_SHAPES.flatMap((packed) =>
   Array.from(packed.slice(GRID + 1), (down) => shape(packed.slice(0, GRID), Number(down))),
 );
-/** The haircuts with room for Boom below them. */
-const HIGH_HAIRCUTS = /* @__PURE__ */ HAIRCUTS.filter((rows) => Math.max(...rows.slice(3, 9)) < 7);
+const highBetween = (from: number, to: number) => HAIRCUTS.filter((rows) => Math.max(...rows.slice(from, to)) < 7);
+/** The haircuts with room for Boom below them, and with room for a cat mouth. */
+const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(3, 9);
+const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(1, 11);
 
 type Look = readonly [eyes: number, gap: number, cheeks: number, mouth: number];
 const ALL_LOOKS = /* @__PURE__ */ LOOKS.map((list) =>
@@ -30,6 +32,9 @@ const ALL_LOOKS = /* @__PURE__ */ LOOKS.map((list) =>
 );
 /** The ones that fit when stepping in, where two columns are outside the picture. */
 const NEAR_LOOKS = /* @__PURE__ */ ALL_LOOKS.map((list) => list.filter(([, gap]) => gap > 0));
+const hasCatMouth = ([, , , mouth]: Look) => mouth > 4;
+const CAT_LOOKS = /* @__PURE__ */ ALL_LOOKS[0]!.filter(hasCatMouth);
+const PLAIN_LOOKS = /* @__PURE__ */ ALL_LOOKS[0]!.filter((look) => !hasCatMouth(look));
 /** Only the eyes of a ninja show, so one of each wink is enough. */
 const NINJA_LOOKS = /* @__PURE__ */ ALL_LOOKS[1]!.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1);
 
@@ -50,7 +55,7 @@ export function draw(n: number): Drawing {
   const pick = <T>(list: readonly T[]) => list[next(list.length)]!;
 
   const set = (x: number, y: number, c: number) => {
-    cells[y * GRID + x] = c;
+    cells[y * GRID + x] = c; // below the last row this does nothing
   };
   /** Two cells side by side, starting at x. */
   const flat = (x: number, y: number, c = 2) => {
@@ -70,11 +75,20 @@ export function draw(n: number): Drawing {
   };
   /** Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked. */
   const lowerFace = (a: number, b: number, y: number, cheeks: number, mouth: number, crooked = false) => {
+    const cat = +(mouth > 4);
+    y += cat;
     if (cheeks) {
-      set(a - 1, y, 3);
-      set(b + 1, y, 3);
+      set(a - 1 - cat, y, 3);
+      set(b + 1 + cat, y, 3);
     }
     const x = (a + b - 1) / 2;
+    if (cat) {
+      // a cat mouth, without and with its tongue out
+      for (const i of mouth === 5 ? [-1, 1, 3] : [-2, 0, 1, 3]) set(x + i, y, 2);
+      for (const i of mouth === 5 ? [0, 2] : [-1, 2]) set(x + i, y + 1, 2);
+      if (mouth === 6) flat(x, y + 1, 4);
+      return;
+    }
     if (mouth === 2) {
       if (!crooked) set(x - 1, y++, 2);
       set(x + 2, y - 1, 2);
@@ -168,8 +182,9 @@ export function draw(n: number): Drawing {
     body(rows);
     face(a, Math.max(below(rows, a, look[0]), which < FIRST_HIGH_HEAD ? 0 : down + 6), look);
   } else {
-    const rows = pick(sort === 2 ? HIGH_HAIRCUTS : HAIRCUTS);
-    const look = pick(ALL_LOOKS[sort]!);
+    const cat = accessory === CAT_MOUTH;
+    const rows = pick(cat ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
+    const look = pick(cat ? CAT_LOOKS : sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
     const a = 2 + look[1];
     body(rows);
     face(a, below(rows, a, look[0]), look);

@@ -63,7 +63,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 33,117,663 Peeks, numbered from 0. All faces of all blocks together, there are 260769. A signed 32-bit number is
+There are 42,031,539 Peeks, numbered from 0. All faces of all blocks together, there are 330957. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -71,7 +71,7 @@ A number belongs to the last block whose `start` is not above it. In that block,
 of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
-later set: one with the same parts, and the same `accessory`.
+later set: one with the same parts, and the same `accessory` or `catMouth`.
 
 A block has the four parts, its stars, and the `accessory` as a position in `accessories`, if it has one. 0, 1 and 2 stars
 are the first three `ranks`, 3 and 4 the next, 5 or more the last. The names of parts and ranks are only labels and may
@@ -113,12 +113,20 @@ Cheeks and mouth start at row `m`: `y+1` for eyes 0 and 2, `y+2` for the others.
 - The mouth is at column `c = (a+b-1)/2`. 0 is none, and 1 is two at `(c, m)`.
 - Mouth 2 is `(c-1, m)`, `(c+2, m)` and two at `(c, m+1)`. Below glasses it is `(c+2, m-1)` and two at `(c, m)`.
 - Mouth 3 is as 1, and two in the tongue colour at `(c, m+1)`. Mouth 4 is the same in ink.
+- Mouths 5 and 6 are those of a cat. For these, `m` is one more, and the cheeks are one column further out: `(a-2, m)` and
+  `(b+2, m)`. Mouth 5 is `(c-1, m)`, `(c+1, m)` and `(c+3, m)`, then `(c, m+1)` and `(c+2, m+1)`. Mouth 6 is `(c-2, m)`, two at
+  `(c, m)`, `(c+3, m)`, then `(c-1, m+1)` and `(c+2, m+1)`, and two in the tongue colour at `(c, m+1)`.
+
+Leave out cells below the last row.
 
 A look is a digit from the list in `looks` for the eyes part. The columns are `a = 2 + gap` and `b = 9 - gap`.
 
 ### Head: nothing to wear, pose 0 to 2
 
-- With head 0: a shape from `haircuts`, then a look. With eyes 2, only haircuts with every digit below 7 in columns 3 to 8 count.
+- With head 0: a shape from `haircuts`, then a look.
+  - With eyes 2, only haircuts with every digit below 7 in columns 3 to 8 count.
+  - With `catMouth`, only those with every digit below 7 in columns 1 to 10 count.
+  - With eyes 0, only looks with mouth 5 or 6 count if the block has `catMouth`, and only the others if not.
 - With head 1: a shape from the second list of `heads`, a digit `d` of 3, then a look. Add `d - 1` to every row of the shape.
 
 `y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 also look at `a+1` and

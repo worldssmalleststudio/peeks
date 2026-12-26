@@ -99,16 +99,24 @@ impl Peek {
                 cells.body(shape, down as i32);
                 cells.face([2, 7], 5 + down, [eyes, 0, cheeks, mouth]);
             }
-            Extra::Nothing => {
+            _ => {
+                let cat = block.extra == Extra::CatMouth;
                 let (top, least);
                 if head == 0 {
-                    // Boom needs room below the hair.
-                    let fits = |rows: &&&[u8; GRID]| rows[3..9].iter().all(|&row| row < b'7');
-                    let shape = if eyes == 2 {
-                        let count = HAIRCUTS.iter().filter(fits).count();
-                        HAIRCUTS.iter().filter(fits).nth(digits.next(count))
-                    } else {
+                    // Boom and a cat mouth need room below the hair.
+                    let middle = match eyes {
+                        2 => 3..9,
+                        _ if cat => 1..11,
+                        _ => 0..0,
+                    };
+                    let shape = if middle.is_empty() {
                         HAIRCUTS.get(digits.next(HAIRCUTS.len()))
+                    } else {
+                        let high =
+                            |rows: &&&[u8; GRID]| rows[middle.clone()].iter().all(|&r| r < b'7');
+                        let haircuts = HAIRCUTS.iter().filter(high);
+                        let digit = digits.next(haircuts.clone().count());
+                        { haircuts }.nth(digit)
                     };
                     top = cells.body(shape.expect("the digit is below the count"), 0);
                     least = 0;
@@ -118,7 +126,9 @@ impl Peek {
                     top = cells.body(HEAD_SHAPES[1][i], down as i32 - 1);
                     least = if i < FIRST_HIGH_HEAD { 0 } else { down + 4 };
                 }
-                let look = digits.look(eyes, |_| true);
+                let look = digits.look(eyes, |[.., mouth]| {
+                    head == 1 || eyes > 0 || cat == (mouth > 4)
+                });
                 let [a, b] = [2 + look[1], 9 - look[1]];
                 // The first row below the hair where the eyes fit. Smiling ones are wider.
                 let hair = top[a - 1..=a].iter().chain(&top[b..=b + 1]);
@@ -192,8 +202,11 @@ impl Digits {
 struct Cells([u8; 144]);
 
 impl Cells {
+    /// Colours one cell. Below the last row this does nothing.
     fn set(&mut self, x: usize, y: usize, c: u8) {
-        self.0[y * GRID + x] = c;
+        if let Some(cell) = self.0.get_mut(y * GRID + x) {
+            *cell = c;
+        }
     }
 
     fn tall(&mut self, x: usize, y: usize) {
@@ -279,11 +292,32 @@ impl Cells {
         mouth: usize,
         crooked: bool,
     ) {
+        let cat = usize::from(mouth > 4);
+        y += cat;
         if cheeks == 1 {
-            self.set(a - 1, y, 3);
-            self.set(b + 1, y, 3);
+            self.set(a - 1 - cat, y, 3);
+            self.set(b + 1 + cat, y, 3);
         }
         let x = (a + b - 1) / 2;
+        if mouth == 5 {
+            for x in [x - 1, x + 1, x + 3] {
+                self.set(x, y, 2);
+            }
+            for x in [x, x + 2] {
+                self.set(x, y + 1, 2);
+            }
+            return;
+        }
+        if mouth == 6 {
+            for x in [x - 2, x, x + 1, x + 3] {
+                self.set(x, y, 2);
+            }
+            for x in [x - 1, x + 2] {
+                self.set(x, y + 1, 2);
+            }
+            self.flat(x, y + 1, 4);
+            return;
+        }
         if mouth == 2 {
             if !crooked {
                 self.set(x - 1, y, 2);

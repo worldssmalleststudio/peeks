@@ -45,7 +45,7 @@ test('200,000 inputs spread evenly over colours, faces and things to wear', () =
   for (const parts of ['0,0,0,0', '0,1,0,0']) {
     const blocks = BLOCKS.filter((b) => b.set === 1 && b.parts.join() === parts);
     const mine = places.filter(({ block }) => blocks.includes(block));
-    if (blocks.length > 1) fits(`blocks of ${parts}`, tally(blocks.length, mine.map(({ block }) => blocks.indexOf(block))), blocks.map((b) => b.weight));
+    fits(`blocks of ${parts}`, tally(blocks.length, mine.map(({ block }) => blocks.indexOf(block))), blocks.map((b) => b.weight));
     const [{ faces }] = blocks;
     const inFirst = mine.filter(({ block }) => block === blocks[0]).map(({ face }) => face);
     fits(`faces of ${parts}`, tally(faces, inFirst), new Array(faces).fill(1));

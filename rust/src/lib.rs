@@ -56,6 +56,7 @@ struct Block {
 #[derive(Clone, Copy, PartialEq)]
 enum Extra {
     Nothing,
+    CatMouth,
     /// Position in [`ACCESSORIES`].
     Accessory(usize),
 }

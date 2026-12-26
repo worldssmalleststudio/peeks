@@ -119,7 +119,7 @@ export const SHAPES = {
 // ---------- faces ----------
 
 // Eyes: 0 flat, 1 tall, 2 dots, 3 big, 4 and 5 a wink, 6 smiling, 7 Boom. The gap moves them in.
-// Mouth: 0 none, 1 small, 2 smile, 3 tongue out, 4 open.
+// Mouth: 0 none, 1 small, 2 smile, 3 tongue out, 4 open, 5 cat, 6 cat with its tongue out.
 const looks = [];
 for (let eyes = 0; eyes < 6; eyes++)
   for (let gap = 0; gap < 3; gap++)
@@ -132,9 +132,15 @@ for (let eyes = 0; eyes < 6; eyes++)
         looks.push([eyes, gap, cheeks, mouth]);
       }
 const smiling = [0, 1].flatMap((cheeks) => [1, 3, 4].map((mouth) => [6, 0, cheeks, mouth]));
+const cats = (eyes, gap) => [0, 1].flatMap((cheeks) => [5, 6].map((mouth) => [eyes, gap, cheeks, mouth]));
 /** The looks for each choice of eyes. */
 export const LOOKS = [
-  [...looks.filter(([eyes]) => eyes < 4), ...smiling],
+  [
+    ...looks.filter(([eyes]) => eyes < 4),
+    ...smiling,
+    ...[0, 1, 2, 3].flatMap((eyes) => [...cats(eyes, 0), ...cats(eyes, 1)]),
+    ...cats(6, 0),
+  ],
   looks.filter(([eyes]) => eyes > 3),
   [[7, 2, 0, 0]],
 ];
@@ -336,7 +342,7 @@ export function fitting(pose, wear, head, eyes) {
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
-/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear. */
+/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, or a cat mouth. */
 export const release = (set, parts, extra, weight, colours = everyColour) =>
   BLOCKS.push({ set, parts, extra, weight, colours });
 
@@ -348,7 +354,10 @@ const [{ POSES, WEAR, HEADS, EYES }] = SETS;
 every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
   const parts = [pose, wear, head, eyes];
   if (fitting(...parts).join() !== parts.join()) return;
-  if (!wear) release(1, parts, null, 2);
+  if (!wear) {
+    release(1, parts, null, pose === 3 ? 2 : 8);
+    if (!pose && !head && !eyes) release(1, parts, 'cat mouth', 2);
+  }
   if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 2);
   if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, /flower pot|plant/.test(name) ? 1 : 2);
   if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 2);

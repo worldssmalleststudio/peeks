@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 from . import _tables as _t
 
-NOTHING = -1
+NOTHING, CAT_MOUTH = -1, -2
 
 
 class Block(NamedTuple):
@@ -23,7 +23,7 @@ class Block(NamedTuple):
     head: int
     eyes: int
     accessory: int
-    """Position in `ACCESSORIES`, or `NOTHING`."""
+    """Position in `ACCESSORIES`, `NOTHING` or `CAT_MOUTH`."""
     weight: int
     """When blocks have the same parts, one with twice the weight comes up twice as often."""
     stars: int

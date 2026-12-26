@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from . import _tables as _t
-from ._blocks import Block
+from ._blocks import CAT_MOUTH, NOTHING, Block
 
 GRID = 12
 
-# The haircuts with room for Boom below them.
-_HIGH_HAIRCUTS = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
+# The haircuts with room below them for Boom, and for a cat mouth.
+_FOR_BOOM = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
+_FOR_CATS = tuple(shape for shape in _t.HAIRCUTS if max(shape[1:11]) < "7")
+_HAIRCUTS = (_t.HAIRCUTS, _t.HAIRCUTS, _FOR_BOOM)
+# Without an accessory, ordinary eyes with a cat mouth have a block of their own.
+_CAT_LOOKS = tuple(look for look in _t.LOOKS[0] if look[3] > 4)
+_FLAT_LOOKS = (tuple(look for look in _t.LOOKS[0] if look[3] < 5), *_t.LOOKS[1:])
 # The looks that fit when stepping in, where two columns are outside the picture.
 _NEAR_LOOKS = tuple(tuple(look for look in looks if look[1] > 0) for looks in _t.LOOKS)
 # Only the eyes of a ninja show, so one of each wink is enough.
@@ -70,7 +75,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             for i in range(0, len(cells), GRID):
                 cells[i : i + GRID] = cells[i + 2 : i + GRID] + b"\0\0"
             cells[5 * GRID + 9] = 0
-    elif stepping:
+    elif stepping and accessory == NOTHING:
         shapes = _t.STEP_SHAPES[head]
         shape = shapes[digit(len(shapes))]
         choices = (4, 5) if sort else (0, 1, 2)
@@ -86,9 +91,10 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
             least = 0 if i < _t.FIRST_HIGH_HEAD else down + 4
         else:
-            haircuts = _HIGH_HAIRCUTS if sort == 2 else _t.HAIRCUTS
+            haircuts = _FOR_CATS if accessory == CAT_MOUTH else _HAIRCUTS[sort]
             top, least = _body(cells, haircuts[digit(len(haircuts))]), 0
-        eyes, gap, cheeks, mouth = _t.LOOKS[sort][digit(len(_t.LOOKS[sort]))]
+        looks = _t.LOOKS[sort] if head else _CAT_LOOKS if accessory == CAT_MOUTH else _FLAT_LOOKS[sort]
+        eyes, gap, cheeks, mouth = looks[digit(len(looks))]
         a, b = 2 + gap, 9 - gap
         # The first row below the hair where the eyes fit. Smiling ones are wider.
         inside = 2 if eyes == 6 else 1
@@ -150,17 +156,32 @@ def _face(cells: bytearray, a: int, b: int, y: int, eyes: int, cheeks: int, mout
         middle = (y + 2) * GRID
         below, last = middle + GRID, middle + 2 * GRID
         ink += (middle + 5, middle + 6, below + 4, below + 5, below + 6, below + 7, last + 4, last + 7)
-    for i in ink:
-        cells[i] = 2
+    _put(cells, ink, 2)
     _lower_face(cells, a, b, y + (1 if eyes in (0, 2) else 2), cheeks, mouth)
+
+
+def _put(cells: bytearray, where: Iterable[int], colour: int) -> None:
+    """Colours these cells. What is below the last row is left out."""
+    for i in where:
+        if i < len(cells):
+            cells[i] = colour
 
 
 def _lower_face(cells: bytearray, a: int, b: int, y: int, cheeks: int, mouth: int, crooked: bool = False) -> None:
     """Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked."""
-    row = y * GRID
+    cat = mouth > 4
+    row = (y + cat) * GRID
     if cheeks:
-        cells[row + a - 1] = cells[row + b + 1] = 3
+        _put(cells, (row + a - 1 - cat, row + b + 1 + cat), 3)
     middle = row + (a + b - 1) // 2
+    if cat:
+        below = middle + GRID
+        if mouth == 5:
+            _put(cells, (middle - 1, middle + 1, middle + 3, below, below + 2), 2)
+        else:
+            _put(cells, (middle - 2, middle, middle + 1, middle + 3, below - 1, below + 2), 2)
+            _put(cells, (below, below + 1), 4)
+        return
     if mouth == 2:
         if not crooked:
             cells[middle - 1] = 2
