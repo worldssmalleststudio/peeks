@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, candidates, isPeekNumber, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
 import { FULL, BLOCKS, placeOf } from './helpers.js';
@@ -125,6 +125,8 @@ test('React component renders on a server, hidden unless titled', () => {
   assert.equal(render({ number: peekNumber('mia@example.com') }), plain);
   // One that moves is finished on the server, for people without scripts.
   assert.deepEqual(paths(render({ name: 'mia@example.com', motion: true })), paths(plain));
+  // Without Suspense, which would hold the first one back for 300 ms in a browser.
+  assert.doesNotMatch(renderToString(createElement(Peek, { name: 'mia@example.com', motion: true })), /<!--/);
   // What is about motion does not end up in the page.
   for (const motion of [undefined, true, 'hop']) assert.equal(render({ name: 'mia@example.com', motion, hop: true }), plain);
   const titled = render({ name: 'mia@example.com', title: 'Mia', size: 64, className: 'round' });

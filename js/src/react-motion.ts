@@ -1,35 +1,70 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent, ReactElement } from 'react';
-import { drawAt, peekMotion, type PeekMotion } from './motion.js';
-import { svgOf, type MovingProps } from './react-svg.js';
+import { draw } from './draw.js';
+import type { PeekMotion } from './motion.js';
+import { svgOf, type SvgPeekProps } from './react-svg.js';
+
+type Code = typeof import('./motion.js');
+type MovingProps = SvgPeekProps & {
+  peek: number;
+  /** If it slides in when it appears. */
+  slides: boolean;
+  /** Set by the app to make it hop. Without it, pointing at the Peek does that. */
+  hop: boolean | undefined;
+};
 
 const useBeforePaint = typeof document === 'undefined' ? useEffect : useLayoutEffect;
 const never = () => () => {};
+const prefersStill = () =>
+  typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function MovingPeek({ peek, slides, hop, onPointerEnter, ...rest }: MovingProps): ReactElement {
+/** What moves, once it is loaded. Not through lazy(): React shows what stands in for that for 300 ms or more. */
+let code: Code | undefined;
+/** Where only hair is left. It is HIDDEN in motion.ts, which is not loaded yet. */
+const BEHIND = 12;
+
+export function MovingPeek({ peek, slides, hop, onPointerEnter, ...rest }: MovingProps): ReactElement {
   // A Peek that came with the page is on screen already, so it does not slide in again.
   const cameWithPage = useSyncExternalStore(never, () => false, () => true);
-  const [onScreen] = useState(cameWithPage || !slides);
-  const [shown, setShown] = useState({ peek, offset: 0 });
+  const [slidesIn] = useState(() => slides && !cameWithPage && !prefersStill());
+  const [shown, setShown] = useState({ peek, offset: slidesIn ? BEHIND : 0 });
   const motion = useRef<PeekMotion | null>(null);
-  const last = useRef(peek);
+  const last = useRef({ peek, hop });
 
   useBeforePaint(() => {
-    const mine = peekMotion(last.current, (peek, offset) => setShown({ peek, offset }));
-    motion.current = mine;
-    if (!onScreen) mine.slideIn(last.current);
-    return mine.stop;
-  }, [onScreen]);
+    let here = true;
+    const start = (loaded: Code) => {
+      code = loaded;
+      if (!here) return;
+      motion.current = code.peekMotion(last.current.peek, (peek, offset) => setShown({ peek, offset }));
+      if (slidesIn) motion.current.slideIn(last.current.peek);
+      else if (last.current.hop) motion.current.hop();
+    };
+    if (code) start(code);
+    // If the code cannot be loaded, the Peek just stands still.
+    else import('./motion.js').then(start, () => here && setShown({ peek: last.current.peek, offset: 0 }));
+    return () => {
+      here = false;
+      motion.current?.stop();
+      motion.current = null;
+    };
+  }, [slidesIn]);
   useBeforePaint(() => {
-    if (last.current !== peek) motion.current!.change(peek);
-    last.current = peek;
+    if (last.current.peek === peek) return;
+    last.current.peek = peek;
+    if (motion.current) motion.current.change(peek);
+    else setShown(({ offset }) => ({ peek, offset }));
   }, [peek]);
   useEffect(() => {
-    if (hop) motion.current!.hop();
+    last.current.hop = hop;
+    if (hop) motion.current?.hop();
   }, [hop]);
 
-  return svgOf(drawAt(shown.peek, shown.offset), {
+  const { offset } = shown;
+  const drawing =
+    offset && code ? code.drawAt(shown.peek, offset) : { ...draw(shown.peek), ...(offset && { cells: new Uint8Array(144) }) };
+  return svgOf(drawing, {
     ...rest,
     onPointerEnter: (event: PointerEvent<SVGSVGElement>) => {
       onPointerEnter?.(event);
