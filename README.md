@@ -144,6 +144,24 @@ people keep their face depends on what your app remembers, best first:
 3. **If you pass only a name, you get set 2**, and that stays so until a new major version, or a new 0.x version as long as
    there is no 1.0. Other updates never change a face, but nobody gets the new designs either. A name alone cannot tell old and new people apart.
 
+### The sets so far
+
+| Set | | Different Peeks |
+| --- | --- | --- |
+| 1 | The first faces, hats and glasses | 42,756,455 |
+| 2 | All of those, and shoes, socks, traffic cones, fried eggs, cats, sunglasses, ski goggles, an eye patch and dyed hair | 413,143,319 |
+
+Set 2 is what you get when you do not say which. For only the designs of set 1, pass 1:
+
+| | |
+| --- | --- |
+| Web | `peekNumber(email, 1)`, `peekNumberFromId(id, 1)`, `nextFree(number, isTaken, 1)` |
+| React | `<Peek name={email} set={1} />` |
+| Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
+| Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
+
+About one text in six gets another face in the other set, so choose one before people have a face.
+
 Until the first release, faces may still change.
 
 ## Working on Peeks
