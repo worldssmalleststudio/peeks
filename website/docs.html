@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peeks docs</title>
+<meta name="description" content="How to give every user a pixel face with Peeks, in JavaScript, React, Rust and Python.">
+<meta name="theme-color" content="#F7F7F5">
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%231F5B49' d='M0 0h12v12H0z'/%3E%3C/svg%3E">
+<script>/* fetch the font early, except from disk, where browsers refuse a preload */
+if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href: 'fonts/inter-latin-opsz-normal.woff2', as: 'font', type: 'font/woff2', crossOrigin: '' }));</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="docs.css">
+<script defer src="peeks.bundle.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#quick">Skip to the docs</a>
+
+<!-- Icons: Lucide, 24 grid, 2px stroke -->
+<svg width="0" height="0" hidden aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<header class="bar glass on">
+  <a class="logo" href="index.html"><canvas class="px" id="logo" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
+  <span class="bar-rank">Docs</span>
+  <nav class="links" aria-label="Site"><a href="index.html">Home</a><a href="index.html#install">Install</a></nav>
+</header>
+
+<div class="page">
+  <nav class="toc" aria-label="On this page">
+    <a href="#quick">Quick start</a>
+    <a href="#ways">Three ways in</a>
+    <a href="#from-id">User ids</a>
+    <a href="#of">Names and emails</a>
+    <a href="#next-free">Checking for a free one</a>
+    <a href="#draw">Drawing</a>
+    <a href="#pairs">Colour pairs</a>
+    <a href="#ranks">Ranks and odds</a>
+    <a href="#api">API</a>
+  </nav>
+
+  <main>
+    <section class="part" id="quick">
+      <div class="say">
+        <h1>A face for every user, in one line.</h1>
+        <p>Install Peeks and hand it a user id. You get back an SVG, the same one every time, in every language.</p>
+        <div class="faces" data-ids="1 2 3 4 5 6 7 8"></div>
+      </div>
+      <div class="block" data-code="quick"></div>
+    </section>
+
+    <section class="wide" id="ways">
+      <h2>Three ways in</h2>
+      <div class="scroll"><table class="grid">
+        <thead><tr><th>You have</th><th>Use</th><th>Unique</th><th>Database</th></tr></thead>
+        <tbody>
+          <tr><td>User ids that count up</td><td><a href="#from-id"><code data-say="from_id"></code></a></td><td>Yes, for the first <span data-n="room"></span> ids</td><td>Not needed</td></tr>
+          <tr><td>A name, an email or any text</td><td><a href="#of"><code data-say="of"></code></a></td><td>Almost always. Two people can match</td><td>Not needed</td></tr>
+          <tr><td>Text, and nobody may match</td><td><a href="#next-free"><code data-say="next_free"></code></a></td><td>Yes, with your own check</td><td>One unique column</td></tr>
+        </tbody>
+      </table></div>
+      <p class="after">Not sure? If your users are numbered, start with the first one.</p>
+    </section>
+
+    <section class="part" id="from-id">
+      <div class="say">
+        <h2>User ids</h2>
+        <p>For ids that count up: 0, 1, 2 and so on. The first <span data-n="room"></span> are all different, and there is nothing to store, because the same id always gives the same Peek.</p>
+        <p>Ranks come out even. Each block of 10,000 ids gets every rank exactly as often as it should.</p>
+        <div class="faces" data-ids="0 1 2 3 4 5 6 7" data-label="1"></div>
+        <h3>Good to know</h3>
+        <ul>
+          <li>Ids must count up. For random ids, like UUIDs, use <a href="#of">text</a>.</li>
+          <li>Past <span data-n="room"></span>, Commons run out first. An id whose rank is full gets a Peek that an earlier id already has.</li>
+          <li>It holds while nobody changes their colours. If people can pick, save the number and check it.</li>
+          <li>Anyone can work out the id from the picture. If your ids are private, use an email and <a href="#next-free">check for a free one</a>.</li>
+        </ul>
+      </div>
+      <div class="block" data-code="id"></div>
+    </section>
+
+    <section class="part" id="of">
+      <div class="say">
+        <h2>Names and emails</h2>
+        <p>Any text works. Spaces and line breaks at the ends are ignored, and so is the case of letters. Nothing else is changed.</p>
+        <div class="faces" id="same-text"></div>
+        <h3>How often do two people match?</h3>
+        <p>There are <span data-n="count"></span> Peeks, but text lands on common ones more often than rare ones. So matches turn up sooner than you would guess.</p>
+        <table class="grid small"><thead><tr><th>People</th><th>Any match at all</th><th>Matching pairs</th></tr></thead><tbody id="odds"></tbody></table>
+        <p id="tried"></p>
+        <p>For avatars next to a name, that is usually fine. If it is not, read on.</p>
+      </div>
+      <div class="block" data-code="of"></div>
+    </section>
+
+    <section class="part" id="next-free">
+      <div class="say">
+        <h2>Checking for a free one</h2>
+        <p>A hash cannot promise that two people never match, so your app looks in its own database. You pass a check, and <code data-say="next_free"></code> walks through Peeks of the same rank until one is free. Each has another face and other hair than the one before.</p>
+        <div class="faces" id="walk"></div>
+        <h3>Do it properly</h3>
+        <ul>
+          <li>It suggests, but it does not reserve. Two people can sign up at the same moment and be offered the same number. Save it in a column with a unique constraint, and ask again if the insert fails.</li>
+          <li data-only="npm react">Your check may be async.</li>
+          <li data-only="cargo pip">For async checks, loop over <code>candidates()</code>.</li>
+          <li>Check again when somebody changes their colours. Another person can have that face in those colours.</li>
+          <li>When a rank is full, it moves up to the next one with room. Commons run out at about <span data-n="room"></span> people in one app.</li>
+        </ul>
+      </div>
+      <div class="block" data-code="free"></div>
+    </section>
+
+    <section class="part" id="draw">
+      <div class="say">
+        <h2>Drawing</h2>
+        <p>A Peek is a number. Turn it into an SVG, or into pixels. Multiples of 12 give equal squares.</p>
+        <div class="faces" id="sizes"></div>
+        <ul>
+          <li>An SVG is hidden from screen readers unless you give it a title. Leave the title out when the name is already next to it.</li>
+          <li>If the size comes from a request, set a limit.</li>
+        </ul>
+      </div>
+      <div class="block" data-code="draw"></div>
+    </section>
+
+    <section class="part" id="pairs">
+      <div class="say">
+        <h2>Colour pairs</h2>
+        <p>The same face, and the same rank, in any of <span data-n="pairs"></span> pairs. The last <span data-n="dark"></span> have dark faces. Those are never dealt, only chosen.</p>
+        <p>Somebody else can have that face in those colours already. If nobody may match, check first.</p>
+        <div class="picked" id="picked" aria-live="polite"><canvas class="px" width="12" height="12" aria-hidden="true"></canvas><dl><dt>Pair</dt><dd></dd><dt>Hair</dt><dd></dd><dt>Face</dt><dd></dd></dl></div>
+      </div>
+      <div>
+        <div class="pairs" id="pair-grid" role="group" aria-label="Every colour pair"></div>
+        <div class="block" data-code="pair"></div>
+      </div>
+    </section>
+
+    <section class="wide" id="ranks">
+      <h2>Ranks and odds</h2>
+      <p class="lead">Four rolls decide a Peek: the way in, what it wears, the head and the eyes. Each unlikely roll adds stars, and the stars decide the rank.</p>
+      <div class="scroll"><table class="grid" id="rank-table"><thead><tr><th>Rank</th><th><span class="sr">Examples</span></th><th>Chance</th><th>Stars</th><th>Peeks to give out</th></tr></thead><tbody></tbody></table></div>
+      <div class="rolls4" id="rolls"></div>
+      <h3>Something to wear</h3>
+      <p>What the first 10,000 users turned up in. There are rarer things than these.</p>
+      <div class="faces wear" id="wear"></div>
+      <div class="part inner">
+        <div class="say">
+          <h3>Keep it fair</h3>
+          <ul>
+            <li>Ranks are only fair if the text is an account id or an email address you have checked. With a display name, people will retype it until they get a Mythic.</li>
+            <li>Names of ranks and parts may change, so compare positions, not names.</li>
+          </ul>
+        </div>
+        <div class="block" data-code="rank"></div>
+      </div>
+    </section>
+
+    <section class="wide" id="api">
+      <h2>API</h2>
+      <p class="lead">This is scheme <code data-n="scheme"></code>. Once released, a number in it always draws the same picture.</p>
+      <div class="block plain" data-code="api"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="foot-in">
+    <a class="wss" href="https://worldssmalleststudio.com">
+      <svg viewBox="22 22 84 84" aria-hidden="true"><path d="M22 22H106V60H84V44H44V84H60V106H22Z" fill="#F4F4F2"/><path d="M68 68h38v38H68z" fill="#F5E027"/></svg>
+      World's Smallest Studio
+    </a>
+    <p>Open source, MIT or Apache 2.0</p>
+    <a class="back" href="index.html">Type a name</a>
+  </div>
+</footer>
+<div class="sr" role="status" id="toast"></div>
+</body>
+</html>

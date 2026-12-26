@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peeks: your name has a face</title>
+<meta name="description" content="Peeks turns any name, email or user id into a 12 by 12 pixel portrait. One line gives every user a face of their own. For Cargo, npm and pip.">
+<meta name="theme-color" content="#F7F7F5">
+<meta property="og:title" content="Peeks: your name has a face">
+<meta property="og:description" content="Type a name. Meet the face that comes with it. Unique pixel portraits for Cargo, npm and pip.">
+<meta property="og:type" content="website">
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%231F5B49' d='M0 0h12v12H0z'/%3E%3C/svg%3E">
+<script>/* fetch the font early, except from disk, where browsers refuse a preload */
+if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href: 'fonts/inter-latin-opsz-normal.woff2', as: 'font', type: 'font/woff2', crossOrigin: '' }));</script>
+<link rel="stylesheet" href="style.css">
+<script defer src="peeks.bundle.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#name">Skip to the name field</a>
+
+<!-- Icons: Lucide, 24 grid, 2px stroke -->
+<svg width="0" height="0" hidden aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+</svg>
+
+<header class="bar glass" id="bar" inert>
+  <label class="bar-you">
+    <canvas class="px" id="bar-peek" width="12" height="12" aria-hidden="true"></canvas>
+    <span class="sr">Name</span>
+    <input id="name2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80">
+  </label>
+  <span class="bar-rank" id="bar-rank"></span>
+  <nav class="links" aria-label="Page">
+    <a href="#colours">Colours</a><a href="#crowd">Crowd</a><a href="#ranks">Ranks</a><a href="#install">Install</a><a href="docs.html">Docs</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <div class="hero-left">
+    <div class="nav">
+      <a class="logo" href="#top"><canvas class="px" id="logo-peek" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
+      <nav class="links" aria-label="Sections">
+        <a href="#colours">Colours</a><a href="#crowd">Crowd</a><a href="#ranks">Ranks</a><a href="#install">Install</a><a href="docs.html">Docs</a>
+      </nav>
+    </div>
+
+    <div class="pitch">
+      <h1>Your name has a&nbsp;face.</h1>
+      <p class="lede">Peeks turns any name, email or user id into a 12 by 12 pixel portrait. The same text gives the same face every time, and there are <span class="n" id="total">millions</span> to go round.</p>
+
+      <div class="ask">
+        <label class="sr" for="name">Type a name</label>
+        <div class="field"><input id="name" type="text" value="sunil@example.com" placeholder="Type a name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></div>
+      </div>
+
+      <div class="read glass" id="read" aria-live="polite">
+        <p class="read-rank"><b id="rank">Common</b><span class="num" id="num"></span></p>
+        <p class="read-why" id="why">Facing front, plain hair, both eyes open.</p>
+      </div>
+      <div class="acts">
+        <button class="key" id="save" type="button"><svg class="i"><use href="#i-down"/></svg>Save PNG</button>
+        <button class="act" type="button" id="copy-svg"><svg class="i"><use href="#i-copy"/></svg><span>Copy SVG</span></button>
+        <button class="act" type="button" id="copy-link"><svg class="i"><use href="#i-link"/></svg><span>Copy link</span></button>
+      </div>
+    </div>
+
+    <div class="others" id="others" role="group" aria-label="Try another name"></div>
+  </div>
+
+  <button class="stage" id="stage" type="button" aria-label="Your Peek">
+    <canvas class="px fringe" id="fringe" width="12" height="72" aria-hidden="true"></canvas>
+    <canvas class="px" id="stage-peek" width="12" height="12"></canvas>
+  </button>
+</section>
+
+<section class="colours" id="colours">
+  <div class="head">
+    <h2>Change the colours. Keep the face.</h2>
+    <div class="head-side">
+      <p>All <span id="pairs"></span> colour pairs, on your face. Pick any one and your rank stays put. The last <span id="dark"></span> have dark faces. No name is dealt one. You have to choose it.</p>
+    </div>
+  </div>
+  <div class="wall" id="wall" role="radiogroup" aria-label="Colour pair"></div>
+</section>
+
+<section class="twice" id="twice">
+  <div class="head">
+    <h2>Nobody shares a&nbsp;Peek.</h2>
+    <div class="head-side">
+      <p>Hand over a user id and that face is theirs alone. One line. No database check, no extra column.</p>
+      <div class="line"><code id="line">peekSvg(<wbr>peekNumberFromId(user.id))</code><button class="act on-dark" type="button" id="copy-line"><svg class="i"><use href="#i-copy"/></svg><span class="sr">Copy this line</span></button></div>
+    </div>
+  </div>
+  <div class="queue" id="queue" aria-hidden="true"></div>
+  <div class="wall-foot">
+    <p id="same-say" aria-live="polite"></p>
+    <button class="key" type="button" id="same-add"><svg class="i"><use href="#i-plus"/></svg><span>Deal it again</span></button>
+  </div>
+</section>
+
+<section class="crowd" id="crowd">
+  <div class="head">
+    <h2><span id="crowd-n">Thousands of</span> sign&#8209;ups. No&nbsp;two&nbsp;alike.</h2>
+    <div class="head-side">
+      <p id="crowd-say">User ids from 0 up, front row first, dealt in your browser. Each one gets a face of its own.</p>
+      <p id="crowd-you"></p>
+    </div>
+  </div>
+  <div class="filter glass smoke" id="filter" role="group" aria-label="Show one rank"></div>
+  <div class="carpet" id="carpet">
+    <canvas class="px" id="crowd-cv" role="img" aria-label="A wall of thousands of different Peeks"></canvas>
+    <div class="spot" id="spot" hidden></div>
+    <div class="lens glass" id="lens" hidden><canvas class="px" id="lens-cv" width="12" height="12"></canvas><p><b id="lens-id"></b><span id="lens-rank"></span></p></div>
+  </div>
+</section>
+
+<section class="ranks" id="ranks">
+  <div class="head">
+    <h2 id="mythic-odds">Very few names are&nbsp;Mythic.</h2>
+    <div class="head-side">
+      <p id="rank-you"></p>
+      <button class="act" type="button" id="rank-use"><canvas class="px" id="rank-peek" width="12" height="12" aria-hidden="true"></canvas><span id="rank-use-say"></span><u>Try it on</u></button>
+    </div>
+  </div>
+  <div class="tiers" id="tiers"></div>
+  <div class="rolls" id="rolls"></div>
+</section>
+
+<section class="install" id="install">
+  <div class="install-in">
+    <div class="install-left">
+      <h2>One face in three&nbsp;languages.</h2>
+      <p class="lede">No network, no image files, no dependencies. Give it a user id and draw the face wherever you need it.</p>
+      <a class="more" href="docs.html">Read the docs</a>
+      <div class="sizes" id="sizes" aria-hidden="true"></div>
+    </div>
+    <div class="code">
+      <div class="tabs" role="tablist" aria-label="Package manager">
+        <button role="tab" id="tab-cargo" data-tab="cargo" aria-controls="panel" aria-selected="true">cargo</button>
+        <button role="tab" id="tab-npm" data-tab="npm" aria-controls="panel" aria-selected="false" tabindex="-1">npm</button>
+        <button role="tab" id="tab-pip" data-tab="pip" aria-controls="panel" aria-selected="false" tabindex="-1">pip</button>
+      </div>
+      <div id="panel" role="tabpanel" aria-labelledby="tab-cargo" tabindex="0">
+        <div class="cmd"><code id="cmd"></code><button class="act on-dark" type="button" id="copy-cmd"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+        <div class="src"><pre><code id="src"></code></pre><button class="act on-dark" type="button" id="copy-src"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <a class="wss" href="https://worldssmalleststudio.com">
+      <svg viewBox="22 22 84 84" aria-hidden="true"><path d="M22 22H106V60H84V44H44V84H60V106H22Z" fill="#F4F4F2"/><path d="M68 68h38v38H68z" fill="#F5E027"/></svg>
+      World's Smallest Studio
+    </a>
+    <p>Open source, MIT or Apache 2.0</p>
+    <a class="back" href="#top">Try another name</a>
+  </div>
+  <div class="foot-row" id="foot-row" aria-hidden="true"></div>
+</footer>
+<div class="sr" role="status" id="toast"></div>
+</body>
+</html>

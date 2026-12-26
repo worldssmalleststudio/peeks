@@ -1,0 +1,514 @@
+/* Peeks docs. Every face, number and chance here comes from the real package in peeks.bundle.js. */
+(() => {
+'use strict';
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, SCHEME, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
+const { View, calm, copy, moving, paintCode, tile } = PeeksKit;
+const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
+const fmt = (n) => n.toLocaleString('en-US');
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const LIGHT = PAIRS.filter((p) => !p.dark).length;
+/* how many ids that count up are all different */
+const ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 100) * 100000;
+const WHO = 'mia@example.com', MIA = peekNumber(WHO);
+
+/* ---------- small Peeks ---------- */
+
+/* They wait behind their edge and look in the first time you see them, in a wave from the top left. */
+const views = new Map(), GROUPS = '.faces, .pairs, .few, .picked, .shown';
+const rise = new IntersectionObserver((es) => {
+  const groups = new Map();
+  for (const e of es) if (e.isIntersecting) {
+    rise.unobserve(e.target);
+    const g = e.target.closest(GROUPS); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e);
+  }
+  for (const [g, list] of groups) {
+    const left = Math.min(...list.map((e) => e.boundingClientRect.left)), top = Math.min(...list.map((e) => e.boundingClientRect.top));
+    /* `next_free` walks from one to the next, so its row takes its time */
+    const at = list.map((e) => ((e.boundingClientRect.left - left) * 0.55 + (e.boundingClientRect.top - top) * 0.7) * (g.id === 'walk' ? 2.6 : 1));
+    const squeeze = Math.min(1, (g.id === 'walk' ? 1100 : 520) / Math.max(...at, 1));
+    list.forEach((e, i) => views.get(e.target).pop(undefined, 12, at[i] * squeeze));
+  }
+}, { rootMargin: '0px 0px -8% 0px' });
+function seat(c, n) {
+  const v = new View(c); views.set(c, v);
+  if (calm.matches) v.set(n); else { v.hide(n); rise.observe(c); }
+  return v;
+}
+function peek(n) { const c = tile(); c.setAttribute('aria-hidden', 'true'); seat(c, n); return c; }
+/* on paper everybody is in */
+addEventListener('beforeprint', () => views.forEach((v) => v.set(v.a.n)));
+
+/* Point at one and it hops, together with every other one in the row that is the same Peek. Poke it and it ducks and comes back. */
+function face(n, label, cls, next) {
+  const f = make('figure', cls), c = peek(n), v = views.get(c); f.append(c); if (label !== undefined) f.append(make('figcaption', '', label));
+  f.addEventListener('pointerenter', () => { v.hop(); let k = 0; for (const o of all('canvas', f.parentNode)) if (o !== c && views.get(o).a.n === v.a.n) views.get(o).hop(++k * 45); });
+  c.addEventListener('click', () => v.duck(next && next()));
+  return f;
+}
+
+const logo = new View($('logo')); logo.set(MIA);
+$('logo').parentNode.addEventListener('pointerenter', () => logo.hop());
+{ const c = make('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(new ImageData(peekPixels(MIA, 48), 48), 0, 0); $('favicon').href = c.toDataURL(); }
+const NUMBERS = { room: fmt(ROOM), count: fmt(PEEK_COUNT), pairs: PAIRS.length, dark: PAIRS.length - LIGHT, scheme: SCHEME };
+all('[data-n]').forEach((e) => { e.textContent = NUMBERS[e.dataset.n]; });
+all('[data-ids]').forEach((e) => e.dataset.ids.split(' ').forEach((id) => e.append(face(peekNumberFromId(+id), e.dataset.label ? 'Id ' + id : 'User ' + id))));
+
+/* ---------- names and emails ---------- */
+
+[WHO, ' MIA@Example.com ', 'mia', 'mia2@example.com'].forEach((t) => $('same-text').append(face(peekNumber(t), `"${t}"`)));
+{
+  /* the chance that two people match, taking every Peek of a rank as equally likely */
+  const two = RANKS.reduce((sum, r) => sum + (r.chance / 1000) ** 2 / r.room, 0);
+  const rough = (x) => { const u = 10 ** Math.floor(Math.log10(x)); return Math.round(x / u) * u; };
+  for (const n of [100, 1000, 10000, 100000]) {
+    const pairs = n * (n - 1) / 2 * two, any = 1 - Math.exp(-pairs), tr = make('tr');
+    tr.append(make('td', '', fmt(n)), make('td', '', any < 0.01 ? 'Under 1%' : any > 0.99 ? 'Practically certain' : `About ${Math.round(any * 10) * 10}%`), make('td', '', pairs < 1 ? 'Under 1' : 'About ' + fmt(rough(pairs))));
+    $('odds').append(tr);
+  }
+  /* after the first paint, because it takes a moment */
+  setTimeout(() => {
+    const seen = new Set(), tried = 10000;
+    for (let i = 1; i <= tried; i++) seen.add(peekNumber(`user${i}@example.com`));
+    $('tried').textContent = `Your browser just tried ${fmt(tried)} made-up emails. ${fmt(tried - seen.size)} of them got a Peek that was already taken.`;
+  }, 60);
+}
+(async () => {
+  const taken = new Set([MIA]);
+  $('walk').append(face(MIA, 'Taken', 'first'));
+  for (let i = 0; i < 5; i++) { const n = await nextFree(MIA, (x) => taken.has(x)); taken.add(n); $('walk').append(face(n, ['1st', '2nd', '3rd', '4th', '5th'][i])); }
+})();
+[12, 24, 48, 96, 120].forEach((s) => { const f = face(MIA, String(s)); f.firstChild.style.width = f.firstChild.style.height = s + 'px'; $('sizes').append(f); });
+
+/* ---------- colour pairs ---------- */
+
+const swatches = PAIRS.map((p, i) => {
+  const b = make('button'); b.type = 'button'; b.setAttribute('aria-label', `Pair ${i}, hair ${p.hair}, face ${p.face}`);
+  b.append(peek(withPair(MIA, i)), make('span', '', i));
+  b.addEventListener('pointerenter', () => views.get(b.firstChild).hop());
+  b.addEventListener('click', () => { pick(i); views.get(b.firstChild).hop(); }); $('pair-grid').append(b);
+  return b;
+});
+let picked = pairOf(MIA);
+const big = seat($('picked').querySelector('canvas'), MIA);
+$('picked').addEventListener('pointerenter', () => big.hop());
+big.cv.addEventListener('click', () => big.duck());
+function pick(i) {
+  if (i !== picked) big.pop(withPair(MIA, i), 5);
+  picked = i;
+  swatches.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  all('dd', $('picked')).forEach((d, k) => { d.textContent = [i + (PAIRS[i].dark ? ' (dark)' : ''), PAIRS[i].hair, PAIRS[i].face][k]; });
+  blocks.filter((b) => b.key === 'pair').forEach((b) => b.show());
+}
+
+/* ---------- ranks ---------- */
+
+{
+  const few = RANKS.map(() => []), least = RANKS.map(() => Infinity), worn = new Map();
+  for (let id = 0; id < 10000; id++) {
+    const n = peekNumberFromId(id), r = rankOf(n);
+    if (few[r].length < 24) few[r].push(n);
+    least[r] = Math.min(least[r], starsOf(n));
+    const w = wears(n);
+    if (w && partsOf(n).pose === POSES[0]) { if (!worn.has(w)) worn.set(w, []); worn.get(w).push(n); }
+  }
+  /* somebody else from the list who is not on screen */
+  const other = (list, row) => { const here = new Set(row.map((c) => views.get(c).a.n)), free = list.filter((n) => !here.has(n)); return free[Math.floor(Math.random() * free.length)]; };
+  RANKS.forEach((r, i) => {
+    const tr = make('tr'), eg = make('td'), box = make('div', 'few'), top = least[i + 1] - 1;
+    few[i].slice(0, 4).forEach((n) => { const c = peek(n); c.addEventListener('click', () => views.get(c).duck(other(few[i], all('canvas', box)))); box.append(c); }); eg.append(box);
+    tr.addEventListener('pointerenter', () => all('canvas', box).forEach((c, k) => views.get(c).hop(k * 45)));
+    const chance = make('td', '', `${(r.chance / 10).toFixed(1)}% `); chance.append(make('span', 'dim', `1 in ${fmt(+(1000 / r.chance).toPrecision(2))}`));
+    tr.append(make('td', '', r.name), eg, chance, make('td', '', i === RANKS.length - 1 ? `${least[i]} or more` : top > least[i] ? `${least[i]} to ${top}` : least[i]), make('td', '', fmt(r.room)));
+    $('rank-table').tBodies[0].append(tr);
+  });
+  for (const [title, list] of [['Way in', POSES], ['Wearing', WEAR], ['Head', HEADS], ['Eyes', EYES]]) {
+    const d = make('div'), t = make('table', 'grid'), h = make('thead'), hr = make('tr'), b = make('tbody');
+    hr.append(make('th', '', title)); for (const x of ['Chance', 'Stars']) { const th = make('th', '', x); th.style.textAlign = 'right'; th.style.paddingRight = x === 'Stars' ? 0 : '12px'; hr.append(th); } h.append(hr);
+    for (const p of list) { const tr = make('tr'); tr.append(make('td', '', p.name), make('td', '', p.chance / 10 + '%'), make('td', '', p.stars ? '+' + p.stars : '0')); b.append(tr); }
+    t.append(h, b); d.append(t); $('rolls').append(d);
+  }
+  [...worn].sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach(([w, list]) => { const f = face(list[0], w, undefined, () => other(list, [f.firstChild])); $('wear').append(f); });
+}
+
+/* on a phone each table row is a small list, so every cell carries its heading */
+all('.scroll table').forEach((t) => { const heads = all('th', t).map((h) => h.textContent); all('tbody tr', t).forEach((r) => [...r.cells].forEach((c, i) => { c.dataset.th = heads[i]; })); });
+
+/* ---------- code ---------- */
+
+const LANGS = { cargo: 'cargo', npm: 'npm', react: 'React', pip: 'pip' };
+const SAY = {
+  from_id: { cargo: 'Peek::from_id', npm: 'peekNumberFromId', pip: 'Peek.from_id' },
+  of: { cargo: 'Peek::of', npm: 'peekNumber', pip: 'Peek.of' },
+  next_free: { cargo: 'next_free', npm: 'nextFree', pip: 'next_free' },
+};
+const CODE = {
+  quick: {
+    cargo: ['cargo add peeks', () => `use peeks::{Peek, Svg};
+
+let peek = Peek::from_id(42);
+let svg = peek.svg(Svg { size: Some(48), title: None });`],
+    npm: ['npm install peeks', () => `import { peekNumberFromId, peekSvg } from 'peeks';
+
+const svg = peekSvg(peekNumberFromId(42), { size: 48 });`],
+    react: ['npm install peeks', () => `import { peekNumberFromId } from 'peeks';
+import { Peek } from 'peeks/react';
+
+export const Avatar = ({ user }) => (
+  <Peek number={peekNumberFromId(user.id)} size={48} />
+);`],
+    pip: ['pip install peeks', () => `# Python 3.11 or later
+from peeks import Peek
+
+svg = Peek.from_id(42).svg(size=48)`],
+    shows: () => [peekNumberFromId(42), 'User 42, every time.'],
+  },
+  id: {
+    cargo: [, () => `use peeks::Peek;
+
+let peek = Peek::from_id(7);
+assert_eq!(peek.number(), ${peekNumberFromId(7)});
+
+// The same id always gives the same Peek.
+assert_eq!(Peek::from_id(7), peek);`],
+    npm: [, () => `import { peekNumberFromId } from 'peeks';
+
+const number = peekNumberFromId(7); // ${peekNumberFromId(7)}`],
+    pip: [, () => `from peeks import Peek
+
+peek = Peek.from_id(7)
+peek.number  # ${peekNumberFromId(7)}`],
+  },
+  of: {
+    cargo: [, () => `use peeks::{Peek, Svg};
+
+let peek = Peek::of("${WHO}");
+assert_eq!(peek.number(), ${MIA});
+let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
+
+// The number is what to save.
+let again = Peek::from_number(${MIA}).unwrap();
+assert_eq!(again, peek);`],
+    npm: [, () => `import { peekNumber, peekSvg } from 'peeks';
+
+const number = peekNumber('${WHO}'); // ${MIA}
+const svg = peekSvg(number, { size: 48, title: 'Mia' });`],
+    pip: [, () => `from peeks import Peek
+
+peek = Peek.of("${WHO}")
+peek.number  # ${MIA}
+svg = peek.svg(size=48, title="Mia")
+
+# The number is what to save.
+again = Peek(${MIA})`],
+  },
+  free: {
+    cargo: [, () => `use peeks::Peek;
+
+let mia = Peek::of("${WHO}");
+let taken = [mia];
+let free = mia.next_free(|peek| taken.contains(&peek)).unwrap();
+assert_ne!(free, mia);`],
+    npm: [, () => `import { nextFree, peekNumber } from 'peeks';
+
+const number = peekNumber('${WHO}');
+const taken = new Set([number]);
+
+const free = await nextFree(number, (n) => taken.has(n));`],
+    pip: [, () => `from peeks import Peek
+
+mia = Peek.of("${WHO}")
+taken = {mia}
+free = mia.next_free(lambda peek: peek in taken)
+assert free not in taken`],
+  },
+  draw: {
+    cargo: [, () => `use peeks::{Peek, Svg};
+
+let peek = Peek::of("${WHO}");
+
+let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
+let pixels = peek.pixels();  // 12 by 12, RGBA
+let bytes = peek.rgba(96);   // 96 by 96, RGBA
+
+// With the png feature: cargo add peeks --features png
+// let file = peek.png(96);`],
+    npm: [, () => `import {
+  peekDataUrl, peekNumber, peekPixels, peekSvg,
+} from 'peeks';
+
+const number = peekNumber('${WHO}');
+const svg = peekSvg(number, { size: 48, title: 'Mia' });
+
+// For <img> or CSS.
+const url = peekDataUrl(number, { size: 48 });
+
+// For new ImageData(pixels, 96).
+const pixels = peekPixels(number, 96);`],
+    pip: [, () => `from peeks import Peek
+
+peek = Peek.of("${WHO}")
+
+svg = peek.svg(size=48, title="Mia")
+url = peek.data_url(size=48)
+file = peek.png(96)
+raw = peek.rgba(96)`],
+  },
+  pair: {
+    cargo: [, () => `use peeks::{pairs, Peek};
+
+let peek = Peek::of("${WHO}");
+let other = peek.with_pair(${picked}).unwrap();
+
+let choices: Vec<Peek> = (0..pairs().len() as u32)
+    .filter_map(|i| peek.with_pair(i))
+    .collect();
+assert_eq!(choices.len(), ${PAIRS.length});`],
+    npm: [, () => `import { PAIRS, peekNumber, withPair } from 'peeks';
+
+const number = peekNumber('${WHO}');
+const other = withPair(number, ${picked});
+
+const choices = PAIRS.map((pair, i) => withPair(number, i));`],
+    pip: [, () => `from peeks import PAIRS, Peek
+
+peek = Peek.of("${WHO}")
+other = peek.with_pair(${picked})
+
+choices = [peek.with_pair(i) for i in range(len(PAIRS))]`],
+  },
+  rank: {
+    cargo: [, () => `use peeks::{Peek, RANKS};
+
+let peek = Peek::of("${WHO}");
+let rank = &RANKS[peek.rank()];
+println!("{}, {} in 1,000", rank.name, rank.chance);
+
+let pose = peek.parts().pose.name; // "${partsOf(MIA).pose.name}"
+let item = peek.wears(); // None, or for example Some("crown")`],
+    npm: [, () => `import {
+  RANKS, partsOf, peekNumber, rankOf, wears,
+} from 'peeks';
+
+const number = peekNumber('${WHO}');
+const rank = RANKS[rankOf(number)];
+console.log(\`\${rank.name}, \${rank.chance} in 1,000\`);
+
+const pose = partsOf(number).pose.name; // '${partsOf(MIA).pose.name}'
+const item = wears(number); // null, or for example 'crown'`],
+    pip: [, () => `from peeks import RANKS, Peek
+
+peek = Peek.of("${WHO}")
+rank = RANKS[peek.rank]
+print(f"{rank.name}, {rank.chance} in 1,000")
+
+pose = peek.parts.pose.name  # ${partsOf(MIA).pose.name}
+item = peek.wears  # None, or for example "crown"`],
+  },
+};
+
+/* name, what it gives back, what it does */
+const LISTS = 'All the choices for each part: `{ name, chance, stars }`.';
+const API = {
+  cargo: [
+    ['Get a Peek', [
+      ['Peek::from_id(id)', 'Peek', 'For a user id that counts up: 0, 1, 2 and so on. All different until a rank is full.'],
+      ['Peek::of(text)', 'Peek', 'For an email, user id or other text.'],
+      ['Peek::from_number(n)', 'Option<Peek>', 'Brings back a saved number. `None` if there is no such Peek.'],
+      ['peek.number()', 'u32', 'What to save.'],
+    ]],
+    ['Draw it', [
+      ['peek.svg(Svg { size, title })', 'String', 'SVG text. Hidden from screen readers unless it has a title.'],
+      ['peek.pixels()', '[[u8; 4]; 144]', 'The 12 by 12 RGBA pixels, row by row.'],
+      ['peek.rgba(size)', 'Vec<u8>', 'RGBA bytes, `size` pixels wide and high.'],
+      ['peek.png(size)', 'Vec<u8>', 'A PNG file. Needs the `png` feature, and that needs `std`.'],
+    ]],
+    ['Colours and ranks', [
+      ['pairs()', 'iterator of Pair', () => `The ${PAIRS.length} colour pairs: \`{ hair, face, dark }\`.`],
+      ['peek.pair()', 'u32', 'Which pair it has.'],
+      ['peek.with_pair(pair)', 'Option<Peek>', 'The same face in another pair. `None` if there is no such pair.'],
+      ['RANKS', '', 'The ranks: `{ name, chance, room }`, with the chance out of 1,000.'],
+      ['peek.rank()', 'usize', 'Which rank it has, as a position in `RANKS`.'],
+      ['peek.stars()', 'u32', 'How many stars it has. They decide the rank.'],
+      ['peek.parts()', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`.'],
+      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`.'],
+      ['POSES, WEAR, HEADS, EYES', '', LISTS],
+    ]],
+    ['Find a free one', [
+      ['peek.next_free(is_taken)', 'Option<Peek>', 'The first Peek that is not taken, starting with this one.'],
+      ['peek.candidates()', 'iterator of Peek', 'The Peeks `next_free` tries, in order. For async checks.'],
+    ]],
+    ['The rest', [
+      ['COUNT', 'u32', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
+      ['SCHEME', '&str', () => `\`"${SCHEME}"\`.`],
+    ]],
+    ['', 'No dependencies and no `std`, only `alloc`.'],
+  ],
+  npm: [
+    ['Get a number', [
+      ['peekNumberFromId(id)', 'number', 'For an id that counts up: 0, 1, 2 and so on. Never the same one twice until a rank is full.'],
+      ['peekNumber(text)', 'number', 'For an email, user id or other text. For a numeric id that does not count up, use `peekNumber(String(id))`.'],
+    ]],
+    ['Draw it', [
+      ['peekSvg(number, { size, title })', 'string', 'SVG text. Hidden from screen readers unless it has a title.'],
+      ['peekDataUrl(number, { size, title })', 'string', 'The same as a `data:` URL, for `<img>` or CSS.'],
+      ['peekPixels(number, size)', 'Uint8ClampedArray', 'RGBA bytes, ready for `new ImageData(pixels, size)`. 12 by 12 unless you give a size.'],
+    ]],
+    ['Colours and ranks', [
+      ['PAIRS', '', () => `The ${PAIRS.length} colour pairs: \`{ hair, face, dark }\`.`],
+      ['pairOf(number)', 'number', 'Which pair a Peek has.'],
+      ['withPair(number, pair)', 'number', 'The same face in another pair.'],
+      ['RANKS', '', 'The ranks: `{ name, chance, room }`, with the chance out of 1,000.'],
+      ['rankOf(number)', 'number', 'Which rank a Peek has, as a position in `RANKS`.'],
+      ['starsOf(number)', 'number', 'How many stars a Peek has. They decide the rank.'],
+      ['partsOf(number)', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`, each `{ name, chance, stars }`.'],
+      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`."],
+      ['POSES, WEAR, HEADS, EYES', '', LISTS],
+    ]],
+    ['Find a free one', [
+      ['nextFree(number, isTaken)', 'Promise<number | null>', 'The first number that is not taken. `isTaken` may be async.'],
+    ]],
+    ['The rest', [
+      ['PEEK_COUNT', 'number', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
+      ['SCHEME', 'string', () => `\`'${SCHEME}'\`.`],
+    ]],
+    ['', 'No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. Functions that take a Peek number throw a `RangeError` for anything else.'],
+  ],
+  react: [
+    ["<Peek /> from 'peeks/react'", [
+      ['number', 'number', 'A Peek number, from `peekNumberFromId` or one you saved.'],
+      ['name', 'string', 'Or an email, user id or other text. Give one of the two.'],
+      ['size', 'number | string', 'Width and height. 40 unless you say so.'],
+      ['title', 'string', 'Read out by screen readers. Leave it out when the name is already next to the picture.'],
+      ['...props', '', 'Everything else goes on to the `<svg>`, like `className` and `style`.'],
+    ]],
+    ['', 'It draws one `<svg>` and has no state, so it works in server components. Needs React 18 or later.'],
+  ],
+  pip: [
+    ['Get a Peek', [
+      ['Peek.from_id(id)', 'Peek', 'For a user id that counts up: 0, 1, 2 and so on. All different until a rank is full.'],
+      ['Peek.of(text)', 'Peek', 'For an email, user id or other text.'],
+      ['Peek(number)', 'Peek', 'Brings back a saved number. Raises a `ValueError` if there is no such Peek.'],
+      ['peek.number', 'int', 'What to save.'],
+    ]],
+    ['Draw it', [
+      ['peek.svg(size=None, title=None)', 'str', 'SVG text. Hidden from screen readers unless it has a title.'],
+      ['peek.data_url(size=None, title=None)', 'str', 'The same as a `data:` URL.'],
+      ['peek.png(size=12)', 'bytes', 'A PNG file, `size` pixels wide and high.'],
+      ['peek.rgba(size=12)', 'bytes', 'RGBA bytes, `size` pixels wide and high.'],
+    ]],
+    ['Colours and ranks', [
+      ['PAIRS', '', () => `The ${PAIRS.length} colour pairs: \`hair\`, \`face\` and \`dark\`.`],
+      ['peek.pair', 'int', 'Which pair it has.'],
+      ['peek.with_pair(pair)', 'Peek', 'The same face in another pair.'],
+      ['RANKS', '', 'The ranks: `name`, `chance` and `room`, with the chance out of 1,000.'],
+      ['peek.rank', 'int', 'Which rank it has, as a position in `RANKS`.'],
+      ['peek.stars', 'int', 'How many stars it has. They decide the rank.'],
+      ['peek.parts', 'Parts', 'Its four parts: `pose`, `wear`, `head` and `eyes`.'],
+      ['peek.wears', 'str | None', 'What it wears, like `"crown"`.'],
+      ['POSES, WEAR, HEADS, EYES', '', 'All the choices for each part: `name`, `chance` and `stars`.'],
+    ]],
+    ['Find a free one', [
+      ['peek.next_free(is_taken)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
+      ['peek.candidates()', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
+    ]],
+    ['The rest', [
+      ['COUNT', 'int', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
+      ['SCHEME', 'str', () => `\`"${SCHEME}"\`.`],
+    ]],
+    ['', 'No dependencies. Needs Python 3.11 or later.'],
+  ],
+};
+
+/* text with `code` in it */
+function rich(el, text) { (typeof text === 'function' ? text() : text).split('`').forEach((t, i) => el.append(i % 2 ? make('code', '', t) : t)); return el; }
+
+let lang = 'cargo';
+try { if (LANGS[localStorage.peeksLang]) lang = localStorage.peeksLang; } catch { /* fine without */ }
+const COPY = '<svg class="i"><use href="#i-copy"/></svg><span>Copy</span>';
+function copyButton(text) { const b = make('button', 'act on-dark'); b.type = 'button'; b.innerHTML = COPY; b.addEventListener('click', () => copy(b, text())); return b; }
+
+const blocks = all('[data-code]').map((el, at) => {
+  const key = el.dataset.code, api = key === 'api', langs = Object.keys(LANGS).filter((l) => (api ? API : CODE[key])[l]);
+  const bar = make('div', 'langs'), panel = make('div'); bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Language');
+  panel.setAttribute('role', 'tabpanel'); panel.id = 'panel-' + at;
+  const now = () => (langs.includes(lang) ? lang : 'npm');
+  const tabs = langs.map((l, i) => {
+    const b = make('button', '', LANGS[l]); b.type = 'button'; b.id = `tab-${at}-${l}`; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', panel.id);
+    b.addEventListener('click', () => choose(l, b));
+    b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const j = (i + d + langs.length) % langs.length; tabs[j].focus(); choose(langs[j], tabs[j]); } });
+    bar.append(b); return b;
+  });
+  const mark = make('i', 'mark'); mark.setAttribute('role', 'presentation'); bar.append(mark);
+  el.append(bar, panel);
+  let cmd, src, who;
+  if (!api) {
+    if (CODE[key].npm[0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); panel.append(row); }
+    const box = make('div', 'src'), pre = make('pre'); src = make('code'); pre.tabIndex = 0; pre.append(src); box.append(pre, copyButton(() => src.textContent)); panel.append(box);
+    if (CODE[key].shows) { const [n, say] = CODE[key].shows(), s = make('div', 'shown'); s.append(peek(n), make('span', '', say)); el.append(s);
+      who = views.get(s.firstChild); s.addEventListener('pointerenter', () => who.hop()); who.cv.addEventListener('click', () => who.duck());
+      all('.act', panel).forEach((b) => b.addEventListener('click', () => who.hop()));
+    }
+  }
+  function show() {
+    const l = now();
+    tabs.forEach((b, i) => { const on = langs[i] === l; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) panel.setAttribute('aria-labelledby', b.id); });
+    if (!api) { const [install, text] = CODE[key][l]; if (cmd) cmd.textContent = install; paintCode(src, text()); return; }
+    panel.textContent = '';
+    for (const [title, rows] of API[l]) {
+      if (typeof rows === 'string') { panel.append(rich(make('p', 'after'), rows)); continue; }
+      const dl = make('dl', 'api'); panel.append(make('h3', '', title), dl);
+      for (const [name, gives, text] of rows) {
+        const dt = make('dt'); dt.append(make('code', '', name)); if (gives) dt.append(' ', make('span', '', gives));
+        dl.append(dt, rich(make('dd'), text));
+      }
+    }
+  }
+  /* the yellow line sits under the chosen language and slides to the next one */
+  function line() { const b = tabs[langs.indexOf(now())]; mark.style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth / 100})`; }
+  /* new code comes in from the side of its tab; the Peek under it ducks, and is the same one again */
+  function swap(way) {
+    const r = el.getBoundingClientRect(); if (calm.matches || r.bottom < 0 || r.top > innerHeight) return;
+    for (const e of api ? [panel] : [cmd, src.parentNode]) if (e) e.animate([{ opacity: 0, transform: `translateX(${way * 12}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    if (who) who.duck();
+  }
+  return { key, show, bar, line, swap, now };
+});
+/* one choice for the whole page, and the tab you pressed stays where it is */
+function choose(l, from) {
+  const y = from && from.getBoundingClientRect().top;
+  const was = blocks.map((b) => b.now()), order = Object.keys(LANGS), way = Math.sign(order.indexOf(l) - order.indexOf(lang));
+  lang = l; try { localStorage.peeksLang = l; } catch { /* fine without */ }
+  blocks.forEach((b) => b.show());
+  const l3 = l === 'react' ? 'npm' : l;
+  all('[data-say]').forEach((e) => { e.textContent = SAY[e.dataset.say][l3]; });
+  all('[data-only]').forEach((e) => { e.hidden = !e.dataset.only.split(' ').includes(l); });
+  blocks.forEach((b) => b.line());
+  if (from) { scrollBy({ top: from.getBoundingClientRect().top - y, behavior: 'instant' }); blocks.forEach((b, i) => { if (b.now() !== was[i]) b.swap(way); }); }
+}
+choose(lang); pick(picked);
+
+/* ---------- where you are ---------- */
+
+const toc = new Map(all('.toc a').map((a) => [a.hash.slice(1), a])), near = new Set(), parts = all('main > section');
+/* one square for the whole list, and it glides to where you are */
+const dot = make('i', 'dot'), list = document.querySelector('.toc'); list.append(dot);
+const glide = () => { const a = list.querySelector('[aria-current]') || list.querySelector('a'); dot.style.transform = `translateY(${a.offsetTop + a.offsetHeight / 2 - 4}px)`; };
+const io = new IntersectionObserver((es) => {
+  for (const e of es) near[e.isIntersecting ? 'add' : 'delete'](e.target);
+  const here = parts.find((s) => near.has(s));
+  if (here) toc.forEach((a, id) => { if (id === here.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  glide();
+}, { rootMargin: '-25% 0px -65% 0px' });
+parts.forEach((s) => io.observe(s));
+/* put the lines and the square in place without a slide: at the start, when the font arrives and when the page changes width */
+function settle() {
+  document.body.classList.add('still'); blocks.forEach((b) => b.line()); glide();
+  void document.body.offsetWidth; document.body.classList.remove('still');
+}
+let width = 0;
+new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; settle(); } }).observe(document.body);
+document.fonts.ready.then(settle);
+/* the page grew while this ran, so go to the linked part again */
+if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ behavior: 'instant' }); }
+window.peeksDocs = { get moving() { return moving.size; }, views };
+})();
