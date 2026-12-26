@@ -77,3 +77,14 @@ jobs:
         working-directory: js
       - name: The tables, vectors and picture are what the design gives
         run: node design/settle.mjs && git diff --exit-code
+  sets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: js
+      - name: Everybody keeps their face when a second set comes out
+        run: npm run build --prefix js && node design/pretend.mjs

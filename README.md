@@ -139,6 +139,7 @@ cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
 - [design/drawing.mjs](design/drawing.mjs) has the colours, shapes, things to wear and chances. After a change, run
   `node design/settle.mjs` to write the tables and test vectors again.
 - Never change anything of a released set. New designs, and new colours for old ones, are blocks of a new set at the end.
+  `node design/pretend.mjs` adds a pretend set to a copy and checks that everybody keeps their face.
 - [spec/SPEC.md](spec/SPEC.md) has the rules, for bringing Peeks to another language.
 
 ## Licence
