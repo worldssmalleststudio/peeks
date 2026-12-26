@@ -156,8 +156,10 @@ $('copy-line').addEventListener('click', () => copy($('copy-line'), $('line').te
 /* A stadium. User 0 is in the front row, drawn 8 screen pixels per Peek pixel; every row behind is smaller,
    always by a whole number, so no face is ever blurred. The far rows thin out in an ordered dither. */
 const DARK = rgba('#111113'), SEAT = rgba('#1F1F24');
-const crowd = { w: 0, h: 0, rows: [], count: 0, at: 0, has: new Map(), done: false, started: false, show: -1, job: 0 };
-const ccv = $('crowd-cv'), ccx = ccv.getContext('2d');
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const hasRIC = typeof requestIdleCallback === 'function';
+const crowd = { w: 0, h: 0, rows: [], seats: [], count: 0, at: 0, has: new Map(), done: false, started: false, show: -1, job: 0, idle: 0, counts: [0, 0, 0, 0, 0] };
+const ccv = $('crowd-cv'), ccx = ccv.getContext('2d', { alpha: false });
 const filterButtons = [];
 ['Everyone', ...RANKS.map((r) => r.name)].forEach((label, i) => {
   const b = document.createElement('button');
@@ -191,49 +193,153 @@ function seatPlan(w) {
   return { rows, seats, h };
 }
 function crowdCounts() {
-  const t = [0, 0, 0, 0, 0];
-  for (let i = 0; i < crowd.at; i++) t[crowd.tier[i]]++;
-  filterButtons.forEach(({ c }, i) => { c.textContent = fmt(i ? t[i - 1] : crowd.at); });
+  const t = crowd.counts;
+  filterButtons[0].c.textContent = fmt(crowd.at);
+  for (let i = 0; i < 5; i++) filterButtons[i + 1].c.textContent = fmt(t[i]);
+}
+function cancelCrowdJobs() {
+  if (crowd.job) { cancelAnimationFrame(crowd.job); crowd.job = 0; }
+  if (crowd.idle && hasRIC) { cancelIdleCallback(crowd.idle); crowd.idle = 0; }
 }
 function crowdLayout() {
   const w = $('carpet').clientWidth;
   if (w === crowd.w) return;
-  cancelAnimationFrame(crowd.job);
+  cancelCrowdJobs();
   if (!crowd.count) $('crowd-n').textContent = '0,000'; /* same width as the real number, so the space above is measured right */
   const { rows, seats, h } = seatPlan(w), count = seats.length;
-  Object.assign(crowd, { w, h, rows, seats, count, at: 0, px: new Uint32Array(count * 144), n: new Uint32Array(count), tier: new Uint8Array(count), done: false, has: new Map() });
-  ccv.width = w; ccv.height = h; ccv.style.width = w + 'px'; ccv.style.height = h + 'px';
-  crowd.im = ccx.createImageData(w, h); crowd.out = new Uint32Array(crowd.im.data.buffer).fill(DARK);
-  ccx.putImageData(crowd.im, 0, 0);
+  Object.assign(crowd, {
+    w, h, rows, seats, count, at: 0, cursor: 0, visibleEnd: 0, done: false, has: new Map(),
+    im: null, out: null, px: null, n: null, tier: null, filled: null, lit: null, bayerT: null, order: null,
+    counts: [0, 0, 0, 0, 0],
+  });
+  ccv.style.width = w + 'px'; ccv.style.height = h + 'px';
   $('crowd-n').textContent = fmt(count);
   hideLens();
   if (crowd.started) crowdFill();
 }
+function crowdEnsureBuffers() {
+  if (crowd.im) return;
+  const { w, h, count, seats } = crowd;
+  ccv.width = w; ccv.height = h;
+  crowd.im = ccx.createImageData(w, h);
+  crowd.out = new Uint32Array(crowd.im.data.buffer);
+  crowd.out.fill(DARK);
+  crowd.px = new Uint32Array(count * 144);
+  crowd.n = new Uint32Array(count);
+  crowd.tier = new Uint8Array(count);
+  crowd.filled = new Uint8Array(count);
+  crowd.lit = new Uint8Array(count);
+  const bt = crowd.bayerT = new Float32Array(count);
+  for (let i = 0; i < count; i++) bt[i] = bayer(seats[i].c, seats[i].r);
+  ccx.putImageData(crowd.im, 0, 0);
+}
 function sit(i, on) {
-  const { x, y, k } = crowd.seats[i], out = crowd.out, w = crowd.w, o = i * 144, size = 12 * k;
-  for (let j = 0; j < size; j++) {
-    let q = (y + j) * w + x; const row = o + Math.floor(j / k) * 12;
-    for (let c = 0; c < 12; c++) { const v = on ? crowd.px[row + c] : SEAT; for (let m = 0; m < k; m++) out[q++] = v; }
+  const q0 = crowd.seats[i], x = q0.x, y = q0.y, k = q0.k, out = crowd.out, w = crowd.w, o = i * 144;
+  if (k === 1) {
+    if (on) {
+      const px = crowd.px;
+      for (let r = 0; r < 12; r++) {
+        const dst = (y + r) * w + x, src = o + r * 12;
+        out[dst] = px[src]; out[dst + 1] = px[src + 1]; out[dst + 2] = px[src + 2]; out[dst + 3] = px[src + 3];
+        out[dst + 4] = px[src + 4]; out[dst + 5] = px[src + 5]; out[dst + 6] = px[src + 6]; out[dst + 7] = px[src + 7];
+        out[dst + 8] = px[src + 8]; out[dst + 9] = px[src + 9]; out[dst + 10] = px[src + 10]; out[dst + 11] = px[src + 11];
+      }
+    } else {
+      for (let r = 0; r < 12; r++) {
+        const dst = (y + r) * w + x;
+        out.fill(SEAT, dst, dst + 12);
+      }
+    }
+    return;
   }
+  const size = 12 * k;
+  if (!on) {
+    for (let j = 0; j < size; j++) {
+      const dst = (y + j) * w + x;
+      out.fill(SEAT, dst, dst + size);
+    }
+    return;
+  }
+  const px = crowd.px;
+  for (let r = 0; r < 12; r++) {
+    const base = (y + r * k) * w + x, src = o + r * 12;
+    let dst = base;
+    for (let c = 0; c < 12; c++) {
+      const v = px[src + c];
+      for (let m = 0; m < k; m++) out[dst++] = v;
+    }
+    for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
+  }
+}
+function buildCrowdOrder() {
+  const { count, seats, h } = crowd;
+  const order = new Int32Array(count);
+  const rect = ccv.getBoundingClientRect();
+  const visTop = Math.max(0, -rect.top - 120);
+  const visBot = Math.min(h, innerHeight - rect.top + 120);
+  let head = 0;
+  for (let i = 0; i < count; i++) {
+    const q = seats[i];
+    if (q.y + 12 * q.k >= visTop && q.y <= visBot) order[head++] = i;
+  }
+  crowd.visibleEnd = head;
+  for (let i = 0; i < count; i++) {
+    const q = seats[i];
+    if (!(q.y + 12 * q.k >= visTop && q.y <= visBot)) order[head++] = i;
+  }
+  crowd.order = order;
+  crowd.cursor = 0;
+}
+function dealSeat(i) {
+  const v = peekNumberFromId(i), tier = rankOf(v);
+  crowd.has.set(v, i); crowd.n[i] = v; crowd.tier[i] = tier; crowd.filled[i] = 1;
+  crowd.counts[tier]++;
+  const raw = peekPixels(v), px = crowd.px, o = i * 144;
+  if (LITTLE) {
+    for (let p = 0, q = 0; p < 144; p++, q += 4) px[o + p] = (0xFF000000 | (raw[q + 2] << 16) | (raw[q + 1] << 8) | raw[q]) >>> 0;
+  } else {
+    for (let p = 0, q = 0; p < 144; p++, q += 4) px[o + p] = ((raw[q] << 24) | (raw[q + 1] << 16) | (raw[q + 2] << 8) | 0xFF) >>> 0;
+  }
+  const on = crowd.show < 0 || tier === crowd.show;
+  crowd.lit[i] = on ? 1 : 0;
+  sit(i, on);
 }
 function crowdFill() {
   crowd.started = true;
-  const run = () => {
-    const stop = performance.now() + 9, first = crowd.at;
-    while (crowd.at < crowd.count && performance.now() < stop) {
-      const i = crowd.at, v = peekNumberFromId(i);
-      crowd.has.set(v, i); crowd.n[i] = v; crowd.tier[i] = rankOf(v);
-      crowd.px.set(new Uint32Array(peekPixels(v).buffer), i * 144);
-      sit(i, crowd.show < 0 || crowd.tier[i] === crowd.show);
+  if (!crowd.count || crowd.done) return;
+  crowdEnsureBuffers();
+  if (!crowd.order) buildCrowdOrder();
+  cancelCrowdJobs();
+  const step = (budgetMs) => {
+    const stop = performance.now() + budgetMs;
+    const order = crowd.order, seats = crowd.seats;
+    let minY = crowd.h, maxY = 0;
+    while (crowd.cursor < crowd.count) {
+      const i = order[crowd.cursor++];
+      dealSeat(i);
       crowd.at++;
+      const q = seats[i], top = q.y, bot = top + 12 * q.k;
+      if (top < minY) minY = top;
+      if (bot > maxY) maxY = bot;
+      if ((crowd.at & 7) === 0 && performance.now() >= stop) break;
     }
-    const top = crowd.seats[crowd.at - 1].y, bottom = crowd.seats[first].y + 12 * crowd.seats[first].k;
-    ccx.putImageData(crowd.im, 0, 0, 0, top, crowd.w, bottom - top);
+    if (minY < maxY) ccx.putImageData(crowd.im, 0, 0, 0, minY, crowd.w, maxY - minY);
     crowdCounts();
-    if (crowd.at < crowd.count) crowd.job = requestAnimationFrame(run);
+    if (crowd.cursor < crowd.count) schedule();
     else { crowd.done = true; crowdSay(); }
   };
-  crowd.job = requestAnimationFrame(run);
+  const schedule = () => {
+    if (crowd.cursor < crowd.visibleEnd || !hasRIC) {
+      crowd.job = requestAnimationFrame(() => { crowd.job = 0; step(3.5); });
+    } else {
+      crowd.idle = requestIdleCallback((dl) => {
+        crowd.idle = 0;
+        const avail = dl.didTimeout ? 3 : Math.min(4, Math.max(1.5, dl.timeRemaining() - 1));
+        step(avail);
+      }, { timeout: 80 });
+    }
+  };
+  schedule();
 }
 /* ids that count up never share a Peek until the first rank is full */
 const ID_ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 100) * 100000;
@@ -250,11 +356,23 @@ let flip = null;
 function showTier(t) {
   const prev = crowd.show; crowd.show = t;
   filterButtons.forEach(({ b }, i) => b.setAttribute('aria-pressed', i - 1 === t));
-  if (!crowd.at) return;
-  const lit = (i, s) => s < 0 || crowd.tier[i] === s, seats = crowd.seats;
+  if (!crowd.at || !crowd.im) return;
+  const seats = crowd.seats, filled = crowd.filled, tier = crowd.tier, lit = crowd.lit, bt = crowd.bayerT;
   const draw = (f) => {
-    for (let i = 0; i < crowd.at; i++) sit(i, lit(i, bayer(seats[i].c, seats[i].r) < f ? t : prev));
-    ccx.putImageData(crowd.im, 0, 0);
+    let minY = crowd.h, maxY = 0;
+    for (let i = 0; i < crowd.count; i++) {
+      if (!filled[i]) continue;
+      const s = bt[i] < f ? t : prev;
+      const want = (s < 0 || tier[i] === s) ? 1 : 0;
+      if (want !== lit[i]) {
+        lit[i] = want;
+        sit(i, want === 1);
+        const q = seats[i], top = q.y, bot = top + 12 * q.k;
+        if (top < minY) minY = top;
+        if (bot > maxY) maxY = bot;
+      }
+    }
+    if (minY < maxY) ccx.putImageData(crowd.im, 0, 0, 0, minY, crowd.w, maxY - minY);
   };
   if (flip) moving.delete(flip);
   if (calm.matches || !crowd.done) { draw(1); return; }
@@ -269,7 +387,7 @@ function seatAt(x, y) {
   const row = crowd.rows.find((q) => y >= q.y && y < q.y + q.size);
   if (!row) return -1;
   const c = Math.min(row.cols - 1, Math.floor(x / row.pitch)), i = row.seat[c];
-  return i === undefined || i >= crowd.at ? -1 : i;
+  return i === undefined || i < 0 || !crowd.filled || !crowd.filled[i] ? -1 : i;
 }
 function moveLens(e) {
   const r = ccv.getBoundingClientRect(), box = $('carpet').getBoundingClientRect(), i = seatAt(e.clientX - r.left, e.clientY - r.top);
