@@ -94,6 +94,12 @@ async function givePeek(user) {
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
 - Commons run out at about 2.9 million people in one app. After that, new people get something rarer.
 - Look in your database again when somebody changes their colours. Another person can have that face in those colours.
+- **When an account is deleted**, copies of its number can live on, for example in the member list of a team. If a new person
+  then gets that number, they clash with the copy. So either never give out a number again, by keeping the used ones in a
+  table of their own, or clear every copy before you delete the account.
+- **People who are invited before they sign up** can have a face already. Make it from the email you invite, check it against
+  accounts and invites, and save it with the invite. When they sign up, move the number to the account, and they keep their
+  face. An invite that ends is like a deleted account.
 
 **If your users are numbered 0, 1, 2 and so on**, `peekNumberFromId(user.id)` does this without a database. The first
 2,880,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
