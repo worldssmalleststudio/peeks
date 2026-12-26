@@ -56,8 +56,7 @@ def walk(case):
     offers = dict(case["offers"])
     seen = bytearray(COUNT)
     tried = last = 0
-    for tried, peek in enumerate(Peek(case["number"]).candidates(case["set"]), 1):
-        last = peek.number
+    for tried, last in enumerate(Peek(case["number"])._walk(case["set"]), 1):  # the numbers of candidates(), but faster
         if seen[last]:
             return f"{last} is offered twice"
         seen[last] = 1

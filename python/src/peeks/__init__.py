@@ -11,7 +11,7 @@ from typing import Any, Literal, NamedTuple
 from urllib.parse import quote
 
 from . import _tables as _t
-from ._blocks import BY_PARTS, DYED_HAIR, WALKS, Block, block_of, number_at, position_of, same_drawing
+from ._blocks import BY_PARTS, DYED_HAIR, WALKS, Block, block_of, number_at, numbers_from, position_of, same_drawing
 from ._draw import GRID, cells_at, draw, move, rectangles
 from ._numbers import SPACES, roller, shuffle, whole
 
@@ -272,14 +272,15 @@ class Peek:
     def candidates(self, set: int = _DEFAULT_SET) -> Iterator[Peek]:
         """The Peeks that `next_free` tries, in order."""
         _check_set(set)
-        return self._walk(set)
+        return map(Peek, self._walk(set))
 
-    def _walk(self, set: int) -> Iterator[Peek]:
+    def _walk(self, set: int) -> Iterator[int]:
+        """The numbers of the candidates."""
         own, pair, face = self._place
         home = next(walk for walk in WALKS if walk[:4] == (own.set, own.rank, own.first_pair, own.named))
         first = position_of(home, own, face)
         if pair >= own.named:
-            yield self
+            yield self.number
             # It is no part of the walk, so what follows it is already the next step.
             pair += home.pair_step
             first += home.face_step
@@ -287,12 +288,7 @@ class Peek:
         ranks = (*range(own.rank, len(RANKS)), *range(own.rank - 1, -1, -1))
         others = (walk for rank in ranks for walk in WALKS if walk.rank == rank and walk.set <= newest)
         for walk in (home, *(walk for walk in others if walk != home)):
-            # Once around the pairs with every start: each face meets each pair once. Going back a start, not forward,
-            # also changes the face when there are only two pairs.
-            for start in range(walk.faces):
-                for i in range(walk.pairs):
-                    position = (first + (walk.faces - start + i) * walk.face_step) % walk.faces
-                    yield Peek(number_at(walk, position, (pair + i * walk.pair_step) % walk.pairs))
+            yield from numbers_from(walk, first, pair)
 
     def rgba(self, size: int = GRID) -> bytes:
         """The picture as RGBA bytes, `size` pixels wide and high. Multiples of 12 give equal squares.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import cache
 from itertools import accumulate
 from typing import NamedTuple
@@ -96,3 +96,19 @@ def number_at(walk: Walk, position: int, pair: int) -> int:
     blocks, before = _lined_up(walk)
     i = bisect_right(before, position) - 1
     return blocks[i].start + pair * blocks[i].faces + position - before[i]
+
+
+def numbers_from(walk: Walk, first: int, pair: int) -> Iterator[int]:
+    """The numbers of a walk in order, from the one at this position among its faces and in this pair."""
+    blocks, before = _lined_up(walk)
+    spans = [(block.start - passed, block.faces) for block, passed in zip(blocks, before)]
+    pairs = [(pair + i * walk.pair_step) % walk.pairs for i in range(walk.pairs)]
+    faces, step = walk.faces, walk.face_step
+    # Once around the pairs with every start: each face meets each pair once. Going back a start, not forward, also
+    # changes the face when there are only two pairs.
+    for start in range(faces):
+        position = (first - start * step) % faces
+        for p in pairs:
+            origin, size = spans[bisect_right(before, position) - 1]
+            yield origin + p * size + position
+            position = (position + step) % faces
