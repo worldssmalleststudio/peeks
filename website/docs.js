@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
-const { View, calm, copy, moving, onSeen, paintCode, tile } = PeeksKit;
+const { INSTALL, View, calm, copy, moving, onSeen, paintCode, soon, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const fmt = (n) => n.toLocaleString('en-US');
@@ -267,20 +267,20 @@ const SAY = {
 };
 const CODE = {
   quick: {
-    cargo: ['cargo add peeks', () => `use peeks::{Peek, Svg};
+    cargo: ['cargo', () => `use peeks::{Peek, Svg};
 
 let peek = Peek::from_id(42);
 let svg = peek.svg(Svg { size: Some(48), title: None });`],
-    npm: ['npm install peeks', () => `import { peekNumberFromId, peekSvg } from 'peeks';
+    npm: ['npm', () => `import { peekNumberFromId, peekSvg } from 'peeks';
 
 const svg = peekSvg(peekNumberFromId(42), { size: 48 });`],
-    react: ['npm install peeks', () => `import { peekNumberFromId } from 'peeks';
+    react: ['npm', () => `import { peekNumberFromId } from 'peeks';
 import { Peek } from 'peeks/react';
 
 export const Avatar = ({ user }) => (
   <Peek number={peekNumberFromId(user.id)} size={48} />
 );`],
-    pip: ['pip install peeks', () => `# Python 3.11 or later
+    pip: ['pip', () => `# Python 3.11 or later
 from peeks import Peek
 
 svg = Peek.from_id(42).svg(size=48)`],
@@ -574,9 +574,9 @@ const blocks = all('[data-code]').map((el, at) => {
   });
   const mark = make('i', 'mark'); mark.setAttribute('role', 'presentation'); bar.append(mark);
   el.append(bar, panel);
-  let cmd, src, who;
+  let cmd, note, src, who;
   if (!api) {
-    if (CODE[key].npm[0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); panel.append(row); }
+    if (CODE[key].npm[0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); note = make('p', 'soon'); panel.append(row, note); }
     const box = make('div', 'src'), pre = make('pre'); src = make('code'); pre.tabIndex = 0; pre.append(src); box.append(pre, copyButton(() => src.textContent)); panel.append(box);
     if (CODE[key].shows) { const [n, say] = CODE[key].shows(), s = make('div', 'shown'); s.append(peek(n), make('span', '', say)); el.append(s);
       who = views.get(s.firstChild); s.addEventListener('pointerenter', () => who.hop()); who.cv.addEventListener('click', () => who.duck());
@@ -588,7 +588,7 @@ const blocks = all('[data-code]').map((el, at) => {
     block.dirty = false;
     const l = now();
     tabs.forEach((b, i) => { const on = langs[i] === l; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) panel.setAttribute('aria-labelledby', b.id); });
-    if (!api) { const [install, text] = CODE[key][l]; if (cmd) cmd.textContent = install; paintCode(src, text()); return; }
+    if (!api) { const [tool, text] = CODE[key][l]; if (cmd) { cmd.textContent = INSTALL[tool].cmd; note.textContent = soon(tool); } paintCode(src, text()); return; }
     const frag = document.createDocumentFragment();
     for (const [title, rows] of API[l]) {
       if (typeof rows === 'string') { frag.append(rich(make('p', 'after'), rows)); continue; }

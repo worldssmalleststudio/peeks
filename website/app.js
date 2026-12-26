@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
+const { INSTALL, View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
@@ -751,7 +751,6 @@ const SIZES = [16, 24, 36, 48, 72, 144];
 const sizeViews = SIZES.map((s) => { const c = tile(); c.style.width = c.style.height = s + 'px'; $('sizes').append(c); return new View(c); });
 
 let tab = 'cargo';
-const CMD = { cargo: 'cargo add peeks', npm: 'npm install peeks', pip: 'pip install peeks' };
 /* These follow the package READMEs and run as they are. */
 function source() {
   const q = JSON.stringify(you.name.trim()), sq = "'" + q.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'") + "'", p = you.pair, n = N;
@@ -790,7 +789,7 @@ peek.number  # ${n}, ${rank}
 # The same face in other colours.
 other = peek.with_pair(${other})`;
 }
-function code() { $('cmd').textContent = CMD[tab]; paintCode($('src'), source()); }
+function code() { $('cmd').textContent = INSTALL[tab].cmd; $('soon').textContent = soon(tab); paintCode($('src'), source()); }
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function openTab(b) {
   tab = b.dataset.tab;
@@ -816,7 +815,7 @@ function bigCanvas(n, px) {
 const hashFor = () => '#' + new URLSearchParams(you.pair === null ? { n: you.name.trim() } : { n: you.name.trim(), c: you.pair });
 $('copy-svg').addEventListener('click', () => { flushInputNow(); copy($('copy-svg'), peekSvg(N, { size: 96 })); });
 $('copy-link').addEventListener('click', () => { flushInputNow(); copy($('copy-link'), location.href.split('#')[0] + hashFor()); });
-$('copy-cmd').addEventListener('click', () => copy($('copy-cmd'), CMD[tab]));
+$('copy-cmd').addEventListener('click', () => copy($('copy-cmd'), INSTALL[tab].cmd));
 $('copy-src').addEventListener('click', () => { flushInputNow(); copy($('copy-src'), source()); });
 $('save').addEventListener('click', () => {
   flushInputNow();

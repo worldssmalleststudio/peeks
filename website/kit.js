@@ -153,6 +153,17 @@ function onSeen(el, fn, margin = '0px') {
   io.observe(el);
 }
 
+/* ---------- installing ---------- */
+
+/* Until the packages are released, these install them from GitHub. Afterwards: cargo add peeks, npm install peeks, pip install peeks. */
+const REPO = 'https://github.com/worldssmalleststudio/peeks';
+const INSTALL = {
+  cargo: { from: 'crates.io', cmd: `cargo add peeks --git ${REPO}` },
+  npm: { from: 'npm', cmd: `git clone ${REPO}\n(cd peeks/js && npm ci && npm pack)\nnpm install ./peeks/js/peeks-*.tgz` },
+  pip: { from: 'PyPI', cmd: `pip install "git+${REPO}#subdirectory=python"` },
+};
+const soon = (tool) => `Coming soon to ${INSTALL[tool].from}. Until then this installs it from GitHub, and faces can still change before the first release.`;
+
 /* ---------- code ---------- */
 
 const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(use|let|import|from|const|await|lambda|export|assert|for|in)\b|(\b\d+\b)/g;
@@ -182,5 +193,5 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
-return { View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+return { INSTALL, View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake };
 })();

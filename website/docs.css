@@ -47,10 +47,11 @@
 .mark { position: absolute; left: 0; bottom: 0; width: 100px; height: 4px; background: var(--yellow); transform-origin: 0 0; will-change: transform; transition: transform 260ms cubic-bezier(0.34, 1.35, 0.64, 1); pointer-events: none; }
 @media (hover: hover) { .block .langs button:hover { color: var(--on-dark); } }
 .block :focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
-.block .cmd code { font-size: clamp(16px, 1.1vw, 20px); font-weight: 600; }
+.block .cmd code { font-size: clamp(14px, 0.86vw, 17px); font-weight: 600; }
+.block .soon { max-width: none; }
 .block .src { padding: 22px 20px 26px; }
 .block .src pre { font-size: clamp(14px, 0.86vw, 17px); padding-right: 0; } .block .src code { font-size: 1em; font-weight: 400; }
-.block .src .act { top: 12px; background: #1D1D21; padding-left: 10px; }
+.block .src .act { top: 12px; }
 .pairs + .block { margin-top: 28px; }
 .shown { display: flex; align-items: center; gap: 18px; padding: 18px 20px; background: var(--carbon); font-size: 15px; color: var(--soft-dark); }
 .shown canvas { width: 48px; height: 48px; }
@@ -97,6 +98,7 @@
   .docs .bar { gap: 12px; } .docs .bar .links, .docs .bar .bar-rank { display: flex; }
 }
 @media (max-width: 560px) {
+  .docs .bar .links a:first-child { display: none; }
   .rolls4, .api { grid-template-columns: minmax(0, 1fr); }
   .api dd { box-shadow: none; padding-top: 0; margin-top: -6px; }
   .grid td, .grid th { padding-right: 16px; }
