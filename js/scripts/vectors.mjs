@@ -1,0 +1,48 @@
+// Writes spec/vectors.json. Once v1 is released, the only good reason to run this is to add cases: if a line
+// that was already there changes, the code is wrong, not the file.
+import { writeFileSync } from 'node:fs';
+import { PEEK_COUNT, peekNumber } from '../dist/index.js';
+
+const codes = Array.from({ length: 0x110000 }, (_, i) => i).filter((c) => c < 0xd800 || c > 0xdfff);
+const characters = codes.map((c) => String.fromCodePoint(c));
+const spaces = characters.filter((c) => c.trim() === '').join('');
+// Capitals that came with Unicode 16 and 17. Whether a platform knows them depends on its age.
+const NEW = /[\u1c89\ua7cb\ua7cc\ua7ce\ua7d2\ua7d4\ua7da\ua7dc\u{10d50}-\u{10d65}\u{16ea0}-\u{16eb8}]/u;
+const capitals = characters.filter((c) => c.toLowerCase() !== c && !NEW.test(c)).join(' ');
+
+const inputs = [
+  ['empty', ''],
+  ['only spaces, same as empty', ' \t\r\n\f '],
+  ['email', 'mia@example.com'],
+  ['same email, other case and spaces', '  Mia@Example.COM\n'],
+  ['user id', 'user_01HZX3'],
+  ['number as text', '42'],
+  ['spaces inside are kept', 'Mia  Chen'],
+  ['single space inside', 'Mia Chen'],
+  ['accent, one code point', 'zo\u00eb'],
+  ['accent, two code points: a different input', 'zoe\u0308'],
+  ['capital accent, same as the small one', 'ZO\u00cb'],
+  ['every capital letter there is', capitals],
+  ['Turkish dotted I becomes two code points', '\u0130stanbul'],
+  ['Kelvin sign becomes k', '\u212a'],
+  ['Greek capital sigma at the end of a word', '\u039f\u0394\u039f\u03a3'],
+  ['Greek capital sigma elsewhere', '\u03a3\u039f\u03a6\u0399\u0391 \u03a3 \u0391\u03a3\u0301. \u0391\u03a3\u0301\u0391 \u0391\u03a3\u{1f600}'],
+  ['every kind of space is trimmed', `${spaces}mia${spaces}`],
+  ['a byte order mark is trimmed', '\ufeffmia'],
+  ['next line, U+0085, is not trimmed', '\u0085mia\u0085'],
+  ['zero width space is not trimmed', '\u200bmia\u200b'],
+  ['old Mongolian vowel separator is not trimmed', '\u180emia'],
+  ['Hindi', '\u092a\u094d\u0930\u093f\u092f\u093e \u0936\u0930\u094d\u092e\u093e'],
+  ['Arabic', '\u0641\u0627\u0637\u0645\u0629'],
+  ['Japanese', '\u5065\u4e8c'],
+  ['emoji', '\u{1f600}'],
+  ['joined emoji', '\u{1f469}\u200d\u{1f680}'],
+  ['nul character', 'a\u0000b'],
+  ['very long', 'Long name \u0939 ', 10000],
+].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), number: peekNumber(input.repeat(repeat ?? 1)) }));
+
+const file = { scheme: 'v1', count: PEEK_COUNT, inputs };
+writeFileSync(
+  new URL('../../spec/vectors.json', import.meta.url),
+  JSON.stringify(file, null, 1) + '\n',
+);

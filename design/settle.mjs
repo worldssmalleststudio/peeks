@@ -2,7 +2,8 @@
 //
 //   node design/settle.mjs
 //
-// It writes the tables of the spec. Once v1 is released, it must never change a line that was already there.
+// It writes the tables and the test vectors. Once v1 is released, it must never change a line that was already there.
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -120,3 +121,107 @@ function json(value, indent = '') {
   return `${open}\n${items.join(',\n')}\n${indent}${close}`;
 }
 writeFileSync(path('spec/tables.json'), json(spec) + '\n');
+
+// ---------- the tables of the packages ----------
+
+const lines = (list, per, indent) =>
+  Array.from({ length: Math.ceil(list.length / per) }, (_, i) => indent + list.slice(i * per, i * per + per).join(', ') + ',\n').join('');
+const quote = (s) => `'${s}'`;
+/** A small number as one character, counting from the character 0. */
+const character = (n) => {
+  if (n > 42) throw new Error('One character goes up to 42'); // after that comes a backslash
+  return String.fromCharCode(48 + n);
+};
+const characters = (list) => list.map(character).join('');
+const ABOUT = {
+  light: 'Names only get the pairs before this one: a light face with darker hair. The rest are for choosing.',
+  salt: 'Goes in front of every text before hashing.',
+  haircuts: 'The row where the face starts, for each column. These are for a Peek that wears nothing.',
+  heads: 'The same for heads that can wear glasses, without ears or tufts and with them. The last also wear nothing.',
+  high: 'From this eared head on, the eyes stay below the ears.',
+  steps: 'Stepping in from the left, for the first 10 columns, without ears or tufts and with them.',
+  cuts: 'Under an accessory.',
+  looks: 'Eyes, gap, cheeks and mouth, for each choice of eyes.',
+  accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
+  ninja: 'The one that covers all but the eyes.',
+  glasses: 'From this one on they are glasses, which go on any head and hide the eyes.',
+  kinds: 'Every face with the same parts and accessory is one kind. They are in the order of their faces.',
+  poses: 'Which way a Peek looks in.',
+  wear: 'How special the thing is that a Peek wears.',
+  headParts: 'The kinds of head.',
+  eyes: 'The kinds of eyes.',
+};
+const partLists = [
+  ['POSES', ABOUT.poses], ['WEAR', ABOUT.wear], ['HEADS', ABOUT.headParts], ['EYES', ABOUT.eyes],
+].map(([name, about]) => [name, about, PARTS[name]]);
+const steps = SHAPES.steps;
+
+// The web package is downloaded, so its tables are packed to come out small after gzip.
+const packed = ([colours, pairs]) => quote(colours.join('') + (pairs.length ? ' ' + characters(pairs) : ''));
+const column = (i) => {
+  const all = COLOURS.map((row) => row[i]);
+  const colours = [...new Set(all)];
+  return packed([colours, all.map((c) => colours.indexOf(c))]);
+};
+/** The same shape at other heights is written once: the highest, a space, and how far down each of them is. */
+const heights = new Map();
+for (const shape of SHAPES.haircuts) {
+  const last = [...heights].at(-1);
+  const down = last && Number(shape[0]) - Number(last[0][0]);
+  if (down > 0 && [...shape].every((row, x) => row - last[0][x] === down)) last[1].push(down);
+  else heights.set(shape, [0]);
+}
+const list = (items, per = 1) => `[\n${lines(items, per, '  ')}]`;
+const js = (about, declaration) => `/** ${about} */\nexport const ${declaration};\n`;
+writeFileSync(
+  path('js/src/tables.ts'),
+  [
+    '// Written by design/settle.mjs. Do not change it by hand.\n',
+    js(ABOUT.salt, `SALT = ${quote(SALT)}`),
+    `export const PAIR_COUNT = ${COLOURS.length};`,
+    js(ABOUT.light, `LIGHT_PAIRS = ${light}`),
+    js(
+      'Hair, face, ink, cheek and tongue. Each line has all the different colours, a space, and one character per pair\n * that says which one it takes, counting from the character 0.',
+      `COLOURS = ${list([0, 1, 2, 3, 4].map(column))}`,
+    ),
+    js(`${ABOUT.haircuts}\n * After the space come the heights: each is this many rows further down.`, `HAIRCUT_SHAPES = ${list([...heights].map(([shape, down]) => quote(`${shape} ${down.join('')}`)), 6)}`),
+    js(ABOUT.heads, `HEAD_SHAPES = ${list(SHAPES.heads.map((l) => `[\n${lines(l.map(quote), 6, '    ')}  ]`))}`),
+    js(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
+    js(ABOUT.steps, `STEP_SHAPES = ${list(steps.map((l) => `[${l.map(quote).join(', ')}]`))}`),
+    js(ABOUT.cuts, `CUTS = ${list(SHAPES.cuts.map(quote), 6)}`),
+    js(ABOUT.looks, `LOOKS = ${list(looks.map((l) => (l.length > 1 ? `'${l.join(' ')}'` : quote(l[0]))))}`),
+    `export interface Accessory {
+  name: string;
+  picture: string;
+  /** The picture for stepping in, if that is another one. */
+  stepping?: string;
+  /** For each variant, the tracks that give the letters their colours. */
+  variants: readonly (readonly number[])[];
+}`,
+    js(ABOUT.accessories, `ACCESSORIES: readonly Accessory[] = ${list(accessories.map((a) => {
+      const picture = (key) => a[key] ? `\n    ${key}:\n${rowsOf(a[key]).map((r) => `      '${r}'`).join(' +\n')},` : '';
+      return `{\n    name: ${quote(a.name)},${picture('picture')}${picture('stepping')}\n    variants: ${JSON.stringify(a.variants).replaceAll(',', ', ')},\n  }`;
+    }))}`),
+    js(ABOUT.ninja, `NINJA = ${ninja}`),
+    js(ABOUT.glasses, `FIRST_GLASSES = ${glasses}`),
+    js('The colours of accessories, written like COLOURS. One without a space is the same for every pair.', `TRACKS = ${list(allTracks.map(packed))}`),
+    js(`${ABOUT.kinds}\n * One digit per kind for its pose, wear, head and eyes.`, `KIND_PARTS = ${list([0, 1, 2, 3].map((i) => quote(kinds.map((k) => k.parts[i]).join(''))))}`),
+    js('One character per kind for its accessory, counting from the character 0. A dash is nothing.', `KIND_ACCESSORIES =\n  ${quote(kinds.map((k) => (k.accessory < 0 ? '-' : character(k.accessory))).join(''))}`),
+    js('The number of faces of each kind.', `KIND_SIZES = ${list(kinds.map((k) => k.size), 20)}`),
+    js('The faces of all kinds. A number is `pair * FACES + face`.', `FACES = ${faces}`),
+    `/** One choice for a part of a Peek. */
+export interface Part {
+  /** For people to read. It may be renamed, so compare positions in the lists, not names. */
+  readonly name: string;
+  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way. */
+  readonly chance: number;
+  /** What it adds to the stars of a Peek. */
+  readonly stars: number;
+}`,
+    ...partLists.map(([name, about, all]) => js(about, `${name}: readonly Part[] = ${list(all.map((p) => `{ name: ${quote(p.name)}, chance: ${p.chance}, stars: ${p.stars} }`))}`)),
+  ].join('\n'),
+);
+
+// ---------- the vectors ----------
+
+execFileSync('npm', ['run', 'vectors'], { cwd: path('js'), stdio: ['ignore', 'ignore', 'inherit'] });

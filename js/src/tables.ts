@@ -1,0 +1,570 @@
+// Written by design/settle.mjs. Do not change it by hand.
+
+/** Goes in front of every text before hashing. */
+export const SALT = 'v408931413:';
+
+export const PAIR_COUNT = 127;
+/** Names only get the pairs before this one: a light face with darker hair. The rest are for choosing. */
+export const LIGHT_PAIRS = 115;
+
+/** Hair, face, ink, cheek and tongue. Each line has all the different colours, a space, and one character per pair
+ * that says which one it takes, counting from the character 0. */
+export const COLOURS = [
+  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  'fff3e4ffe9a8ffdac6ffd3e0ffc9a3c4f0d6c3ddffe6f4b4a8e6c4bdefeaded3ff2f62d6db3f6e1f7d5c6c44ccc9522f7e48280f7c78212c4f4c2f702b2f3a 0102130214502143241560107128012750713901256012:06136213:6405:0135:3429301265:09403130213:01:63190137012605320:98419;<=>?@ABCBDD',
+  '472731411a243b1c242b1a232416223f291a222420161e2a16262e1226341920491d234d16142b191b352719472015333f1832191527441e392e152b34183c1c183f152a3f1d2a28232033381631141c2ec3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ff8468ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRSTUV',
+  'ff86a0ff6b8e6087dfe36d90549c838f70d8d57b609c735b489b98565e797660925d6069 000101010100101111000000001000100000100010000100001010100100000100111010010000010101010100000100001000100011000010023456789:9;;',
+  'ff5f866087dfe36d90549c838f70d8d57b609c735b489b98565e797660925d6069 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001234567898::',
+];
+
+/** The row where the face starts, for each column. These are for a Peek that wears nothing.
+ * After the space come the heights: each is this many rows further down. */
+export const HAIRCUT_SHAPES = [
+  '554444444455 012', '555443344555 012', '555544433334 012', '433334445555 012', '544333333445 012', '555432234555 012',
+  '554433445544 012', '455445544554 012', '333345543333 012', '234444444432 012', '333344445555 012', '555544443333 012',
+  '333333555555 012', '555555333333 012', '444432234444 012', '333444455566 01', '666555444333 01', '545454545454 012',
+  '655544445556 012', '444556655444 01', '665544444444 01', '444444445566 01', '433455554334 012', '554455445544 012',
+  '544455554445 012', '322233444555 012', '555444332223 012', '443333333344 0', '654433334456 012', '555666666555 01',
+  '554433334455 012', '433344443334 0', '554444554444 012', '333455554333 012', '544433334445 0', '455544445554 012',
+  '344455554443 012', '553333335555 012', '444333444555 012', '554455554455 012', '665433334566 01', '433455543344 012',
+  '555433455543 012', '345554455543 012', '556644446655 01', '445566554433 01',
+];
+
+/** The same for heads that can wear glasses, without ears or tufts and with them. The last also wear nothing. */
+export const HEAD_SHAPES = [
+  [
+    '665555555566', '666554455666', '666655544445', '544445556666', '655444444556', '666543345666',
+    '665544556655', '566556655665', '444456654444', '345555555543', '444455556666', '666655554444',
+    '444444666666', '666666444444', '555543345555',
+  ],
+  [
+    '533555555335', '533355555555', '555555553335', '654333333456', '543345543345', '534555555435',
+    '551155551155', '551155553355', '544554455445', '553553355355', '555552255555', '533355553335',
+    '755433334557', '433345555555',
+  ],
+];
+
+/** From this eared head on, the eyes stay below the ears. */
+export const FIRST_HIGH_HEAD = 3;
+
+/** Stepping in from the left, for the first 10 columns, without ears or tufts and with them. */
+export const STEP_SHAPES = [
+  ['4332222334', '4333333334', '4322223345'],
+  ['3113331134', '2133333124', '3223223223', '3300330033', '4333123334', '3113333334', '3212222123'],
+];
+
+/** Under an accessory. */
+export const CUTS = [
+  '766555555667', '666665555555', '555555566666', '555566665555', '566556655665', '665566665566',
+];
+
+/** Eyes, gap, cheeks and mouth, for each choice of eyes. */
+export const LOOKS = [
+  '0001 0002 0003 0004 0010 0011 0012 0013 0014 0101 0103 0104 0110 0111 0113 0114 0201 0203 0204 0210 0211 0213 0214 1001 1002 1003 1004 1010 1011 1012 1013 1014 1101 1103 1104 1110 1111 1113 1114 1201 1203 1204 1210 1211 1213 1214 2001 2002 2003 2004 2010 2011 2012 2013 2014 2101 2103 2104 2110 2111 2113 2114 2201 2203 2204 2210 2211 2213 2214 3001 3002 3003 3004 3010 3011 3012 3013 3014 3101 3103 3104 3110 3111 3113 3114 6001 6003 6004 6011 6013 6014',
+  '4101 4103 4104 4111 4113 4114 4201 4203 4204 4211 4213 4214 5101 5103 5104 5111 5113 5114 5201 5203 5204 5211 5213 5214',
+  '7200',
+];
+
+export interface Accessory {
+  name: string;
+  picture: string;
+  /** The picture for stepping in, if that is another one. */
+  stepping?: string;
+  /** For each variant, the tracks that give the letters their colours. */
+  variants: readonly (readonly number[])[];
+}
+/** What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below. */
+export const ACCESSORIES: readonly Accessory[] = [
+  {
+    name: 'bow',
+    picture:
+      '............' +
+      '......aa.aa.' +
+      '......aabaa.' +
+      '......ab.ba.' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[0, 1], [2, 3], [4, 5]],
+  },
+  {
+    name: 'flower',
+    picture:
+      '............' +
+      '..a.........' +
+      '.aba........' +
+      '..a.........' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[0, 6], [2, 7], [4, 8]],
+  },
+  {
+    name: 'sprout',
+    picture:
+      '............' +
+      '...a...aa...' +
+      '...aa.aa....' +
+      '.....b......' +
+      '.....b......' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[9, 10], [11, 12], [13, 14]],
+  },
+  {
+    name: 'beanie',
+    picture:
+      '.....aa.....' +
+      '...bbbbbb...' +
+      '..bbbbbbbb..' +
+      '.bbbbbbbbbb.' +
+      '.cccccccccc.' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[15, 0, 16], [15, 2, 17], [15, 4, 18]],
+  },
+  {
+    name: 'headband',
+    picture:
+      '............' +
+      '............' +
+      'aaaaaaaaaaaa' +
+      'bbbbbbbbbbbb' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[19, 0], [20, 2], [21, 4]],
+  },
+  {
+    name: 'party',
+    picture:
+      'aaaaabbaaaaa' +
+      'aaaaaccaaaaa' +
+      'aaaacddcaaaa' +
+      'aaaaccccaaaa' +
+      'aaaddccddaaa' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[22, 23, 24, 15], [22, 23, 25, 15], [22, 23, 26, 15]],
+  },
+  {
+    name: 'chick',
+    picture:
+      'aaaaabbbaaaa' +
+      'aaaaabcbdaaa' +
+      'aababbbbbaaa' +
+      'aabbeebbbaaa' +
+      'aaabbbbbaaaa' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[22, 23, 27, 28, 29]],
+  },
+  {
+    name: 'star',
+    picture:
+      'aaaaaaaabaaa' +
+      'aaaaaaabbbaa' +
+      'aaaaaabbbbba' +
+      'aaaaaaabbbaa' +
+      'aaaaaaababaa' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[22, 23], [30, 31], [32, 33]],
+  },
+  {
+    name: 'crown',
+    picture:
+      '............' +
+      '..a..aa..a..' +
+      '..a..aa..a..' +
+      '..aaabbaaa..' +
+      '..cccccccc..' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[23, 0, 29], [23, 2, 29], [23, 4, 29]],
+  },
+  {
+    name: 'wizard',
+    picture:
+      'aaaaaabbbaaa' +
+      'aaaabbcbbaaa' +
+      'aaabbbbbbaaa' +
+      'aacccddcccaa' +
+      'bbbbbbbbbbbb' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[34, 35, 23, 15], [36, 37, 23, 15], [38, 39, 23, 15]],
+  },
+  {
+    name: 'halo',
+    picture:
+      '....aaaa....' +
+      '..aa....aa..' +
+      '....aaaa....' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[23]],
+  },
+  {
+    name: 'flames',
+    picture:
+      '.....a......' +
+      '...a.ba.a...' +
+      '.a.babb.ba..' +
+      '.babbbbabba.' +
+      'acccccccccca' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[40, 28, 41], [42, 33, 15]],
+  },
+  {
+    name: 'frog',
+    picture:
+      'abbbaaaabbba' +
+      'abcdaaaadcba' +
+      'bbbbbbbbbbbb' +
+      'bbbbbbbbbbbb' +
+      'beeeeeeeeeeb' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[43, 44, 15, 27, 45]],
+  },
+  {
+    name: 'flowers',
+    picture:
+      'aaaaaaaaaaaa' +
+      'aaaaaaaaaaaa' +
+      'abaaacaaadaa' +
+      'bebfcecfdedf' +
+      'fbfffcfffdff' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[43, 24, 15, 46, 23, 44], [43, 15, 46, 24, 23, 44], [43, 46, 24, 15, 23, 44]],
+  },
+  {
+    name: 'propeller',
+    picture:
+      'aabbbccdddaa' +
+      'aaaaaccaaaaa' +
+      'aaaeeddbbaaa' +
+      'aaeeeddbbbaa' +
+      'aeeeeddbbbba' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[47, 48, 49, 23, 25]],
+  },
+  {
+    name: 'cowboy',
+    picture:
+      'aaabbaabbaaa' +
+      'aaabbbbbbaaa' +
+      'aaabbbbbbaaa' +
+      'baaccccccaab' +
+      'bbbbbbbbbbbb' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[50, 51, 52], [53, 54, 55]],
+  },
+  {
+    name: 'tophat',
+    picture:
+      'aaabbbbbbaaa' +
+      'aaabbbbbbaaa' +
+      'aaabbbbbbaaa' +
+      'aaaccccccaaa' +
+      'abbbbbbbbbba' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[56, 27, 48], [56, 27, 25], [56, 27, 23]],
+  },
+  {
+    name: 'ninja',
+    picture:
+      '............' +
+      'aaaaaaaaaaaa' +
+      'aaaaaaaaaaaa' +
+      'bbbbbbbbbbbb' +
+      'bbbbbbbbbbbb' +
+      'aaaaaaaaaaaa' +
+      'a..........a' +
+      'a..........a' +
+      'a..........a' +
+      'aaaaaaaaaaaa' +
+      'aaaaaaaaaaaa' +
+      'aaaaaaaaaaaa',
+    variants: [[57, 0], [57, 2], [57, 4]],
+  },
+  {
+    name: 'shades',
+    picture:
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      'aaaaaaaaaaaa' +
+      '.abaa..abaa.' +
+      '.aaca..aaca.' +
+      '............' +
+      '............' +
+      '............',
+    stepping:
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      'aaaaaaaaaa..' +
+      '.aba..aba...' +
+      '.aac..aac...' +
+      '............' +
+      '............' +
+      '............' +
+      '............',
+    variants: [[27, 15, 58]],
+  },
+  {
+    name: 'glasses3d',
+    picture:
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      '............' +
+      'aaaaaaaaaaaa' +
+      'abbbaaaaccca' +
+      'abbba..accca' +
+      'aaaaa..aaaaa' +
+      '............' +
+      '............',
+    variants: [[15, 59, 60]],
+  },
+];
+
+/** The one that covers all but the eyes. */
+export const NINJA = 17;
+
+/** From this one on they are glasses, which go on any head and hide the eyes. */
+export const FIRST_GLASSES = 18;
+
+/** The colours of accessories, written like COLOURS. One without a space is the same for every pair. */
+export const TRACKS = [
+  '2f62d62fb8878b6bf0f0588eff9a2ee5492f 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
+  '284798287f65634da9a54169af6c2b9e372b 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
+  '2fb8878b6bf02f62d6ff9a2ef0588ee5492f 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
+  '287f65634da9284798af6c2ba541699e372b 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
+  '8b6bf02fb8872f62d6ff9a2ee5492ff0588e 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
+  '634da9287f65284798af6c2b9e372ba54169 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
+  'ffc83dffffff 0000000000000000000000000001100010000100000000000001000110111000110001000001111000000000110010000000000111100001001001100100001',
+  'ffc83dffffff 0000000000000000000100000000000101000010011111111110000000000100000000000000000000000001000101111010000000000000000100000000000',
+  'ffc83dffffff 0000000000000000000010001010011000111001100000000000101001000011001010000010000000011000001000000101001000000110010000000000000',
+  '7bd88fffc83d 0000000000011111111110011111111111111111111111111111111111111111111111000001111100011111111111111111111111111111111000000000000',
+  '3e9e5ce09a12 0000000000011111111110011111111111111111111111111111111111111111111111000001111100011111111111111111111111111111111000000000000',
+  'ff9ec0ffc83d 0000000000000000000000000000000000000000000000000000000000000000000000111110000011100000000000000000000000000000000111111101001',
+  'd65a8ae09a12 0000000000000000000000000000000000000000000000000000000000000000000000111110000011100000000000000000000000000000000111111101001',
+  'ffffffff9ec0 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111100100001',
+  'c9d2e3d65a8a 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111100100001',
+  'ffffff',
+  '294da4298a6b6b53b7b44570bf752bac3b2c 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
+  '298a6b6b53b7294da4bf752bb44570ac3b2c 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
+  '6b53b7298a6b294da4bf752bac3b2cb44570 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
+  '8ca8e88cd7bdbfadf6f6a3c0ffc78cf09a8c 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
+  '8cd7bdbfadf68ca8e8ffc78cf6a3c0f09a8c 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
+  'bfadf68cd7bd8ca8e8ffc78cf09a8cf6a3c0 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
+  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffe6a6ffa6c9ffe299cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  'ffc83d',
+  'ff7eb0',
+  '3f8cff',
+  '2fb887',
+  '1b1726',
+  'ff9a2e',
+  'e09a12',
+  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffe6edc4f0d6ded3ffffeadffff2cfbdefeaffd25effcee1ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  'ff9ec0',
+  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cdeecffffd3e0c4f0d6ece6ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47e3d9ff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '7fd3ff',
+  'ff8468e5492fc9522fb89a885e3524d98a00a1b38283a49a1f7d5c0f7c788ca8e83f6fe8212c4f8a9bb6ae98e24c2f70db3f6e2b2f3af0588ebf8c9cce94c89395cf1b8fa83e8e41a4a9b1d78ead7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '5b3fd6',
+  'ff8468e5492fc9522f7e4828a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8848a9e8a9bb66c44cc9c8cb0db3f6e8a8c92f0588ebf8c9ca63d9b9395cf1b8fa83e8e415a6472b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '27315f',
+  'ff8468e5492fc9522fb89a88a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8212c4f8a9bb6ae98e29c8cb0db3f6e2b2f3af0588ebf8c9ca63d9b9395cf1b8fa83e8e41a4a9b1b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '8e2f5c',
+  'f2542d',
+  'ffd84d',
+  '2f7bff',
+  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa894c0965a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '6cc24a',
+  '3f8f34',
+  '8b6bf0',
+  'ff8468f09a8ce19f8c7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70eb95af2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472d78ead14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  'e5383b',
+  '8d97ab',
+  'ff8468f09a8ce19f8cb89a88a68f86d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588ebf8c9ca63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '9a5b2e',
+  '6e3d1c',
+  'ff8468e5492fc9522f7e4828a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8848a9e8a9bb66c44cc9c8cb0db3f6e8a8c92f0588ebf8c9ca63d9b3b3fa81b8fa894c0965a6472b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '3a3340',
+  'c9d2e3',
+  'ff8468e5492fc9522f7e4828a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8848a9e2c4a7c6c44cc4c2f70db3f6e8a8c92f0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '5a35385325284b27283624262d1f2550371b2b31231c2a2f1c333517333c202c57252f5c1c1c311f253e312354281d3a50223a1f1d2b5629433a1d3041214623224a1b384a24382d2c2c3b461e391926354a4e625a4b5a4a5357514b625a4d525a514a48535c5a4b355a3f535a492f4c4462 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
+  '8da2c8',
+  'ff3b3b',
+  '2fa8ff',
+];
+
+/** Every face with the same parts and accessory is one kind. They are in the order of their faces.
+ * One digit per kind for its pose, wear, head and eyes. */
+export const KIND_PARTS = [
+  '00000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222233333333333333333333333333333333333333333',
+  '00000111111111111111111111111222222222222222222222222222222220011111111111111111111111122222222222222222222222222222222001111111111111111111111112222222222222222222222222222222200001111111111111111222222222222222222222',
+  '00011000000000000000000000000000000000000000000000000000000111100000000000000000000000000000000000000000000000000000011110000000000000000000000000000000000000000000000000000001100110000000000000000000000000000000000001',
+  '01201000000001111111122222222000000000001111111111222222222000100000000111111112222222200000000000111111111122222222200010000000011111111222222220000000000011111111112222222220001010000000011111111000000000011111111110',
+];
+
+/** One character per kind for its accessory, counting from the character 0. A dash is nothing. */
+export const KIND_ACCESSORIES =
+  '-----01234567012345670123456789:;<=>?@BC89:;<=>?@A89:;<=>?@BC--01234567012345670123456789:;<=>?@BC89:;<=>?@A89:;<=>?@BC--01234567012345670123456789:;<=>?@BC89:;<=>?@A89:;<=>?@BC----012345670123456789:;<=>?@B89:;<=>?@AB';
+
+/** The number of faces of each kind. */
+export const KIND_SIZES = [
+  11193, 2952, 96, 3822, 1008, 1638, 1638, 1638, 1638, 1638, 1638, 546, 1638, 432, 432, 432, 432, 432, 432, 144,
+  432, 18, 18, 18, 18, 18, 18, 6, 18, 1638, 1638, 546, 1092, 546, 1638, 546, 1092, 1638, 135, 135,
+  432, 432, 144, 288, 144, 432, 144, 288, 432, 12, 18, 18, 6, 12, 6, 18, 6, 12, 18, 126,
+  126, 7644, 2016, 3276, 3276, 3276, 3276, 3276, 3276, 1092, 3276, 864, 864, 864, 864, 864, 864, 288, 864, 36,
+  36, 36, 36, 36, 36, 12, 36, 3276, 3276, 1092, 2184, 1092, 3276, 1092, 2184, 3276, 270, 270, 864, 864,
+  288, 576, 288, 864, 288, 576, 864, 24, 36, 36, 12, 24, 12, 36, 12, 24, 36, 252, 252, 3822,
+  1008, 1638, 1638, 1638, 1638, 1638, 1638, 546, 1638, 432, 432, 432, 432, 432, 432, 144, 432, 18, 18, 18,
+  18, 18, 18, 6, 18, 1638, 1638, 546, 1092, 546, 1638, 546, 1092, 1638, 135, 135, 432, 432, 144, 288,
+  144, 432, 144, 288, 432, 12, 18, 18, 6, 12, 6, 18, 6, 12, 18, 126, 126, 432, 288, 1008,
+  672, 3528, 3528, 3528, 3528, 3528, 3528, 1176, 3528, 1728, 1728, 1728, 1728, 1728, 1728, 576, 1728, 3528, 3528, 1176,
+  2352, 1176, 3528, 1176, 2352, 3528, 108, 1728, 1728, 576, 1152, 576, 1728, 576, 1152, 1728, 48, 252,
+];
+
+/** The faces of all kinds. A number is `pair * FACES + face`. */
+export const FACES = 224481;
+
+/** One choice for a part of a Peek. */
+export interface Part {
+  /** For people to read. It may be renamed, so compare positions in the lists, not names. */
+  readonly name: string;
+  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way. */
+  readonly chance: number;
+  /** What it adds to the stars of a Peek. */
+  readonly stars: number;
+}
+/** Which way a Peek looks in. */
+export const POSES: readonly Part[] = [
+  { name: 'Front', chance: 906, stars: 0 },
+  { name: 'Turned', chance: 45, stars: 1 },
+  { name: 'Hanging', chance: 45, stars: 1 },
+  { name: 'Stepping in', chance: 4, stars: 5 },
+];
+
+/** How special the thing is that a Peek wears. */
+export const WEAR: readonly Part[] = [
+  { name: 'Nothing', chance: 845, stars: 0 },
+  { name: 'Something small', chance: 120, stars: 1 },
+  { name: 'Something special', chance: 35, stars: 3 },
+];
+
+/** The kinds of head. */
+export const HEADS: readonly Part[] = [
+  { name: 'Plain hair', chance: 840, stars: 0 },
+  { name: 'Ears or a tuft', chance: 160, stars: 1 },
+];
+
+/** The kinds of eyes. */
+export const EYES: readonly Part[] = [
+  { name: 'Both open', chance: 899, stars: 0 },
+  { name: 'Wink or twitch', chance: 100, stars: 1 },
+  { name: 'Boom', chance: 1, stars: 5 },
+];

@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, WEAR, pairOf, partsOf, peekNumber, wears } from '../dist/index.js';
+
+const total = 200_000;
+const faces = PEEK_COUNT / PAIRS.length;
+const light = PAIRS.filter((p) => !p.dark).length;
+const numbers = Array.from({ length: total }, (_, i) => peekNumber(`user${i}@example.com`));
+
+/** Fails if the counts are further from the shares than chance explains. */
+function fits(what, counts, shares) {
+  const all = counts.reduce((a, b) => a + b, 0);
+  const whole = shares.reduce((a, b) => a + b, 0);
+  const chi = counts.reduce((sum, c, i) => sum + (c - (all * shares[i]) / whole) ** 2 / ((all * shares[i]) / whole), 0);
+  // Distance from the chi-squared mean in standard deviations.
+  const z = (chi - (counts.length - 1)) / Math.sqrt(2 * (counts.length - 1));
+  assert.ok(z < 4, `${what}: z = ${z}, counts ${counts.slice(0, 10)}`);
+}
+function tally(size, values) {
+  const counts = new Array(size).fill(0);
+  for (const v of values) counts[v]++;
+  return counts;
+}
+
+test('200,000 inputs get each part at its own chance', () => {
+  const parts = numbers.map(partsOf);
+  const check = (what, list, mine) =>
+    fits(what, tally(list.length, mine.map((part) => list.indexOf(part))), list.map((part) => part.chance));
+  check('pose', POSES, parts.map((p) => p.pose));
+  check('wear', WEAR, parts.map((p) => p.wear));
+  // Head and eyes sometimes give way to the others, so look where they are free.
+  const free = parts.filter((p) => p.pose === POSES[0] && p.wear === WEAR[0]);
+  check('head', HEADS, free.map((p) => p.head));
+  check('eyes', EYES, free.map((p) => p.eyes));
+});
+
+test('200,000 inputs spread evenly over colours, faces and things to wear', () => {
+  fits('colour pairs', tally(light, numbers.map(pairOf)), new Array(light).fill(1)); // and no dark ones
+  // The first kind is a run of faces from 0. It is the most common one.
+  const plain = Array.from({ length: faces }, (_, f) => f).findIndex((f) => partsOf(f).eyes !== EYES[0]);
+  const mine = numbers.map((n) => n % faces).filter((f) => f < plain);
+  fits('plain faces', tally(plain, mine), new Array(plain).fill(1));
+  const small = numbers.filter((n) => partsOf(n).wear === WEAR[1]).map(wears);
+  const names = [...new Set(small)];
+  fits('small things', tally(names.length, small.map((name) => names.indexOf(name))), new Array(names.length).fill(1));
+});

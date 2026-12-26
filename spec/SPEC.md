@@ -1,7 +1,7 @@
 # Peeks v1
 
 This is all you need to draw the same Peeks in another language. The tables are in [`tables.json`](tables.json), and names
-`like this` below are keys in it.
+`like this` below are keys in it. Check your work against [`vectors.json`](vectors.json).
 
 **v1 is not final yet, and numbers may still change.** Once it is released, nothing here will change, so nobody's face
 changes when they update. A later design will be v2, with its own names in the code.
