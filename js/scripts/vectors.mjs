@@ -1,8 +1,9 @@
 // Writes spec/vectors.json. Once v1 is released, the only good reason to run this is to add cases: if a line
 // that was already there changes, the code is wrong, not the file.
 import { writeFileSync } from 'node:fs';
-import { PAIRS, PEEK_COUNT, RANKS, nextFree, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
-import { describe, fnv, picture, sampleDigest, walk } from '../test/helpers.js';
+import { PAIRS, PEEK_COUNT, RANKS, WEAR, nextFree, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
+import * as motion from '../dist/motion.js';
+import { EDGES, describe, fnv, framesDigest, picture, sampleDigest, walk } from '../test/helpers.js';
 
 const own = peekNumber('mia@example.com');
 const faces = PEEK_COUNT / PAIRS.length;
@@ -85,7 +86,18 @@ for (const number of [own, dark * faces + 7, 40 * faces + rare]) {
   next.push({ number, ...(await walk(nextFree, number, at)) });
 }
 
-const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, ids, pictures, svg, scaled, next };
+// How a Peek moves: the edge of every face, one frame to look at for each edge, and a digest of many more.
+const timing = Object.fromEntries(Object.entries(motion).filter(([, value]) => typeof value === 'number'));
+const edges = fnv(all.map((face) => EDGES.indexOf(peekEdge(face))));
+const frames = EDGES.flatMap((edge) =>
+  [5, -2].map((offset) => {
+    const number = 3 * faces + all.findLast((face) => peekEdge(face) === edge && partsOf(face).wear !== WEAR[2]);
+    return { number, edge, offset, ...picture(number, offset) };
+  }),
+);
+const moving = { timing, edges, frames, digest: framesDigest(pictures.map((p) => p.number)) };
+
+const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, ids, pictures, svg, scaled, next, motion: moving };
 writeFileSync(
   new URL('../../spec/vectors.json', import.meta.url),
   JSON.stringify(file, null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]') + '\n',

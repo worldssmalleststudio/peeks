@@ -15,7 +15,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
-from peeks import COUNT, EYES, HEADS, PAIRS, POSES, RANKS, SCHEME, WEAR, Peek
+from peeks import COUNT, EYES, HEADS, PAIRS, POSES, RANKS, SCHEME, WEAR, Peek, motion
 
 VECTORS = json.loads((Path(__file__).parents[2] / "spec/vectors.json").read_text("utf-8"))
 FACES = COUNT // len(PAIRS)
@@ -33,8 +33,8 @@ def fnv_of(digests):
     return f"{fnv(half for d in digests for half in (d >> 32, d & 0xFFFFFFFF)):016x}"
 
 
-def colours(peek):
-    pixels = peek.rgba()
+def colours(peek, offset=0):
+    pixels = peek.frame(offset)
     return [int.from_bytes(pixels[i : i + 3]) for i in range(0, len(pixels), 4)]
 
 
@@ -120,6 +120,20 @@ class Vectors(unittest.TestCase):
         for case in VECTORS["scaled"]:
             self.assertEqual(f"{fnv(Peek(case['number']).rgba(case['size'])):016x}", case["digest"])
 
+    def test_edges_frames_and_timing(self):
+        case = VECTORS["motion"]
+        for name, value in case["timing"].items():
+            self.assertEqual(getattr(motion, name), value)
+        names = ("bottom", "top", "left", "right")
+        self.assertEqual(f"{fnv(names.index(Peek(n).edge) for n in range(FACES)):016x}", case["edges"])
+        for frame in case["frames"]:
+            peek = Peek(frame["number"])
+            self.assertEqual(peek.edge, frame["edge"])
+            expected = [int(frame["key"][c], 16) for c in "".join(frame["rows"])]
+            self.assertEqual(colours(peek, frame["offset"]), expected)
+        peeks = [Peek(case["number"]) for case in VECTORS["pictures"]]
+        self.assertEqual(fnv_of(fnv(colours(p, offset)) for p in peeks for offset in range(-14, 15)), case["digest"])
+
     def test_every_face_and_every_free_number(self):
         """The two long ones, split over the processor cores."""
         sample = [*range(FACES), *(p * FACES + f for p in range(len(PAIRS)) for f in range(p, FACES, 421))]
@@ -142,6 +156,7 @@ class Api(unittest.TestCase):
         self.assertRaises(ValueError, Peek(0).with_pair, -1)
         for draw in (Peek(0).rgba, Peek(0).png, lambda size: Peek(0).svg(size=size)):
             self.assertRaises(ValueError, draw, 0)
+        self.assertRaises(ValueError, Peek(0).frame, 0.5)
         self.assertRaises(TypeError, Peek.of, 42)
 
     def test_half_an_emoji_is_read_as_the_replacement_character(self):

@@ -216,3 +216,20 @@ and put `x` back together. While it is not below `size`, do the same again.
 3. `count = block * quota + place`, with 64 bits.
 4. `i = shuffle(count % room, room, 0 - 8 * (rank + 1))`, with the `room` of the rank.
 5. The pair is `i % lightPairs`. The face is at position `i / lightPairs` of the rank, lined up as in section 5.
+
+## 7. Moving
+
+The **edge** is where a Peek comes in from: the bottom for pose 0 and the top for pose 2. For pose 1 it is left for side 0 and
+right for side 1. For pose 3 it is left, or right with mirror 1.
+
+A **frame** has an offset: how many cells the Peek is behind its edge. For the bottom edge, cell `(x, y)` shows cell
+`(x, y - offset)` of the picture, and the other edges are the same turned around. Where that is outside the picture, it is
+hair for an offset above 0. For one below 0 it is the nearest cell inside.
+
+The timing is in `vectors.json`, under `motion`. Offsets are always rounded to whole cells.
+
+- **Slide in** from offset `f`, usually 12: takes `SLIDE_MS + f * SLIDE_MS_PER_PIXEL`. With `u` going from -1 to 0 and
+  `s = SLIDE_OVERSHOOT`, the offset is `-f * ((s + 1) * u³ + s * u²)`.
+- **Duck** from offset `f`: takes `DUCK_MS`. With `t` going from 0 to 1, the offset is `f + (12 - f) * t²`. A change of Peek
+  ducks, and then slides in as the new one.
+- **Hop**: offset -1 for the first half of `HOP_MS`, then 0.

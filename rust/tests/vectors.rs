@@ -1,5 +1,5 @@
 //! The same checks as js/test, on the same file: spec/vectors.json.
-use peeks::{pairs, Part, Peek, Svg, COUNT, EYES, HEADS, POSES, RANKS, SCHEME, WEAR};
+use peeks::{motion, pairs, Edge, Part, Peek, Svg, COUNT, EYES, HEADS, POSES, RANKS, SCHEME, WEAR};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 
@@ -14,6 +14,24 @@ struct Vectors {
     svg: Vec<SvgCase>,
     scaled: Vec<Scaled>,
     next: Vec<Next>,
+    motion: Motion,
+}
+
+#[derive(Deserialize)]
+struct Motion {
+    timing: BTreeMap<String, f64>,
+    edges: String,
+    frames: Vec<Frame>,
+    digest: String,
+}
+
+#[derive(Deserialize)]
+struct Frame {
+    number: u32,
+    edge: String,
+    offset: i32,
+    key: BTreeMap<char, String>,
+    rows: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -249,6 +267,38 @@ fn a_digest_of_every_face_matches_the_other_language() {
         .chain(spread)
         .map(|n| fnv(colours(peek(n).pixels())));
     assert_eq!(fnv_of(digests), vectors().sample);
+}
+
+#[test]
+fn edges_frames_and_timing() {
+    let v = vectors();
+    let timing = [
+        ("HIDDEN", motion::HIDDEN.into()),
+        ("SLIDE_MS", motion::SLIDE_MS.into()),
+        ("SLIDE_MS_PER_PIXEL", motion::SLIDE_MS_PER_PIXEL.into()),
+        ("SLIDE_OVERSHOOT", motion::SLIDE_OVERSHOOT),
+        ("DUCK_MS", motion::DUCK_MS.into()),
+        ("HOP_MS", motion::HOP_MS.into()),
+    ];
+    let timing = timing.map(|(name, value)| (name.to_string(), value));
+    assert_eq!(v.motion.timing, BTreeMap::from(timing));
+    let edges = fnv((0..faces()).map(|n| peek(n).edge() as u32));
+    assert_eq!(format!("{edges:016x}"), v.motion.edges);
+    for case in v.motion.frames {
+        let p = peek(case.number);
+        assert_eq!(format!("{:?}", p.edge()).to_lowercase(), case.edge);
+        let expected = drawn(&case.rows, &case.key);
+        assert_eq!(colours(p.frame(case.offset)).as_slice(), expected);
+    }
+    let digests = v
+        .pictures
+        .iter()
+        .flat_map(|case| (-14..=14).map(|offset| fnv(colours(peek(case.number).frame(offset)))));
+    assert_eq!(fnv_of(digests), v.motion.digest);
+    for far in [i32::MIN, i32::MAX] {
+        assert_eq!(peek(0).frame(far), peek(0).frame(far.signum() * 12));
+    }
+    assert_eq!(peek(0).edge(), Edge::Bottom);
 }
 
 #[test]

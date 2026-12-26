@@ -10,11 +10,11 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
 from itertools import groupby
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 from urllib.parse import quote
 
 from . import _tables as _t
-from ._draw import GRID, cells_at, draw, rectangles
+from ._draw import GRID, cells_at, draw, move, rectangles
 from ._numbers import SPACES, roller, shuffle, whole
 
 __all__ = [
@@ -209,6 +209,18 @@ class Peek:
         """Which rank this Peek has, as a position in `RANKS`. It follows from the stars."""
         return _rank_of(self.stars)
 
+    @property
+    def edge(self) -> Literal["bottom", "top", "left", "right"]:
+        """Which edge of the picture this Peek comes in from. Colours do not matter."""
+        pose, *_, start, size = _t.KINDS[self._kind]
+        digits = self.number % _t.FACES - start
+        # The side is the lowest digit of a turned face, and the mirror the highest of one stepping in.
+        if pose == 1:
+            return "right" if digits % 2 else "left"
+        if pose == 3:
+            return "left" if digits < size // 2 else "right"
+        return "top" if pose else "bottom"
+
     def with_pair(self, pair: int) -> Peek:
         """The same face, and so the same rank, in another colour pair.
 
@@ -254,8 +266,20 @@ class Peek:
 
         The result is `size * size * 4` bytes, so set a limit if the size comes from a request.
         """
+        return self.frame(0, size)
+
+    def frame(self, offset: int, size: int = GRID) -> bytes:
+        """One frame of a moving Peek, like `rgba`.
+
+        The offset is how many pixels it is behind its edge: 0 is the finished picture, 12 is only hair, and below 0 it
+        leans further in. See `peeks.motion` for the timing.
+        """
         _check_size(size)
+        if type(offset) is not int:
+            raise ValueError(f"An offset is a whole number of pixels, got {offset!r}")
         colours, cells = draw(self.number % _t.FACES, _t.KINDS[self._kind], self.pair)
+        if offset:
+            cells = move(cells, self.edge, offset)
         pixels = [colour.to_bytes(3) + b"\xff" for colour in colours]
         columns = cells_at(size)
         rows = [b"".join([pixels[cells[y * GRID + x]] for x in columns]) for y in range(GRID)]

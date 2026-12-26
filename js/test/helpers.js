@@ -1,4 +1,7 @@
 import { PAIRS, PEEK_COUNT, RANKS, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
+import { peekFrame } from '../dist/motion.js';
+
+export const EDGES = ['bottom', 'top', 'left', 'right'];
 
 /** FNV-1a, 64-bit, over any list of whole numbers below 2^32. */
 export function fnv(values) {
@@ -13,19 +16,19 @@ export function fnv(values) {
   return hi.toString(16).padStart(8, '0') + lo.toString(16).padStart(8, '0');
 }
 
-/** The 144 colours of a Peek as 0xRRGGBB. */
-export function colours(n) {
-  const rgba = peekPixels(n);
+/** The 144 colours of a Peek as 0xRRGGBB, or of one of its frames. */
+export function colours(n, offset) {
+  const rgba = offset === undefined ? peekPixels(n) : peekFrame(n, offset);
   const out = new Uint32Array(144);
   for (let i = 0; i < 144; i++) out[i] = (rgba[i * 4] << 16) | (rgba[i * 4 + 1] << 8) | rgba[i * 4 + 2];
   return out;
 }
 
 /** A picture people can read: 12 rows of letters, and what each letter means. */
-export function picture(n) {
+export function picture(n, offset) {
   const key = {};
   const letters = new Map();
-  const cells = [...colours(n)].map((c) => {
+  const cells = [...colours(n, offset)].map((c) => {
     if (!letters.has(c)) {
       const letter = '.#abcdefghijklmn'[letters.size];
       letters.set(c, letter);
@@ -83,3 +86,9 @@ function digestOf(lists) {
 }
 
 export const sampleDigest = () => digestOf(sample().map((n) => colours(n)));
+
+/** These Peeks at every offset, and at some that are further away than there is to go. */
+export function framesDigest(numbers) {
+  const offsets = Array.from({ length: 29 }, (_, i) => i - 14);
+  return digestOf(numbers.flatMap((n) => offsets.map((offset) => colours(n, offset))));
+}

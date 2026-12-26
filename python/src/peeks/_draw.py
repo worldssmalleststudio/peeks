@@ -169,6 +169,20 @@ def _lower_face(cells: bytearray, a: int, b: int, y: int, cheeks: int, mouth: in
         cells[middle + GRID] = cells[middle + GRID + 1] = 4 if mouth == 3 else 2
 
 
+def move(cells: bytearray, edge: str, offset: int) -> bytearray:
+    """Puts the cells some rows or columns behind their edge."""
+    dx, dy = {"bottom": (0, -1), "top": (0, 1), "left": (1, 0), "right": (-1, 0)}[edge]
+    out = bytearray(len(cells))
+    for i in range(len(cells)):
+        y, x = divmod(i, GRID)
+        x, y = x + dx * offset, y + dy * offset
+        inside_x, inside_y = min(max(x, 0), 11), min(max(y, 0), 11)
+        # Hair fills the frame. Further in than its place, the row at the edge goes on.
+        if offset < 0 or (x, y) == (inside_x, inside_y):
+            out[i] = cells[inside_y * GRID + inside_x]
+    return out
+
+
 def cells_at(size: int) -> list[int]:
     """The cell under each pixel. Samples at pixel centres, as an SVG renderer does, so faces stay symmetrical."""
     return [(2 * pixel + 1) * GRID // (2 * size) for pixel in range(size)]

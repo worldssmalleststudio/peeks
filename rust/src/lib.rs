@@ -8,6 +8,7 @@ extern crate alloc;
 mod draw;
 mod free;
 mod ids;
+pub mod motion;
 #[cfg(feature = "png")]
 mod png;
 mod svg;
@@ -15,6 +16,7 @@ mod svg;
 mod tables;
 mod text;
 
+pub use motion::Edge;
 pub use svg::Svg;
 use tables::{ACCESSORIES, COLOURS, FACES, KINDS, LIGHT_PAIRS, PAIR_COUNT};
 pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};

@@ -67,3 +67,16 @@ export function partsOf(n: number): Parts {
 export function wears(n: number): string | null {
   return ACCESSORIES[kindOf(n).accessory]?.name ?? null;
 }
+
+/** The edge of the picture that a Peek comes in from. */
+export type Edge = 'bottom' | 'top' | 'left' | 'right';
+
+/** Which edge a Peek comes in from. Colours do not matter. */
+export function peekEdge(n: number): Edge {
+  const { pose, start, size } = kindOf(n);
+  const digits = (n % FACES) - start;
+  // The side is the lowest digit of a turned face, and the mirror the highest of one stepping in.
+  if (pose === 1) return digits % 2 ? 'right' : 'left';
+  if (pose === 3) return digits < size / 2 ? 'left' : 'right';
+  return pose ? 'top' : 'bottom';
+}

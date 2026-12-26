@@ -1,0 +1,74 @@
+//! How the web package moves a Peek, for apps that want the same.
+//!
+//! The offset is the one [`Peek::frame`] takes. It only changes in whole pixels: round it, and draw
+//! again when it changes.
+use crate::draw::GRID;
+use crate::tables::{COLOURS, FACES};
+use crate::{rgba, Peek};
+
+/// At this offset only hair is left.
+pub const HIDDEN: i32 = 12;
+/// Sliding in takes this many milliseconds, and [`SLIDE_MS_PER_PIXEL`] more for every pixel.
+///
+/// With `u` going from -1 to 0 in that time and `s` for [`SLIDE_OVERSHOOT`], the offset is where
+/// it started times `-((s + 1) * u * u * u + s * u * u)`.
+pub const SLIDE_MS: u32 = 170;
+/// See [`SLIDE_MS`].
+pub const SLIDE_MS_PER_PIXEL: u32 = 24;
+/// How far it shoots past its place on the way in.
+pub const SLIDE_OVERSHOOT: f64 = 2.1;
+/// Going back behind the edge. With `t` going from 0 to 1, the offset is `12 * t * t`.
+pub const DUCK_MS: u32 = 150;
+/// A hop has offset -1 for the first half of this, and 0 for the other.
+pub const HOP_MS: u32 = 260;
+
+/// The edge of the picture that a Peek comes in from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[allow(missing_docs)]
+pub enum Edge {
+    Bottom,
+    Top,
+    Left,
+    Right,
+}
+
+impl Peek {
+    /// Which edge this Peek comes in from. Colours do not matter.
+    pub fn edge(self) -> Edge {
+        let kind = self.kind();
+        let digits = self.0 % FACES - kind.start;
+        // The side is the lowest digit of a turned face, and the mirror the highest of one stepping in.
+        match kind.parts[0] {
+            0 => Edge::Bottom,
+            1 => [Edge::Left, Edge::Right][digits as usize % 2],
+            2 => Edge::Top,
+            _ if digits < kind.size / 2 => Edge::Left,
+            _ => Edge::Right,
+        }
+    }
+
+    /// One frame of a moving Peek, like [`Peek::pixels`]. The offset is how many pixels it is behind
+    /// its edge: 0 is the finished picture, 12 is only hair, and below 0 it leans further in. See
+    /// [the module](self) for the timing.
+    pub fn frame(self, offset: i32) -> [[u8; 4]; 144] {
+        let pixels = self.pixels();
+        let hair = rgba(COLOURS[self.pair() as usize][0]);
+        let offset = offset.clamp(-12, 12);
+        let (dx, dy) = match self.edge() {
+            Edge::Bottom => (0, -offset),
+            Edge::Top => (0, offset),
+            Edge::Left => (offset, 0),
+            Edge::Right => (-offset, 0),
+        };
+        core::array::from_fn(|i| {
+            let (x, y) = ((i % GRID) as i32 + dx, (i / GRID) as i32 + dy);
+            // Further in than its place, the row at the edge goes on.
+            let (inside_x, inside_y) = (x.clamp(0, 11), y.clamp(0, 11));
+            if offset > 0 && (x, y) != (inside_x, inside_y) {
+                hair
+            } else {
+                pixels[inside_y as usize * GRID + inside_x as usize]
+            }
+        })
+    }
+}
