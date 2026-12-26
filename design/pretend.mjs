@@ -48,11 +48,9 @@ const run = (folder, command, ...args) =>
   });
 // Not the tests of the documents and of the sizes, which are about the real sets.
 const web = ['api', 'draw', 'motion', 'released', 'spread', 'vectors'].map((name) => `test/${name}.test.js`);
-await Promise.all([
-  run('js', process.execPath, '--test', ...web),
-  run('rust', 'cargo', 'test', '--locked', '--all-features'),
-  run('python', process.env.PYTHON ?? 'python3', '-m', 'unittest', 'discover', 'tests'),
-]);
+await run('js', process.execPath, '--test', '--test-concurrency=2', ...web);
+await run('rust', 'cargo', 'test', '--locked', '--all-features');
+await run('python', process.env.PYTHON ?? 'python3', '-m', 'unittest', 'discover', 'tests');
 console.log('The tests of all three packages pass with one more set.');
 
 const [before, after] = await Promise.all([here, copy].map((root) => import(pathToFileURL(join(root, 'js/dist/index.js')))));

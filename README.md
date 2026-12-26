@@ -170,7 +170,8 @@ You need Rust, Python 3.11 or later, and Node 22 or later.
 
 ```sh
 cd js && npm ci && cd ..
-./test.sh                 # all three test suites, side by side
+./test.sh                 # all three test suites, in under a minute
+./test.sh full            # looks at very many more Peeks and takes minutes, GitHub does it too
 cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
 ```
 
