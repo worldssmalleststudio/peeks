@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
+import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, candidates, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
 import { FULL, BLOCKS, placeOf } from './helpers.js';
 
@@ -21,6 +21,7 @@ test('sets that do not exist are refused', async () => {
     assert.throws(() => peekNumber('mia', set), RangeError);
     assert.throws(() => peekNumberFromId(7, set), RangeError);
     await assert.rejects(nextFree(7, () => false, set), RangeError);
+    assert.throws(() => candidates(7, 1, set), RangeError);
   }
 });
 
@@ -97,6 +98,18 @@ test('nextFree stays in the rank and always changes the face and the hair, then 
     assert.notEqual(PAIRS[pairOf(next)].hair, PAIRS[pair].hair);
   }
   await assert.rejects(nextFree(-1, () => false), RangeError);
+});
+
+test('candidates are the ones that nextFree tries, in the same order', async () => {
+  const dark = withPair(7, pairsOf(7).findLast((i) => PAIRS[i].dark));
+  for (const [n, set] of [[7], [7, 1], [PEEK_COUNT - 1], [dark]]) {
+    const tried = [];
+    await nextFree(n, (m) => tried.push(m) < 500, set);
+    assert.equal(tried[0], n);
+    assert.deepEqual(candidates(n, 500, set), tried);
+  }
+  assert.deepEqual(candidates(7, 0), []);
+  for (const count of [-1, 1.5, undefined]) assert.throws(() => candidates(7, count), RangeError);
 });
 
 test('React component renders on a server, hidden unless titled', () => {

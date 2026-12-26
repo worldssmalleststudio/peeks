@@ -28,6 +28,7 @@ number and its SVG take 8.8 KB, and what you do not import is left out.
 | `POSES`, `WEAR`, `HEADS`, `EYES` | All the choices for each part: `{ name, chance, stars }`. |
 | `peekEdge(number)` | The edge it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
 | `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
+| `candidates(number, count, set)` | The first so many that `nextFree` tries, to ask your database about all at once. |
 | `setFor(joined, upgrades)`, `NEWEST_SET` | The set for somebody who joined at that time, and the newest there is. |
 | `PEEK_COUNT` | 413,143,319. They fit in a 32-bit integer. |
 

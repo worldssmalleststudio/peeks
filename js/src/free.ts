@@ -19,13 +19,38 @@ export async function nextFree(
   isTaken: (n: number) => boolean | Promise<boolean>,
   set: number = DEFAULT_SET,
 ): Promise<number | null> {
+  for (const number of walk(n, set)) {
+    // Millions of these can be answered at once, so only wait when there is something to wait for.
+    const taken = isTaken(number);
+    if (!(typeof taken === 'boolean' ? taken : await taken)) return number;
+  }
+  return null;
+}
+
+/**
+ * The first `count` numbers that `nextFree` tries, in the same order, so that you can ask your database about all of them
+ * at once. The first is `n` itself. Gives fewer only if there are no more.
+ */
+export function candidates(n: number, count: number, set: number = DEFAULT_SET): number[] {
+  if (!Number.isInteger(count) || count < 0) throw new RangeError(`A count is a whole number from 0, got ${count}`);
+  const found: number[] = [];
+  const numbers = walk(n, set);
+  while (found.length < count) {
+    const { done, value } = numbers.next();
+    if (done) break;
+    found.push(value);
+  }
+  return found;
+}
+
+function* walk(n: number, set: number): Generator<number, undefined> {
   checkSet(set);
   const own = blockOf(n);
   const rank = rankOf(n);
   let first = (n - own.start) % own.faces;
   let pair = (n - own.start - first) / own.faces;
   const dark = pair >= own.named;
-  if (dark && !(await isTaken(n))) return n;
+  if (dark) yield n;
 
   const home = ALL_WALKS.find(({ blocks }) => blocks.includes(own))!;
   for (const block of home.blocks) if (block.start < own.start) first += block.faces;
@@ -45,12 +70,8 @@ export async function nextFree(
     // changes the face when there are only two pairs.
     for (let round = 0; round < faces; round++) {
       for (let i = 0; i < pairs; i++) {
-        const number = numberAt(walk, (first + (faces - round + i) * faceStep) % faces, (pair + i * pairStep) % pairs);
-        // Millions of these can be answered at once, so only wait when there is something to wait for.
-        const taken = isTaken(number);
-        if (!(typeof taken === 'boolean' ? taken : await taken)) return number;
+        yield numberAt(walk, (first + (faces - round + i) * faceStep) % faces, (pair + i * pairStep) % pairs);
       }
     }
   }
-  return null;
 }

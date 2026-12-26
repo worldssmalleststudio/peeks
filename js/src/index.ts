@@ -1,6 +1,6 @@
 export { partsOf, peekEdge, wears, type Edge, type Parts } from './blocks.js';
 export { peekPixels } from './draw.js';
-export { nextFree } from './free.js';
+export { candidates, nextFree } from './free.js';
 export { peekNumberFromId } from './ids.js';
 export { peekNumber } from './number.js';
 export { PAIRS, pairOf, pairsOf, withPair, type Pair } from './pairs.js';

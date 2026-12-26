@@ -82,6 +82,15 @@ async function givePeek(user) {
 
 - **Only your database can promise that a face is not shared.** Two people can sign up at the same moment and both be told
   that a number is free, so the column needs a unique constraint and the code needs the retry.
+- `nextFree` asks about one number at a time. To ask your database only once, look up many together:
+
+  ```js
+  const numbers = candidates(peekNumber(user.email), 50); // the same ones in the same order
+  const taken = new Set(await db.takenPeeks(numbers)); // SELECT peek FROM users WHERE peek IN (...)
+  const number = numbers.find((n) => !taken.has(n)); // undefined if all 50 are taken: ask for more
+  ```
+
+  In Rust that is `peek.candidates().take(50)`, and in Python `islice(peek.candidates(), 50)`.
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
 - Commons run out at about 2.9 million people in one app. After that, new people get something rarer.
 - Look in your database again when somebody changes their colours. Another person can have that face in those colours.
