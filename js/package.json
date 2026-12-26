@@ -21,6 +21,7 @@
     "build": "tsc",
     "prepack": "npm run build",
     "test": "npm run build && node --test \"test/*.test.js\"",
+    "demo": "npm run build && node ../demo/build.mjs",
     "vectors": "npm run build && node scripts/vectors.mjs"
   },
   "engines": { "node": ">=22" },

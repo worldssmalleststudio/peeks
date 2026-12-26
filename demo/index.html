@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- CSP -->
+<title>Peeks: a pixel face for everyone</title>
+<meta name="description" content="Type a name, get a two-colour pixel face. The same one every time, on the web and in Rust. Open source.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1f5b49">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #fff; --fg: #161320; --muted: #5d586b; --line: #dedae8; --code: #f5f3fa;
+  --pad: clamp(20px, 4.5vw, 72px);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #12101a; --fg: #f6f3ff; --muted: #a8a2ba; --line: #353043; --code: #1b1826; }
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, sans-serif; }
+svg { display: block; }
+button, input { font: inherit; color: inherit; border-radius: 0; }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The big Peek sits in the corner of the page, so the edge it peeks over is the edge of the screen. */
+.top { display: grid; grid-template-columns: min(50vw, max(100svh, 640px)) minmax(0, 1fr); }
+.big { aspect-ratio: 1; overflow: hidden; align-self: start; position: sticky; top: 0; }
+.big svg { width: 100%; height: 100%; }
+.big.in svg { animation: peek .48s steps(8, end); }
+@keyframes peek { from { transform: translateY(66.667%); } }
+@media (prefers-reduced-motion: reduce) { .big.in svg { animation: none; } }
+
+.side { padding: clamp(24px, 3.4vw, 48px) var(--pad); display: flex; flex-direction: column; gap: clamp(20px, 2.6vw, 32px); max-width: 760px; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--muted); }
+.brand svg { height: 25px; width: auto; color: var(--fg); }
+h1 { font-size: clamp(34px, 4.1vw, 60px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
+h1 + p { margin-top: 14px; color: var(--muted); max-width: 44ch; }
+label.name { display: block; font-weight: 650; margin-bottom: 8px; }
+#name { width: 100%; height: 60px; padding: 0 18px; font-size: 22px; background: var(--bg); border: 3px solid var(--fg); }
+#name:focus { outline: 3px solid var(--fg); outline-offset: 0; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.no svg { height: 35px; width: auto; }
+.no p { margin-top: 8px; font-size: 15px; color: var(--muted); }
+.act { height: 52px; padding: 0 22px; font-weight: 650; border: 3px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
+.act:hover { background: var(--bg); color: var(--fg); }
+
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-weight: 650; margin-bottom: 10px; }
+.colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
+.colours label { position: relative; display: block; aspect-ratio: 1; cursor: pointer; }
+.colours input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.colours svg { width: 100%; height: 100%; }
+.colours label:hover { z-index: 1; outline: 3px solid var(--fg); }
+.colours label:has(:checked) { z-index: 2; outline: 3px solid var(--bg); box-shadow: 0 0 0 6px var(--fg); }
+.colours label:has(:focus-visible) { z-index: 3; box-shadow: 0 0 0 8px var(--fg); }
+
+section { padding: clamp(48px, 7vw, 96px) var(--pad); }
+h2 { font-size: clamp(26px, 2.6vw, 38px); line-height: 1.1; letter-spacing: -.025em; font-weight: 800; }
+h2 + p { margin-top: 10px; color: var(--muted); max-width: 56ch; }
+.sizes { display: flex; flex-wrap: wrap; align-items: end; gap: 20px 24px; margin-top: 28px; }
+.sizes figure { text-align: center; font-size: 13px; color: var(--muted); }
+.sizes span { display: block; overflow: hidden; margin: 0 auto 8px; }
+.sizes img { display: block; width: 100%; height: 100%; }
+
+.wallhead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; padding-bottom: 28px; padding-top: 0; }
+.wall { display: grid; grid-template-columns: repeat(15, 1fr); }
+.wall button { border: 0; padding: 0; background: none; cursor: pointer; display: block; }
+.wall svg { width: 100%; height: auto; }
+.wall button:hover, .wall button:focus-visible { position: relative; z-index: 1; outline: 4px solid var(--fg); outline-offset: 0; }
+
+.code { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.code h3 { font-size: 15px; margin-bottom: 8px; }
+pre { background: var(--code); padding: 20px; overflow-x: auto; font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 2; }
+footer { border-top: 3px solid var(--fg); padding: 28px var(--pad) max(28px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-size: 15px; color: var(--muted); }
+
+@media (max-width: 1023px) { .wall { grid-template-columns: repeat(8, 1fr); } .wall button:nth-child(n+81) { display: none; } }
+@media (max-width: 760px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  /* Face, then the input right under it, so both stay in view above a phone keyboard. */
+  .top { gap: 24px; }
+  .side { display: contents; }
+  .side > :not(.sr) { margin: 0 var(--pad); }
+  .big { position: static; order: 1; }
+  .brand { padding-top: 24px; }
+  .field, .facts, fieldset { order: 2; }
+  .colours { grid-template: repeat(3, 44px) / none; grid-auto-flow: column; grid-auto-columns: 44px; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 6px var(--pad); scrollbar-width: none; }
+  .facts .act { width: 100%; }
+  .code { grid-template-columns: minmax(0, 1fr); }
+  .wall { grid-template-columns: repeat(5, 1fr); }
+  .wall button:nth-child(n+51) { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="big" id="big"></div>
+    <div class="side">
+      <div class="brand"><span id="mark"></span><span>World’s Smallest Studio</span></div>
+      <div>
+        <h1>There’s a face behind every name.</h1>
+        <p>Type yours. The same text always gives the same Peek, on the web and in Rust.</p>
+      </div>
+      <div class="field">
+        <label class="name" for="name">Name, email or user id</label>
+        <input id="name" value="mia@example.com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      </div>
+      <div class="facts">
+        <div class="no"><div id="no"></div><p id="of"></p></div>
+        <button class="act" id="save" type="button">Download PNG</button>
+      </div>
+      <fieldset>
+        <legend>Same face, your colours</legend>
+        <div class="colours" id="colours"></div>
+      </fieldset>
+      <p class="sr" role="status" id="said"></p>
+      <noscript>Peeks are drawn in your browser, so this page needs JavaScript.</noscript>
+    </div>
+  </div>
+
+  <section>
+    <h2>Clear at any size</h2>
+    <p>Peeks are square, with sharp edges. Your app rounds the corners, or doesn’t.</p>
+    <div class="sizes" id="sizes"></div>
+  </section>
+
+  <section class="wallhead">
+    <div><h2>Meet the neighbours</h2><p>Pick one to see it up close.</p></div>
+    <button class="act" id="shuffle" type="button">Show others</button>
+  </section>
+  <div class="wall" id="wall"></div>
+
+  <section>
+    <h2>One name, one face, two languages</h2>
+    <p>Store the number. It is all you need to draw the Peek again, in any colours.</p>
+    <div class="code">
+      <div><h3>Web</h3><pre tabindex="0"><code>import { peekNumber, peekSvg } from 'peeks';
+
+const number = peekNumber('mia@example.com');
+const svg = peekSvg(number, { size: 48 });</code></pre></div>
+      <div><h3>Rust</h3><pre tabindex="0"><code>use peeks::{Peek, Svg};
+
+let peek = Peek::of("mia@example.com");
+let svg = peek.svg(Svg { size: Some(48), title: None });</code></pre></div>
+    </div>
+  </section>
+</main>
+<footer><span>Free and open source, MIT or Apache-2.0.</span><span>No tracking. What you type stays on this page.</span></footer>
+<!-- SCRIPT -->
+</body>
+</html>
