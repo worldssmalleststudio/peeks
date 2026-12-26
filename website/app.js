@@ -1,7 +1,7 @@
 /* Peeks site. Every face, number, rank and colour comes from the real npm package, in peeks.bundle.js (loaded before this file). */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
 const { View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
@@ -150,15 +150,8 @@ function wallEnsurePixels(n) {
   const faceKey = withPair(n, 0); /* the same for this face in any colours */
   if (wallPaintedN === faceKey && wallPx) return;
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
-  const pose = POSES.indexOf(partsOf(n).pose);
   for (let i = 0; i < PAIRS.length; i++) packPixels(withPair(n, i), wallPx, i * 144);
-  if (pose === 2) wallFrom = 'top';
-  else if (pose) {
-    const hair = PAIR_HAIR[0];
-    let l = 0, r = 0;
-    for (let y = 0; y < 12; y++) { if (wallPx[y * 12] !== hair) l++; if (wallPx[y * 12 + 11] !== hair) r++; }
-    wallFrom = l >= r ? 'left' : 'right';
-  } else wallFrom = 'bottom';
+  wallFrom = peekEdge(n);
   wallPaintedN = faceKey;
 }
 

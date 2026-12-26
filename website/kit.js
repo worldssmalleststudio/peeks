@@ -1,7 +1,7 @@
 /* Shared by the front page and the docs: Peeks that move, coloured code and copy buttons. Loaded after peeks.bundle.js. */
 const PeeksKit = (() => {
 'use strict';
-const { PAIRS, POSES, pairOf, partsOf, peekPixels } = Peeks;
+const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, SLIDE_MS, SLIDE_MS_PER_PIXEL, SLIDE_OVERSHOOT, pairOf, peekEdge, peekPixels } = Peeks;
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -29,22 +29,14 @@ function packPixels(n, dst, offset = 0) {
   }
 }
 
-/* Bounded cache of decoded 12x12 Peek sprites + entry edge so repeated Peeks skip peekPixels/partsOf. */
+/* Bounded cache of decoded 12x12 Peek sprites + entry edge so repeated Peeks skip peekPixels/peekEdge. */
 const artCache = new Map();
 function art(n) {
   let entry = artCache.get(n);
   if (entry) return entry;
   const px = new Uint32Array(144);
   packPixels(n, px, 0);
-  const hair = rgba(PAIRS[pairOf(n)].hair), pose = POSES.indexOf(partsOf(n).pose);
-  let from = 'bottom';
-  if (pose === 2) from = 'top';
-  else if (pose) {
-    let l = 0, r = 0;
-    for (let y = 0; y < 12; y++) { if (px[y * 12] !== hair) l++; if (px[y * 12 + 11] !== hair) r++; }
-    from = l >= r ? 'left' : 'right';
-  }
-  entry = { n, px, hair, from };
+  entry = { n, px, hair: rgba(PAIRS[pairOf(n)].hair), from: peekEdge(n) };
   if (artCache.size >= 256) artCache.delete(artCache.keys().next().value);
   artCache.set(n, entry);
   return entry;
@@ -70,7 +62,8 @@ function tick(now) {
 }
 function wake(v) { moving.add(v); if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
 
-const backOut = (t) => { const c = 2.1, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+/* the same timing as peeks/motion */
+const backOut = (t) => { const c = SLIDE_OVERSHOOT, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 class View {
   constructor(canvas, onDraw) {
@@ -89,7 +82,7 @@ class View {
     this.ensure();
     if (!this.a) return;
     if (this.off === 0) this.out.set(this.a.px);
-    else if (this.off >= 12) this.out.fill(this.a.hair);
+    else if (this.off >= HIDDEN) this.out.fill(this.a.hair);
     else {
       for (let y = 0, i = 0; y < 12; y++) for (let x = 0; x < 12; x++) this.out[i++] = sample(this.a, x, y, this.off);
     }
@@ -106,7 +99,7 @@ class View {
   hide(n) {
     this.plan = null;
     if (n !== undefined) { this.n = n; this.a = null; }
-    this.off = 12;
+    this.off = HIDDEN;
     if (!this.cx && !this.onDraw && this.n !== undefined) {
       this.cv.style.backgroundColor = PAIRS[pairOf(this.n)].hair;
       return;
@@ -120,17 +113,17 @@ class View {
     else if (!this.a && this.n !== undefined) this.a = art(this.n);
     if (calm.matches) { this.off = 0; this.plan = null; this.paint(); return; }
     this.off = from; this.paint();
-    this.plan = { kind: 'up', from, start: performance.now() + delay, ms: ms || 170 + from * 24 };
+    this.plan = { kind: 'up', from, start: performance.now() + delay, ms: ms || SLIDE_MS + from * SLIDE_MS_PER_PIXEL };
     wake(this);
   }
   /* go down behind the edge, then come back up as n (or stay down) */
   duck(n, delay = 0) {
     const target = n === undefined ? this.n : n;
     if (calm.matches) { if (n === null) this.hide(); else this.set(target); return; }
-    this.plan = { kind: 'down', from: this.off, start: performance.now() + delay, ms: 150, next: target };
+    this.plan = { kind: 'down', from: this.off, start: performance.now() + delay, ms: DUCK_MS, next: target };
     wake(this);
   }
-  hop(delay = 0) { if (!this.plan && this.off === 0 && !calm.matches) { this.plan = { kind: 'hop', start: performance.now() + delay, ms: 260 }; wake(this); } }
+  hop(delay = 0) { if (!this.plan && this.off === 0 && !calm.matches) { this.plan = { kind: 'hop', start: performance.now() + delay, ms: HOP_MS }; wake(this); } }
   step(now) {
     const p = this.plan;
     if (!p) return false;
@@ -139,11 +132,11 @@ class View {
     let off;
     if (p.kind === 'up') off = t >= 1 ? 0 : Math.round(p.from * (1 - backOut(t)));
     else if (p.kind === 'hop') off = t >= 1 ? 0 : t < 0.5 ? -1 : 0;
-    else off = t >= 1 ? 12 : Math.round(p.from + (12 - p.from) * t * t);
+    else off = t >= 1 ? HIDDEN : Math.round(p.from + (HIDDEN - p.from) * t * t);
     if (off !== this.off) { this.off = off; this.paint(); }
     if (t < 1) return true;
     this.plan = null;
-    if (p.kind === 'down' && p.next !== null) { this.pop(p.next, 12); return !!this.plan; }
+    if (p.kind === 'down' && p.next !== null) { this.pop(p.next, HIDDEN); return !!this.plan; }
     return false;
   }
 }
