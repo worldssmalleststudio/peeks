@@ -41,8 +41,11 @@ import { Peek } from 'peeks/react';
 
 <Peek name={user.email} />                    {/* decoration, next to a name */}
 <Peek name={user.email} title={user.name} />  {/* on its own */}
-<Peek number={user.peek} size={64} motion />  {/* slides in, hops, and ducks when it changes */}
+<Peek number={user.peek} size={72} motion />  {/* slides in, hops, and ducks when it changes */}
 ```
+
+It is 48 pixels wide unless you give a size. Use multiples of 12, like 24, 36 and 48, or some squares come out wider than
+others.
 
 It draws one `<svg>`, passes other props on to it, and has no state, so it works in server components. `motion` loads its
 code the first time it is used, if your bundler splits code at `import()`.

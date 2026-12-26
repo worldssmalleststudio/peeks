@@ -3,13 +3,13 @@ import type { Drawing } from './draw.js';
 import { shapesOf } from './svg.js';
 
 export type SvgPeekProps = Omit<SVGProps<SVGSVGElement>, 'name' | 'number' | 'children' | 'dangerouslySetInnerHTML'> & {
-  /** Width and height. Defaults to 40. */
+  /** Width and height. Defaults to 48. The squares are only all the same size at 12, 24, 36, 48 and so on. */
   size?: number | string;
   /** Read out by screen readers. Leave out when the name is already next to the picture. */
   title?: string;
 };
 
-export function svgOf(drawing: Drawing, { size = 40, title, ...rest }: SvgPeekProps): ReactElement {
+export function svgOf(drawing: Drawing, { size = 48, title, ...rest }: SvgPeekProps): ReactElement {
   return createElement(
     'svg',
     {

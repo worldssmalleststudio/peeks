@@ -16,6 +16,7 @@ No dependencies and no `std`, only `alloc`. The optional `png` feature adds `Pee
 - `Peek::of(text)` gives the Peek for an email, user id or other text.
 - `number()` is what to save, and `Peek::from_number(n)` brings it back.
 - `svg(options)`, `pixels()` and `rgba(size)` draw it. An SVG is hidden from screen readers unless it has a title.
+  Use sizes that are multiples of 12, like 24, 36 and 48, or some squares come out wider than others.
 - `rank()`, `stars()`, `parts()` and `wears()` tell how special it is. Names of ranks and parts may change, so compare
   positions.
 - `frame(offset)` draws it on the way in from its `edge()`. The `motion` module has the timing of the web package.

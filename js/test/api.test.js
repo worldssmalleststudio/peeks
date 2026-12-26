@@ -104,7 +104,7 @@ test('React component renders on a server, hidden unless titled', () => {
   const paths = (markup) => [...markup.matchAll(/fill="(.*?)" d="(.*?)"/g)].map((m) => m.slice(1));
   const plain = render({ name: 'mia@example.com' });
   assert.deepEqual(paths(plain), paths(peekSvg(peekNumber('mia@example.com'))));
-  assert.match(plain, /aria-hidden="true"/);
+  assert.match(plain, /width="48" height="48"[^>]*aria-hidden="true"/);
   assert.equal(render({ number: peekNumber('mia@example.com') }), plain);
   // One that moves is finished on the server, for people without scripts.
   assert.deepEqual(paths(render({ name: 'mia@example.com', motion: true })), paths(plain));

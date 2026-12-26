@@ -16,6 +16,7 @@ No dependencies. Needs Python 3.11 or later.
 - `Peek.of(text)` gives the Peek for an email, user id or other text.
 - `number` is what to save, and `Peek(number)` brings it back. A number that does not exist raises a `ValueError`.
 - `svg()`, `data_url()`, `png(size)` and `rgba(size)` draw it. An SVG is hidden from screen readers unless it has a title.
+  Use sizes that are multiples of 12, like 24, 36 and 48, or some squares come out wider than others.
 - `rank`, `stars`, `parts` and `wears` tell how special it is. Names of ranks and parts may change, so compare positions.
 - `frame(offset, size)` draws it on the way in from its `edge`. `peeks.motion` has the timing of the web package.
 

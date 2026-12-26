@@ -9,6 +9,8 @@ A little pixel face for every person, made from their email or user id.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
+A Peek is 12 by 12 squares, so use sizes like 24, 36 and 48. In between, some squares come out wider than others.
+
 The packages are not on npm, crates.io and PyPI yet.
 
 ## Web
@@ -23,7 +25,7 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```jsx
 import { Peek } from 'peeks/react';
 
-<Peek name="mia@example.com" size={40} style={{ borderRadius: 8 }} motion />
+<Peek name="mia@example.com" size={48} style={{ borderRadius: 8 }} motion />
 ```
 
 More in [js/README.md](js/README.md).
