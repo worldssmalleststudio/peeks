@@ -68,6 +68,27 @@
 .rolls4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(20px, 2.4vw, 48px); margin-top: clamp(28px, 3vw, 56px); }
 .rolls4 .grid td { padding: 9px 12px 9px 0; font-weight: 400; } .rolls4 .grid td:not(:first-child) { text-align: right; white-space: nowrap; } .rolls4 .grid td:last-child { padding-right: 0; color: var(--soft); width: 5.4em; }
 
+/* motion */
+.bench { display: grid; grid-template-columns: auto minmax(0, 620px); gap: 32px clamp(28px, 4vw, 72px); justify-content: start; align-items: start; margin-top: clamp(28px, 3vw, 52px); }
+#mo { width: 384px; height: 384px; background: var(--line); cursor: pointer; }
+.moves { display: flex; flex-wrap: wrap; gap: 12px; }
+.key.pale { background: linear-gradient(var(--white) 0 0) 0 0 / 100% calc(100% - 5px) no-repeat #C4C4BE; } .key.pale:active { background-size: 100% 100%; }
+@media (hover: hover) { .key.pale:not(:disabled):hover { background-image: linear-gradient(#EFEFEB 0 0); } }
+#timing td:not(:last-child) { white-space: nowrap; }
+.calm { margin-top: 16px; font-weight: 500; }
+.pull { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 20px; margin-top: 28px; }
+.pull label { font-weight: 600; } .pull p { grid-column: 1 / -1; color: var(--soft); }
+.pull input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 4px 0; background: linear-gradient(var(--ink) 0 0) 0 50% / 100% 4px no-repeat; cursor: grab; touch-action: pan-y; }
+.pull input:active { cursor: grabbing; }
+.pull input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 36px; background: var(--yellow); border: 3px solid var(--ink); }
+.pull input::-moz-range-thumb { width: 18px; height: 30px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 0; }
+.edges { display: flex; gap: 14px; margin-top: 24px; }
+.edges button { display: grid; justify-items: start; gap: 8px; font-size: 14px; line-height: 1.3; color: var(--soft); }
+.edges canvas { width: 60px; height: 60px; box-shadow: 0 0 0 0 var(--yellow), 0 0 0 0 var(--ink); transition: box-shadow 140ms var(--out); }
+.edges [aria-pressed=true] { color: var(--ink); font-weight: 600; } .edges [aria-pressed=true] canvas { box-shadow: 0 0 0 3px var(--yellow), 0 0 0 5px var(--ink); }
+.page .edges button:focus-visible { outline-offset: 7px; }
+.played { display: flex; align-items: center; gap: 22px; margin: 22px 0; } .played img { width: 96px; height: 96px; image-rendering: pixelated; }
+
 /* colour pairs */
 .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 10px 8px; contain: layout style; }
 .pairs button { display: grid; justify-items: start; gap: 3px; font-size: 13px; line-height: 1.3; color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -91,13 +112,16 @@
 @media (min-width: 1421px) and (max-width: 1660px) { .faces[data-ids] { gap: 10px; } .faces[data-ids] canvas { width: 48px; height: 48px; } }
 @media (min-width: 1101px) and (max-width: 1420px) { .faces[data-ids] { display: grid; grid-template-columns: repeat(4, 60px); } }
 @media (max-width: 1100px) { .part { grid-template-columns: minmax(0, 1fr); } .part > .block { position: static; } .rolls4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1300px) { #mo { width: 288px; height: 288px; } }
 @media (max-width: 900px) {
   .page { grid-template-columns: minmax(0, 1fr); }
   .toc { position: static; grid-template-columns: 1fr 1fr; gap: 0 16px; padding: 28px 0 20px; } .toc a { padding-left: 0; } .toc .dot { display: none; } .toc a[aria-current] { color: var(--soft); }
   .page section:first-child { padding-top: 12px; }
   .docs .bar { gap: 12px; } .docs .bar .links, .docs .bar .bar-rank { display: flex; }
 }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } #mo { width: round(down, calc(100vw - 2 * var(--gut)), 12px); height: auto; aspect-ratio: 1; } }
 @media (max-width: 560px) {
+  .moves .key { flex: 1; padding-inline: 10px; }
   .docs .bar .links a:first-child { display: none; }
   .rolls4, .api { grid-template-columns: minmax(0, 1fr); }
   .api dd { box-shadow: none; padding-top: 0; margin-top: -6px; }

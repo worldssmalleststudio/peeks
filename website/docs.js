@@ -1,7 +1,7 @@
 /* Peeks docs. Every face, number and chance here comes from the real package in peeks.bundle.js. */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
+const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
 const { INSTALL, View, calm, copy, moving, onSeen, paintCode, soon, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
@@ -40,6 +40,7 @@ function peek(n) { const c = tile(); c.setAttribute('aria-hidden', 'true'); seat
 addEventListener('beforeprint', () => {
   ensureTried(true);
   ensureWalk();
+  ensureMotion();
   ensureRankScan(true);
   blocks.forEach((b) => { if (b.dirty) b.show(); });
   views.forEach((v) => { if (v.n !== undefined) v.set(v.n); });
@@ -132,6 +133,54 @@ onSeen($('next-free'), ensureWalk, '450px 0px');
   [12, 24, 48, 96, 120].forEach((s) => { const f = face(MIA, String(s)); f.firstChild.style.width = f.firstChild.style.height = s + 'px'; frag.append(f); });
   $('sizes').append(frag);
 }
+
+/* ---------- motion ---------- */
+
+/* Straight from peeks/motion. The big one draws its own frames, so the slider can show the offset of each. */
+const mo = { n: MIA, at: 0, cx: null, run: null, plays: 0 };
+const EDGES = [WHO, 'mia', 'vik', 'pia'].map((s) => peekNumber(s));
+function frameSay() { $('mo-say').textContent = lang === 'cargo' || lang === 'pip' ? `peek.frame(${mo.at})` : `peekFrame(${mo.n}, ${mo.at})`; }
+function showFrame(n, at) {
+  mo.n = n; mo.at = at;
+  mo.cx.putImageData(new ImageData(peekFrame(n, at), 12), 0, 0);
+  $('mo-at').value = at; $('mo-at').setAttribute('aria-valuetext', `${at} pixels behind its edge`);
+  frameSay();
+}
+function ensureMotion() {
+  if (mo.run) return;
+  mo.cx = $('mo').getContext('2d', { alpha: false });
+  mo.run = peekMotion(mo.n, showFrame);
+  showFrame(mo.n, calm.matches ? 0 : HIDDEN);
+}
+/* after a drag, go on from where it was let go */
+const caughtUp = () => { if (mo.at) mo.run.slideIn(mo.n, mo.at); };
+const slideIn = () => mo.run.slideIn(mo.n, HIDDEN);
+const duckAs = (n) => { caughtUp(); mo.run.change(n); };
+$('mo-in').addEventListener('click', slideIn);
+$('mo-hop').addEventListener('click', () => { if (mo.at) caughtUp(); else mo.run.hop(); });
+$('mo-duck').addEventListener('click', () => duckAs(mo.n));
+$('mo').addEventListener('click', () => duckAs(mo.n));
+$('mo').addEventListener('pointerenter', () => { if (!mo.at) mo.run.hop(); });
+$('mo-at').addEventListener('input', (e) => { const at = +e.target.value; mo.run.stop(); showFrame(mo.n, at); });
+const edgeButtons = EDGES.map((n) => {
+  const b = make('button'), c = tile(); b.type = 'button'; b.setAttribute('aria-pressed', n === mo.n);
+  c.style.backgroundColor = PAIRS[pairOf(n)].hair; c.setAttribute('aria-hidden', 'true');
+  b.append(c, make('span', '', peekEdge(n)));
+  b.addEventListener('click', () => { edgeButtons.forEach((o) => o.setAttribute('aria-pressed', o === b)); duckAs(n); });
+  $('mo-edges').append(b); return b;
+});
+function playSvg() { $('mo-svg').src = `data:image/svg+xml,${encodeURIComponent(peekMovingSvg(EDGES[1], { size: 96 }))}#${++mo.plays}`; }
+$('mo-again').addEventListener('click', playSvg);
+const sayCalm = () => { $('mo-calm').hidden = !calm.matches; };
+sayCalm(); calm.addEventListener('change', sayCalm);
+$('timing').tBodies[0].append(...[
+  ['Slide in', `${SLIDE_MS + SLIDE_MS_PER_PIXEL * HIDDEN} ms`, `${HIDDEN} to 0, a little past it and back`],
+  ['Hop', `${HOP_MS} ms`, '-1 for the first half, then 0'],
+  ['Duck', `${DUCK_MS} ms`, `0 to ${HIDDEN}, faster and faster`],
+].map((row) => { const tr = make('tr'); tr.append(...row.map((t) => make('td', '', t))); return tr; }));
+onSeen($('motion'), ensureMotion, '600px 0px');
+onSeen($('bench'), () => { ensureMotion(); slideIn(); edgeButtons.forEach((b, i) => setTimeout(() => movePeek(b.firstChild, EDGES[i]), calm.matches ? 0 : 120 + i * 60)); }, '-20% 0px');
+onSeen($('mo-svg'), playSvg, '-10% 0px');
 
 /* ---------- colour pairs ---------- */
 
@@ -377,6 +426,118 @@ url = peek.data_url(size=48)
 file = peek.png(96)
 raw = peek.rgba(96)`],
   },
+  motion: {
+    cargo: [, () => `use peeks::motion::{
+    DUCK_MS, HIDDEN, HOP_MS, SLIDE_MS, SLIDE_MS_PER_PIXEL,
+    SLIDE_OVERSHOOT,
+};
+use peeks::Peek;
+use std::time::Instant;
+
+// The offset, so many milliseconds after the move began.
+fn slide_in(ms: f64) -> i32 {
+    let all = SLIDE_MS + SLIDE_MS_PER_PIXEL * HIDDEN as u32;
+    let u = (ms / f64::from(all)).min(1.0) - 1.0;
+    let s = SLIDE_OVERSHOOT;
+    let left = -((s + 1.0) * u * u * u + s * u * u);
+    (f64::from(HIDDEN) * left).round() as i32
+}
+fn duck(ms: f64) -> i32 {
+    let t = (ms / f64::from(DUCK_MS)).min(1.0);
+    (f64::from(HIDDEN) * t * t).round() as i32
+}
+fn hop(ms: f64) -> i32 {
+    if ms * 2.0 < f64::from(HOP_MS) { -1 } else { 0 }
+}
+
+let peek = Peek::of("${WHO}");
+let edge = peek.edge(); // Edge::${peekEdge(MIA)[0].toUpperCase() + peekEdge(MIA).slice(1)}
+let began = Instant::now();
+
+// Then, each time your app draws:
+let ms = began.elapsed().as_secs_f64() * 1000.0;
+let pixels = peek.frame(slide_in(ms)); // 12 by 12, RGBA`],
+    npm: [, () => `import { peekNumber } from 'peeks';
+import { movePeek, peekFrame, peekMotion } from 'peeks/motion';
+
+const mia = peekNumber('${WHO}');
+const leo = peekNumber('leo@example.com');
+
+// On a canvas. It slides in, and hops when pointed at.
+const motion = movePeek(document.querySelector('canvas'), mia);
+motion.hop();
+motion.change(leo); // ducks, and comes back as Leo
+motion.leave();     // ducks, and stays away
+motion.stop();      // when the canvas goes away
+
+// Or draw every frame yourself, here 96 by 96.
+const own = peekMotion(mia, (number, offset) => {
+  const pixels = peekFrame(number, offset, 96);
+  context.putImageData(new ImageData(pixels, 96), 0, 0);
+});
+own.slideIn(mia);`],
+    react: [, () => `import { useState } from 'react';
+import { pairsOf, withPair } from 'peeks';
+import { Peek } from 'peeks/react';
+
+// Press it: it ducks, and comes back in other colours.
+export function Avatar({ number }) {
+  const [peek, setPeek] = useState(number);
+  const pairs = pairsOf(peek);
+  const any = () => pairs[Math.floor(Math.random() * pairs.length)];
+
+  return (
+    <button onClick={() => setPeek(withPair(peek, any()))}>
+      <Peek number={peek} size={64} title="Other colours" motion />
+    </button>
+  );
+}`],
+    pip: [, () => `from time import monotonic
+
+from peeks import Peek
+from peeks.motion import (
+    DUCK_MS, HIDDEN, HOP_MS, SLIDE_MS, SLIDE_MS_PER_PIXEL,
+    SLIDE_OVERSHOOT,
+)
+
+# The offset, so many milliseconds after the move began.
+def slide_in(ms):
+    u = min(ms / (SLIDE_MS + SLIDE_MS_PER_PIXEL * HIDDEN), 1) - 1
+    s = SLIDE_OVERSHOOT
+    return round(-HIDDEN * ((s + 1) * u**3 + s * u**2))
+
+def duck(ms):
+    return round(HIDDEN * min(ms / DUCK_MS, 1) ** 2)
+
+def hop(ms):
+    return -1 if ms * 2 < HOP_MS else 0
+
+peek = Peek.of("${WHO}")
+peek.edge  # ${peekEdge(MIA)}
+began = monotonic()
+
+# Then, each time your app draws:
+ms = (monotonic() - began) * 1000
+raw = peek.frame(slide_in(ms), 96)  # RGBA bytes, 96 by 96`],
+  },
+  svg: {
+    npm: [, () => `import { writeFileSync } from 'node:fs';
+import { peekNumber } from 'peeks';
+import { peekMovingSvg } from 'peeks/motion';
+
+const number = peekNumber('${WHO}');
+const svg = peekMovingSvg(number, { size: 96, title: 'Mia' });
+
+// Then: <img src="mia.svg" alt="Mia">
+writeFileSync('mia.svg', svg);`],
+    react: [, () => `import { peekMovingSvg } from 'peeks/motion';
+
+export function Avatar({ number, name }) {
+  const svg = peekMovingSvg(number, { size: 96 });
+  const src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  return <img src={src} width={96} height={96} alt={name} />;
+}`],
+  },
   pair: {
     cargo: [, () => `use peeks::Peek;
 
@@ -464,6 +625,11 @@ const API = {
       ['peek.next_free(is_taken)', 'Option<Peek>', 'The first Peek that is not taken, starting with this one.'],
       ['peek.candidates()', 'iterator of Peek', 'The Peeks `next_free` tries, in order. For async checks.'],
     ]],
+    ['Move it', [
+      ['peek.frame(offset)', '[[u8; 4]; 144]', 'Like `pixels`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
+      ['peek.edge()', 'Edge', 'The side it comes in from: `Bottom`, `Top`, `Left` or `Right`.'],
+      ['peeks::motion', '', 'The timing: `HIDDEN`, `SLIDE_MS`, `SLIDE_MS_PER_PIXEL`, `SLIDE_OVERSHOOT`, `DUCK_MS` and `HOP_MS`.'],
+    ]],
     ['The rest', [
       ['COUNT', 'u32', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
       ['set_for(&joined, &upgrades)', 'u32', 'The set for somebody who joined at that time, when you save no numbers.'],
@@ -497,6 +663,14 @@ const API = {
     ['Find a free one', [
       ['nextFree(number, isTaken, set)', 'Promise<number | null>', 'The first number that is not taken. `isTaken` may be async.'],
     ]],
+    ["Move it, from 'peeks/motion'", [
+      ['movePeek(canvas, number)', 'PeekMotion', 'Slides in on a canvas, and hops when somebody points at it.'],
+      ['peekMotion(number, show)', 'PeekMotion', 'The same for your own drawing. It calls `show(number, offset)` for every new frame.'],
+      ['PeekMotion', '', '`slideIn(number, from)`, `change(number)`, `leave()`, `hop()` and `stop()`.'],
+      ['peekFrame(number, offset, size)', 'Uint8ClampedArray', 'Like `peekPixels`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
+      ['peekMovingSvg(number, { size, title })', 'string', 'An SVG that slides in once by itself, also inside an `<img>`.'],
+      ['peekEdge(number)', 'string', "The side it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. This one is in `'peeks'`."],
+    ]],
     ['The rest', [
       ['PEEK_COUNT', 'number', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
       ['setFor(joined, upgrades)', 'number', 'The set for somebody who joined at that time, when you save no numbers. Pass it on to `peekNumber`, `peekNumberFromId` or `nextFree`.'],
@@ -510,10 +684,11 @@ const API = {
       ['name', 'string', 'Or an email, user id or other text. Give one of the two.'],
       ['set', 'number', 'Which designs a name may get. Only with `name`.'],
       ['size', 'number | string', 'Width and height. 40 unless you say so.'],
+      ['motion', 'boolean', 'It slides in, hops when somebody points at it, and ducks when it changes.'],
       ['title', 'string', 'Read out by screen readers. Leave it out when the name is already next to the picture.'],
       ['...props', '', 'Everything else goes on to the `<svg>`, like `className` and `style`.'],
     ]],
-    ['', 'It draws one `<svg>` and has no state, so it works in server components. Needs React 18 or later.'],
+    ['', 'It draws one `<svg>` and has no state of its own, so it works in server components. Needs React 18 or later.'],
   ],
   pip: [
     ['Get a Peek', [
@@ -543,6 +718,11 @@ const API = {
     ['Find a free one', [
       ['peek.next_free(is_taken, set=1)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
       ['peek.candidates(set=1)', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
+    ]],
+    ['Move it', [
+      ['peek.frame(offset, size=12)', 'bytes', 'Like `rgba`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
+      ['peek.edge', 'str', 'The side it comes in from: `"bottom"`, `"top"`, `"left"` or `"right"`.'],
+      ['peeks.motion', '', 'The timing: `HIDDEN`, `SLIDE_MS`, `SLIDE_MS_PER_PIXEL`, `SLIDE_OVERSHOOT`, `DUCK_MS` and `HOP_MS`.'],
     ]],
     ['The rest', [
       ['COUNT', 'int', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
@@ -641,6 +821,7 @@ function choose(l, from) {
   const l3 = l === 'react' ? 'npm' : l;
   for (let i = 0; i < sayEls.length; i++) sayEls[i].textContent = SAY[sayEls[i].dataset.say][l3];
   for (let i = 0; i < onlyEls.length; i++) onlyEls[i].e.hidden = !onlyEls[i].langs.has(l);
+  if (mo.run) frameSay();
   blocks.forEach((b) => b.line());
   if (from) {
     scrollBy({ top: from.getBoundingClientRect().top - y, behavior: 'instant' });

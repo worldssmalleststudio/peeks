@@ -166,7 +166,7 @@ const soon = (tool) => `Coming soon to ${INSTALL[tool].from}. Until then this in
 
 /* ---------- code ---------- */
 
-const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(use|let|import|from|const|await|lambda|export|assert|for|in)\b|(\b\d+\b)/g;
+const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<!:)\b(use|let|import|from|const|await|lambda|export|assert|for|in|fn|def|function|return|if|else|as)\b|(\b\d+\b)/g;
 function paintCode(el, text) {
   const frag = document.createDocumentFragment();
   CODE_RE.lastIndex = 0;
