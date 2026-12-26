@@ -11,6 +11,8 @@ mod ids;
 pub mod motion;
 #[cfg(feature = "png")]
 mod png;
+#[cfg(test)]
+mod released;
 mod sets;
 mod svg;
 #[rustfmt::skip]

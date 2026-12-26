@@ -1,0 +1,51 @@
+"""What must stay as it is for each released set. The Rust and web tests have the same values.
+
+If one of these fails, people would get another face than the one they have: change the code back, not the value. A new set
+adds a line.
+"""
+
+import os
+import unittest
+from concurrent.futures import ProcessPoolExecutor
+
+from test_peeks import digests, fnv, fnv_of
+
+from peeks import Peek
+from peeks._blocks import BLOCKS
+from peeks._tables import CHANCES
+
+RELEASED = [
+    {"layout": "e541761ec3c24d2a", "pictures": "d246e100ea8359ab", "numbers": "8ac68c537b3d54b6"},
+]
+
+
+class Released(unittest.TestCase):
+    def test_chances_and_blocks_never_change(self):
+        for set, released in enumerate(RELEASED, 1):
+            chances = [chance for part in CHANCES[set - 1] for chance in part]
+            blocks = [n for b in BLOCKS if b.set == set for n in (*b.parts, *b[6:])]
+            self.assertEqual(f"{fnv(chances + blocks):016x}", released["layout"])
+
+    def test_pictures_never_change(self):
+        """Every face once, and then a spread of the numbers over all the pairs."""
+        for set, released in enumerate(RELEASED, 1):
+            mine = [block for block in BLOCKS if block.set == set]
+            sample = [n for b in mine for n in range(b.start, b.start + b.faces)]
+            sample += range(mine[0].start, mine[-1].start + mine[-1].faces * mine[-1].pairs, 1009)
+            with ProcessPoolExecutor(os.cpu_count()) as pool:
+                parts = pool.map(digests, (sample[i : i + 5000] for i in range(0, len(sample), 5000)))
+                self.assertEqual(fnv_of(digest for part in parts for digest in part), released["pictures"])
+
+    def test_names_and_ids_get_the_same_peek_forever(self):
+        for set, released in enumerate(RELEASED, 1):
+            peeks = (p for i in range(10_000) for p in (Peek.of(f"user{i}@example.com", set), Peek.from_id(i, set)))
+            self.assertEqual(f"{fnv(p.number for p in peeks):016x}", released["numbers"])
+
+    def test_without_a_set_it_is_set_1_until_a_new_major_version(self):
+        for id in range(1000):
+            self.assertEqual(Peek.of(f"user{id}"), Peek.of(f"user{id}", 1))
+            self.assertEqual(Peek.from_id(id), Peek.from_id(id, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

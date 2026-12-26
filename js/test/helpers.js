@@ -88,7 +88,7 @@ export async function walk(nextFree, number, set, at) {
 }
 
 /** One digest over the digest of each list. */
-function digestOf(lists) {
+export function digestOf(lists) {
   return fnv(
     lists.flatMap((list) => {
       const digest = fnv(list);
