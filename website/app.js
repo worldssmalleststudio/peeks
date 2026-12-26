@@ -3,7 +3,7 @@
 'use strict';
 const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
 const { View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
-const LIGHT = PAIRS.filter((p) => !p.dark).length, FACES = PEEK_COUNT / PAIRS.length;
+const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
 const $ = (id) => document.getElementById(id);
@@ -22,13 +22,15 @@ const numberOf = () => { const n = peekNumber(you.name); return you.pair === nul
 let N = peekNumber(you.name);
 const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length > max ? c.slice(0, max - 1).join('') + '\u2026' : t; };
 
-const WEAR_SAY = { crown: 'a crown', wizard: 'a wizard hat', halo: 'a halo', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', bow: 'a bow', flower: 'a flower', sprout: 'a sprout', beanie: 'a beanie', headband: 'a headband' };
+/* anything not in here is said as it is, with an article */
+const WEAR_SAY = { wizard: 'a wizard hat', party: 'a party hat', cowboy: 'a cowboy hat', tophat: 'a top hat', propeller: 'a propeller cap', flowers: 'flowers', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', glasses3d: '3D glasses' };
+const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes'];
 function why(n) {
   const k = kindOf(n);
   const bits = [['Facing front', 'Turned sideways', 'Hanging upside down', 'Stepping in from the side'][k.p]];
-  if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || k.wears));
+  if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || 'a ' + k.wears));
   if (k.h) bits.push('ears or a tuft'); else if (!k.w) bits.push('plain hair');
-  bits.push(k.wears === 'shades' ? 'eyes hidden' : k.e ? 'one eye winking' : 'both eyes open');
+  bits.push(k.wears === 'shades' || k.wears === 'glasses3d' ? 'eyes hidden' : EYES_SAY[k.e]);
   return bits.join(', ') + '.';
 }
 
@@ -78,7 +80,7 @@ function readout() {
 
 /* ---------- colours ---------- */
 
-/* Single composite canvas for all 95 colour-pair swatches: 1 GPU texture instead of 95,
+/* Single composite canvas for every colour-pair swatch: 1 GPU texture instead of one for each,
    with transparent hit-target buttons above for focus rings, selection outline and keyboard nav. */
 const wallEl = $('wall');
 const wallCv = document.createElement('canvas');
@@ -88,7 +90,7 @@ wallEl.append(wallCv);
 const wallCx = wallCv.getContext('2d');
 const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
 
-let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 19;
+let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 16;
 let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
 let wallSeen = false, wallNear = false, wallDirty = false;
 
@@ -117,7 +119,7 @@ function wallMeasure() {
     if (x + sz > maxRight) maxRight = x + sz;
     if (y + sz > maxBot) maxBot = y + sz;
   }
-  wallCols = cols || 19;
+  wallCols = cols || 16;
   const changed = maxRight !== wallW || maxBot !== wallH || ox !== wallOriginX;
   wallOriginX = ox; wallW = maxRight; wallH = maxBot;
   if (changed && wallW > 0 && wallH > 0) {
@@ -145,7 +147,7 @@ function wallEnsureCanvas() {
 }
 
 function wallEnsurePixels(n) {
-  const faceKey = n - pairOf(n) * FACES;
+  const faceKey = withPair(n, 0); /* the same for this face in any colours */
   if (wallPaintedN === faceKey && wallPx) return;
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
   const pose = POSES.indexOf(partsOf(n).pose);
@@ -539,7 +541,7 @@ function crowdFill() {
   schedule();
 }
 /* ids that count up never share a Peek until the first rank is full */
-const ID_ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 100) * 100000;
+const ID_ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 10) * 10000;
 function crowdSay() {
   if (!crowd.done) return;
   $('crowd-say').textContent = `Users 0 to ${fmt(crowd.count - 1)}, front row first, dealt in your browser just now. Your first ${fmt(ID_ROOM)} users each get a face of their own.`;
@@ -676,12 +678,12 @@ function ensureTiers() {
 onSeen($('ranks'), ensureTiers, '400px 0px');
 onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.forEach((v, i) => v.pop(undefined, 12, t * 90 + i * (t ? 40 : 14)))); }, '-20% 0px');
 
-/* Four rolls. One plain face, with one thing changed at a time. The numbers are faces, which never change within a scheme. */
+/* Four rolls. One plain face, with one thing changed at a time. */
 const ROLLS = [
-  ['Which way in', POSES, [31, 29523, 70617, 91157]],
-  ['Wearing', WEAR, [31, 16609, 23359]],
-  ['Head', HEADS, [31, 8976]],
-  ['Eyes', EYES, [31, 7001]],
+  ['Which way in', POSES, [5553, 8953387, 22390107, 29107676]],
+  ['Wearing', WEAR, [5553, 3058244, 5673428]],
+  ['Head', HEADS, [5553, 2232157]],
+  ['Eyes', EYES, [5553, 1802358, 2175907, 2188096]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
   const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', list.length);
@@ -901,7 +903,7 @@ addEventListener('hashchange', () => { if (fromHash()) { $('name').value = $('na
 
 fromHash();
 $('name').value = $('name2').value = you.name;
-$('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('dark').textContent = PAIRS.length - LIGHT;
+$('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('faces').textContent = fmt(PEEK_COUNT / PAIRS.length); $('dark').textContent = PAIRS.length - LIGHT;
 logo.set(N); barPeek.set(N); stage.hide(N);
 stage.pop(N, 12, 120, 620);
 everythingElse();

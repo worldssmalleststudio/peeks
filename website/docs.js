@@ -1,15 +1,15 @@
 /* Peeks docs. Every face, number and chance here comes from the real package in peeks.bundle.js. */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, SCHEME, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
 const { View, calm, copy, moving, onSeen, paintCode, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const fmt = (n) => n.toLocaleString('en-US');
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
-/* how many ids that count up are all different */
-const ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 100) * 100000;
+/* how many ids that count up are all different, in whole blocks of 10,000 */
+const ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 10) * 10000;
 const WHO = 'mia@example.com', MIA = peekNumber(WHO);
 
 /* ---------- small Peeks ---------- */
@@ -60,7 +60,7 @@ const scheduleSlice = (fn) => requestAnimationFrame(fn);
 scheduleIdle(() => {
   const c = make('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(new ImageData(peekPixels(MIA, 48), 48), 0, 0); $('favicon').href = c.toDataURL();
 }, 400);
-const NUMBERS = { room: fmt(ROOM), count: fmt(PEEK_COUNT), pairs: PAIRS.length, dark: PAIRS.length - LIGHT, scheme: SCHEME };
+const NUMBERS = { room: fmt(ROOM), count: fmt(PEEK_COUNT), faces: fmt(PEEK_COUNT / PAIRS.length), pairs: PAIRS.length, dark: PAIRS.length - LIGHT };
 all('[data-n]').forEach((e) => { e.textContent = NUMBERS[e.dataset.n]; });
 all('[data-ids]').forEach((e) => {
   const frag = document.createDocumentFragment();
@@ -354,7 +354,7 @@ let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 let pixels = peek.pixels();  // 12 by 12, RGBA
 let bytes = peek.rgba(96);   // 96 by 96, RGBA
 
-// With the png feature: cargo add peeks --features png
+// With the png feature on:
 // let file = peek.png(96);`],
     npm: [, () => `import {
   peekDataUrl, peekNumber, peekPixels, peekSvg,
@@ -378,34 +378,36 @@ file = peek.png(96)
 raw = peek.rgba(96)`],
   },
   pair: {
-    cargo: [, () => `use peeks::{pairs, Peek};
+    cargo: [, () => `use peeks::Peek;
 
 let peek = Peek::of("${WHO}");
 let other = peek.with_pair(${picked}).unwrap();
 
-let choices: Vec<Peek> = (0..pairs().len() as u32)
-    .filter_map(|i| peek.with_pair(i))
+let choices: Vec<Peek> = peek
+    .pairs()
+    .filter_map(|pair| peek.with_pair(pair))
     .collect();
 assert_eq!(choices.len(), ${PAIRS.length});`],
-    npm: [, () => `import { PAIRS, peekNumber, withPair } from 'peeks';
+    npm: [, () => `import { pairsOf, peekNumber, withPair } from 'peeks';
 
 const number = peekNumber('${WHO}');
 const other = withPair(number, ${picked});
 
-const choices = PAIRS.map((pair, i) => withPair(number, i));`],
-    pip: [, () => `from peeks import PAIRS, Peek
+const choices = pairsOf(number)
+  .map((pair) => withPair(number, pair));`],
+    pip: [, () => `from peeks import Peek
 
 peek = Peek.of("${WHO}")
 other = peek.with_pair(${picked})
 
-choices = [peek.with_pair(i) for i in range(len(PAIRS))]`],
+choices = [peek.with_pair(pair) for pair in peek.pairs]`],
   },
   rank: {
     cargo: [, () => `use peeks::{Peek, RANKS};
 
 let peek = Peek::of("${WHO}");
 let rank = &RANKS[peek.rank()];
-println!("{}, {} in 1,000", rank.name, rank.chance);
+println!("{}, {:.0} in 1,000", rank.name, rank.chance);
 
 let pose = peek.parts().pose.name; // "${partsOf(MIA).pose.name}"
 let item = peek.wears(); // None, or for example Some("crown")`],
@@ -415,7 +417,7 @@ let item = peek.wears(); // None, or for example Some("crown")`],
 
 const number = peekNumber('${WHO}');
 const rank = RANKS[rankOf(number)];
-console.log(\`\${rank.name}, \${rank.chance} in 1,000\`);
+console.log(\`\${rank.name}, \${Math.round(rank.chance)} in 1,000\`);
 
 const pose = partsOf(number).pose.name; // '${partsOf(MIA).pose.name}'
 const item = wears(number); // null, or for example 'crown'`],
@@ -423,7 +425,7 @@ const item = wears(number); // null, or for example 'crown'`],
 
 peek = Peek.of("${WHO}")
 rank = RANKS[peek.rank]
-print(f"{rank.name}, {rank.chance} in 1,000")
+print(f"{rank.name}, {rank.chance:.0f} in 1,000")
 
 pose = peek.parts.pose.name  # ${partsOf(MIA).pose.name}
 item = peek.wears  # None, or for example "crown"`],
@@ -449,7 +451,8 @@ const API = {
     ['Colours and ranks', [
       ['pairs()', 'iterator of Pair', () => `The ${PAIRS.length} colour pairs: \`{ hair, face, dark }\`.`],
       ['peek.pair()', 'u32', 'Which pair it has.'],
-      ['peek.with_pair(pair)', 'Option<Peek>', 'The same face in another pair. `None` if there is no such pair.'],
+      ['peek.pairs()', 'iterator of u32', 'All the pairs its face comes in.'],
+      ['peek.with_pair(pair)', 'Option<Peek>', 'The same face in another pair. `None` if it does not come in that one.'],
       ['RANKS', '', 'The ranks: `{ name, chance, room }`, with the chance out of 1,000.'],
       ['peek.rank()', 'usize', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars()', 'u32', 'How many stars it has. They decide the rank.'],
@@ -463,14 +466,16 @@ const API = {
     ]],
     ['The rest', [
       ['COUNT', 'u32', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
-      ['SCHEME', '&str', () => `\`"${SCHEME}"\`.`],
+      ['set_for(&joined, &upgrades)', 'u32', 'The set for somebody who joined at that time, when you save no numbers.'],
+      ['Peek::of_set(text, set)', 'Option<Peek>', 'Like `Peek::of`, with the designs up to that set. There are `Peek::from_id_of_set` and `candidates_of_set` too.'],
+      ['NEWEST_SET, DEFAULT_SET', 'u32', () => `The newest set, now ${NEWEST_SET}, and the one you get without asking: 1.`],
     ]],
     ['', 'No dependencies and no `std`, only `alloc`.'],
   ],
   npm: [
     ['Get a number', [
-      ['peekNumberFromId(id)', 'number', 'For an id that counts up: 0, 1, 2 and so on. Never the same one twice until a rank is full.'],
-      ['peekNumber(text)', 'number', 'For an email, user id or other text. For a numeric id that does not count up, use `peekNumber(String(id))`.'],
+      ['peekNumberFromId(id, set)', 'number', 'For an id that counts up: 0, 1, 2 and so on. Never the same one twice until a rank is full.'],
+      ['peekNumber(text, set)', 'number', 'For an email, user id or other text. For a numeric id that does not count up, use `peekNumber(String(id))`.'],
     ]],
     ['Draw it', [
       ['peekSvg(number, { size, title })', 'string', 'SVG text. Hidden from screen readers unless it has a title.'],
@@ -480,6 +485,7 @@ const API = {
     ['Colours and ranks', [
       ['PAIRS', '', () => `The ${PAIRS.length} colour pairs: \`{ hair, face, dark }\`.`],
       ['pairOf(number)', 'number', 'Which pair a Peek has.'],
+      ['pairsOf(number)', 'number[]', 'All the pairs its face comes in.'],
       ['withPair(number, pair)', 'number', 'The same face in another pair.'],
       ['RANKS', '', 'The ranks: `{ name, chance, room }`, with the chance out of 1,000.'],
       ['rankOf(number)', 'number', 'Which rank a Peek has, as a position in `RANKS`.'],
@@ -489,11 +495,12 @@ const API = {
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
-      ['nextFree(number, isTaken)', 'Promise<number | null>', 'The first number that is not taken. `isTaken` may be async.'],
+      ['nextFree(number, isTaken, set)', 'Promise<number | null>', 'The first number that is not taken. `isTaken` may be async.'],
     ]],
     ['The rest', [
       ['PEEK_COUNT', 'number', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
-      ['SCHEME', 'string', () => `\`'${SCHEME}'\`.`],
+      ['setFor(joined, upgrades)', 'number', 'The set for somebody who joined at that time, when you save no numbers. Pass it on to `peekNumber`, `peekNumberFromId` or `nextFree`.'],
+      ['NEWEST_SET', 'number', () => `How many sets there are. Now ${NEWEST_SET}.`],
     ]],
     ['', 'No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. Functions that take a Peek number throw a `RangeError` for anything else.'],
   ],
@@ -501,6 +508,7 @@ const API = {
     ["<Peek /> from 'peeks/react'", [
       ['number', 'number', 'A Peek number, from `peekNumberFromId` or one you saved.'],
       ['name', 'string', 'Or an email, user id or other text. Give one of the two.'],
+      ['set', 'number', 'Which designs a name may get. Only with `name`.'],
       ['size', 'number | string', 'Width and height. 40 unless you say so.'],
       ['title', 'string', 'Read out by screen readers. Leave it out when the name is already next to the picture.'],
       ['...props', '', 'Everything else goes on to the `<svg>`, like `className` and `style`.'],
@@ -509,8 +517,8 @@ const API = {
   ],
   pip: [
     ['Get a Peek', [
-      ['Peek.from_id(id)', 'Peek', 'For a user id that counts up: 0, 1, 2 and so on. All different until a rank is full.'],
-      ['Peek.of(text)', 'Peek', 'For an email, user id or other text.'],
+      ['Peek.from_id(id, set=1)', 'Peek', 'For a user id that counts up: 0, 1, 2 and so on. All different until a rank is full.'],
+      ['Peek.of(text, set=1)', 'Peek', 'For an email, user id or other text.'],
       ['Peek(number)', 'Peek', 'Brings back a saved number. Raises a `ValueError` if there is no such Peek.'],
       ['peek.number', 'int', 'What to save.'],
     ]],
@@ -523,6 +531,7 @@ const API = {
     ['Colours and ranks', [
       ['PAIRS', '', () => `The ${PAIRS.length} colour pairs: \`hair\`, \`face\` and \`dark\`.`],
       ['peek.pair', 'int', 'Which pair it has.'],
+      ['peek.pairs', 'tuple[int, ...]', 'All the pairs its face comes in.'],
       ['peek.with_pair(pair)', 'Peek', 'The same face in another pair.'],
       ['RANKS', '', 'The ranks: `name`, `chance` and `room`, with the chance out of 1,000.'],
       ['peek.rank', 'int', 'Which rank it has, as a position in `RANKS`.'],
@@ -532,12 +541,13 @@ const API = {
       ['POSES, WEAR, HEADS, EYES', '', 'All the choices for each part: `name`, `chance` and `stars`.'],
     ]],
     ['Find a free one', [
-      ['peek.next_free(is_taken)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
-      ['peek.candidates()', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
+      ['peek.next_free(is_taken, set=1)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
+      ['peek.candidates(set=1)', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
     ]],
     ['The rest', [
       ['COUNT', 'int', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
-      ['SCHEME', 'str', () => `\`"${SCHEME}"\`.`],
+      ['set_for(joined, upgrades)', 'int', 'The set for somebody who joined at that time, when you save no numbers. Pass it on to `Peek.of`, `Peek.from_id` or `next_free`.'],
+      ['NEWEST_SET', 'int', () => `How many sets there are. Now ${NEWEST_SET}.`],
     ]],
     ['', 'No dependencies. Needs Python 3.11 or later.'],
   ],
