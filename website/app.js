@@ -78,21 +78,194 @@ function readout() {
 
 /* ---------- colours ---------- */
 
-const wall = [];
-PAIRS.forEach(({ hair, face }, i) => {
+/* Single composite canvas for all 95 colour-pair swatches: 1 GPU texture instead of 95,
+   with transparent hit-target buttons above for focus rings, selection outline and keyboard nav. */
+const wallEl = $('wall');
+const wallCv = document.createElement('canvas');
+wallCv.className = 'px wall-cv';
+wallCv.setAttribute('aria-hidden', 'true');
+wallEl.append(wallCv);
+const wallCx = wallCv.getContext('2d');
+const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
+const backOut = (t) => { const c = 2.1, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+
+let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 19;
+let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
+let wallSeen = false, wallNear = false, wallDirty = false, wallActive = 0;
+
+const wall = PAIRS.map(({ hair, face }, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'swatch'; b.setAttribute('role', 'radio'); b.tabIndex = -1;
   b.setAttribute('aria-label', `Hair ${hair}, face ${face}`);
-  const c = tile(), v = new View(c);
-  b.append(c); $('wall').append(b);
-  wall.push({ b, v });
-  b.addEventListener('pointerenter', () => v.hop());
+  wallEl.append(b);
+  const s = { b, i, x: 0, y: 0, size: 0, off: 12, plan: null };
+  b.addEventListener('pointerenter', () => wallHop(s));
   b.addEventListener('click', () => pickPair(i));
+  return s;
 });
-$('wall').addEventListener('keydown', (e) => {
+
+function wallMeasure() {
+  if (!wall.length) return false;
+  const first = wall[0].b;
+  const ox = first.offsetLeft;
+  let maxRight = 0, maxBot = 0, cols = 0;
+  const row0Top = first.offsetTop;
+  for (let i = 0; i < wall.length; i++) {
+    const s = wall[i], el = s.b;
+    const x = el.offsetLeft - ox, y = el.offsetTop, sz = el.offsetWidth;
+    s.x = x; s.y = y; s.size = sz;
+    if (y === row0Top) cols++;
+    if (x + sz > maxRight) maxRight = x + sz;
+    if (y + sz > maxBot) maxBot = y + sz;
+  }
+  wallCols = cols || 19;
+  const changed = maxRight !== wallW || maxBot !== wallH || ox !== wallOriginX;
+  wallOriginX = ox; wallW = maxRight; wallH = maxBot;
+  if (changed && wallW > 0 && wallH > 0) {
+    wallCv.style.left = ox + 'px';
+    wallCv.style.width = wallW + 'px';
+    wallCv.style.height = wallH + 'px';
+    if (wallIm) {
+      wallCv.width = wallW; wallCv.height = wallH;
+      wallIm = wallCx.createImageData(wallW, wallH);
+      wallOut = new Uint32Array(wallIm.data.buffer);
+      wallPaintAll();
+    }
+  }
+  return changed;
+}
+
+function wallEnsureCanvas() {
+  if (!wallW || !wallH) wallMeasure();
+  if (wallIm || !wallW || !wallH) return !!wallIm;
+  wallCv.width = wallW; wallCv.height = wallH;
+  wallIm = wallCx.createImageData(wallW, wallH);
+  wallOut = new Uint32Array(wallIm.data.buffer);
+  if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
+  return true;
+}
+
+function wallEnsurePixels(n) {
+  const faceKey = n - pairOf(n) * (PEEK_COUNT / PAIRS.length);
+  if (wallPaintedN === faceKey && wallPx) return;
+  if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
+  const pose = POSES.indexOf(partsOf(n).pose);
+  for (let i = 0; i < PAIRS.length; i++) {
+    const raw = peekPixels(withPair(n, i)), o = i * 144;
+    if (LITTLE) {
+      for (let p = 0, q = 0; p < 144; p++, q += 4) wallPx[o + p] = (0xFF000000 | (raw[q + 2] << 16) | (raw[q + 1] << 8) | raw[q]) >>> 0;
+    } else {
+      for (let p = 0, q = 0; p < 144; p++, q += 4) wallPx[o + p] = ((raw[q] << 24) | (raw[q + 1] << 16) | (raw[q + 2] << 8) | 0xFF) >>> 0;
+    }
+  }
+  if (pose === 2) wallFrom = 'top';
+  else if (pose) {
+    const hair = PAIR_HAIR[0];
+    let l = 0, r = 0;
+    for (let y = 0; y < 12; y++) { if (wallPx[y * 12] !== hair) l++; if (wallPx[y * 12 + 11] !== hair) r++; }
+    wallFrom = l >= r ? 'left' : 'right';
+  } else wallFrom = 'bottom';
+  wallPaintedN = faceKey;
+}
+
+function wallSample(i, x, y, off) {
+  if (off) {
+    if (wallFrom === 'bottom') y -= off; else if (wallFrom === 'top') y += off;
+    else if (wallFrom === 'left') x += off; else x -= off;
+    if (off > 0) { if (x < 0 || y < 0 || x > 11 || y > 11) return PAIR_HAIR[i]; }
+    else { if (x < 0) x = 0; else if (x > 11) x = 11; if (y < 0) y = 0; else if (y > 11) y = 11; }
+  }
+  return wallPx[i * 144 + y * 12 + x];
+}
+
+function wallBlitTile(s) {
+  if (!wallOut || !s.size) return;
+  const { i, x, y, size, off } = s, out = wallOut, w = wallW;
+  if (off >= 12 || !wallPx || wallPaintedN < 0) {
+    const hair = PAIR_HAIR[i];
+    for (let py = 0; py < size; py++) {
+      const dst = (y + py) * w + x;
+      out.fill(hair, dst, dst + size);
+    }
+    return;
+  }
+  if (size % 12 === 0) {
+    const k = size / 12;
+    if (off === 0) {
+      const px = wallPx, o = i * 144;
+      for (let r = 0; r < 12; r++) {
+        const base = (y + r * k) * w + x, src = o + r * 12;
+        let dst = base;
+        for (let c = 0; c < 12; c++) { const v = px[src + c]; for (let m = 0; m < k; m++) out[dst++] = v; }
+        for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
+      }
+    } else {
+      for (let r = 0; r < 12; r++) {
+        const base = (y + r * k) * w + x;
+        let dst = base;
+        for (let c = 0; c < 12; c++) { const v = wallSample(i, c, r, off); for (let m = 0; m < k; m++) out[dst++] = v; }
+        for (let m = 1; m < k; m++) out.copyWithin(base + m * w, base, base + size);
+      }
+    }
+    return;
+  }
+  for (let py = 0; py < size; py++) {
+    const sy = Math.floor((2 * py + 1) * 12 / (2 * size));
+    let dst = (y + py) * w + x;
+    for (let px0 = 0; px0 < size; px0++) {
+      const sx = Math.floor((2 * px0 + 1) * 12 / (2 * size));
+      out[dst++] = wallSample(i, sx, sy, off);
+    }
+  }
+}
+
+function wallPaintAll() {
+  if (!wallEnsureCanvas()) return;
+  for (let i = 0; i < wall.length; i++) wallBlitTile(wall[i]);
+  wallCx.putImageData(wallIm, 0, 0);
+}
+
+const wallAnim = {
+  step(now) {
+    if (!wallOut) { wallActive = 0; return false; }
+    let minX = wallW, minY = wallH, maxX = 0, maxY = 0, active = 0;
+    for (let i = 0; i < wall.length; i++) {
+      const s = wall[i], p = s.plan;
+      if (!p) continue;
+      const t = (now - p.start) / p.ms;
+      if (t < 0) { active++; continue; }
+      let off;
+      if (p.kind === 'up') off = t >= 1 ? 0 : Math.round(p.from * (1 - backOut(t)));
+      else off = t >= 1 ? 0 : t < 0.5 ? -1 : 0;
+      if (off !== s.off) {
+        s.off = off;
+        wallBlitTile(s);
+        if (s.x < minX) minX = s.x;
+        if (s.y < minY) minY = s.y;
+        if (s.x + s.size > maxX) maxX = s.x + s.size;
+        if (s.y + s.size > maxY) maxY = s.y + s.size;
+      }
+      if (t < 1) active++; else s.plan = null;
+    }
+    if (minX < maxX && minY < maxY) wallCx.putImageData(wallIm, 0, 0, minX, minY, maxX - minX, maxY - minY);
+    wallActive = active;
+    return active > 0;
+  },
+};
+
+function wallHop(s) {
+  if (!wallSeen || s.plan || s.off !== 0 || calm.matches || !wallEnsureCanvas()) return;
+  s.plan = { kind: 'hop', start: performance.now(), ms: 260 };
+  wallActive++;
+  wake(wallAnim);
+}
+
+new ResizeObserver(() => { wallMeasure(); }).observe(wallEl);
+
+wallEl.addEventListener('keydown', (e) => {
   const i = wall.findIndex((w) => w.b === document.activeElement);
   if (i < 0) return;
-  const cols = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length;
+  const cols = wallCols;
   const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
   if (!d) return;
   e.preventDefault();
@@ -101,29 +274,55 @@ $('wall').addEventListener('keydown', (e) => {
 });
 
 function pickPair(i) {
+  flushInputNow();
   you.pair = i; N = numberOf();
-  stage.pop(N, 3); logo.set(N); barPeek.pop(N, 4); wall[i].v.hop();
+  stage.pop(N, 3); logo.set(N); barPeek.pop(N, 4); wallHop(wall[i]);
   everythingElse();
 }
 
 function drawWall(mode) {
-  const mine = pairOf(N), cols = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length || 19;
-  wall.forEach((w, i) => {
-    const n = withPair(N, i);
-    if (mode === 'wave' || mode === 'type') {
+  wallDirty = false;
+  if (!wallEnsureCanvas()) return;
+  wallEnsurePixels(N);
+  const mine = pairOf(N), cols = wallCols, now = performance.now();
+  const animate = (mode === 'wave' || mode === 'type') && !calm.matches;
+  let anyActive = false;
+  for (let i = 0; i < wall.length; i++) {
+    const s = wall[i];
+    if (animate) {
+      const from = mode === 'wave' ? 12 : 3;
       const d = Math.hypot(i % cols - mine % cols, Math.floor(i / cols) - Math.floor(mine / cols));
-      w.v.pop(n, mode === 'wave' ? 12 : 3, d * (mode === 'wave' ? 34 : 9));
-    } else w.v.set(n);
-  });
+      s.off = from;
+      s.plan = { kind: 'up', from, start: now + d * (mode === 'wave' ? 34 : 9), ms: 170 + from * 24 };
+      anyActive = true;
+    } else {
+      s.off = 0; s.plan = null;
+    }
+    wallBlitTile(s);
+  }
+  wallCx.putImageData(wallIm, 0, 0);
+  if (anyActive) { wallActive = wall.length; wake(wallAnim); }
   markWall();
 }
 function markWall() {
   const mine = pairOf(N);
-  wall.forEach((w, i) => { const on = i === mine; w.b.setAttribute('aria-checked', on); w.b.tabIndex = on ? 0 : -1; });
+  for (let i = 0; i < wall.length; i++) {
+    const on = i === mine, b = wall[i].b;
+    b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+  }
 }
 
-let wallSeen = false, wallNear = false;
-new IntersectionObserver((es) => { wallNear = es[0].isIntersecting; }).observe($('wall'));
+new IntersectionObserver((es) => {
+  wallNear = es[0].isIntersecting;
+  if (wallNear) {
+    if (!wallSeen) {
+      wallEnsureCanvas();
+      wallPaintAll();
+    } else if (wallDirty) {
+      drawWall('still');
+    }
+  }
+}, { rootMargin: '180px 0px' }).observe(wallEl);
 
 /* ---------- one id, one Peek ---------- */
 
@@ -443,15 +642,13 @@ function someone(t, avoid) {
   return n;
 }
 const GRID = [6, 4, 3, 2, 1];
+let tiersInit = false;
 const tiers = RANKS.map(({ name }, t) => {
   const box = document.createElement('div'); box.className = 'tier'; box.style.setProperty('--k', GRID[t]);
   const grid = document.createElement('div'); grid.className = 'tier-grid';
-  const views = [], used = new Set();
+  const views = [];
   for (let i = 0; i < GRID[t] ** 2; i++) {
     const c = tile(), v = new View(c); views.push(v); grid.append(c);
-    let n = someone(t, used);
-    if (t === 4 && rankOf(peekNumber('user10605')) === 4) n = peekNumber('user10605');
-    v.hide(n);
     c.addEventListener('pointerenter', () => v.hop());
     c.addEventListener('click', () => v.duck(someone(t)));
   }
@@ -461,11 +658,24 @@ const tiers = RANKS.map(({ name }, t) => {
   const again = document.createElement('button');
   again.type = 'button'; again.className = 'act icon'; again.setAttribute('aria-label', `Meet other ${name} Peeks`);
   again.innerHTML = '<svg class="i"><use href="#i-again"/></svg>';
-  again.addEventListener('click', () => { const u = new Set(); views.forEach((v, i) => v.duck(someone(t, u), i * 12)); });
+  again.addEventListener('click', () => { ensureTiers(); const u = new Set(); views.forEach((v, i) => v.duck(someone(t, u), i * 12)); });
   cap.append(p, again); box.append(grid, cap); $('tiers').append(box);
   return { box, views };
 });
-onSeen($('tiers'), () => tiers.forEach(({ views }, t) => views.forEach((v, i) => v.pop(undefined, 12, t * 90 + i * (t ? 40 : 14)))), '-20% 0px');
+function ensureTiers() {
+  if (tiersInit) return;
+  tiersInit = true;
+  const mythicDemo = rankOf(peekNumber('user10605')) === 4 ? peekNumber('user10605') : -1;
+  tiers.forEach(({ views }, t) => {
+    const used = new Set();
+    views.forEach((v) => {
+      const n = (t === 4 && mythicDemo >= 0) ? mythicDemo : someone(t, used);
+      v.hide(n);
+    });
+  });
+}
+onSeen($('ranks'), ensureTiers, '400px 0px');
+onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.forEach((v, i) => v.pop(undefined, 12, t * 90 + i * (t ? 40 : 14)))); }, '-20% 0px');
 
 /* Four rolls. One plain face, with one thing changed at a time. The numbers are faces, which never change within a scheme. */
 const ROLLS = [
@@ -498,19 +708,45 @@ function drawRolls() {
 }
 
 const rankPeek = new View($('rank-peek'));
-let rankTimer = 0, rankName = '';
+let rankTimer = 0, rankName = '', rankGen = 0, rankIdle = 0;
+function cancelRankSearch() {
+  rankGen++;
+  clearTimeout(rankTimer);
+  if (rankIdle && hasRIC) { cancelIdleCallback(rankIdle); rankIdle = 0; }
+}
 function rankYou() {
   const t = rankOf(N), nm = short(you.name);
   tiers.forEach(({ box }, i) => box.classList.toggle('yours', i === t));
   $('rank-you').textContent = `${nm} is ${RANKS[t].name}. Four rolls decide it, and the unlikely ones add up. Change one letter and all four roll again.`;
-  clearTimeout(rankTimer);
+  cancelRankSearch();
+  const gen = rankGen, snap = you.name.trim();
   rankTimer = setTimeout(() => {
-    /* the nearest Mythic: your name plus the smallest number that gets there */
-    const [, base, mail] = you.name.trim().match(/^(.*?)(@.*)?$/s);
-    let found = '';
-    for (let i = 1; i < 4000 && !found; i++) { const s = base + i + (mail || ''); if (rankOf(peekNumber(s)) === 4) found = s; }
-    rankName = found; $('rank-use').hidden = !found;
-    if (found) { rankPeek.set(peekNumber(found)); $('rank-use-say').textContent = `${short(found)} is Mythic.`; }
+    if (gen !== rankGen) return;
+    /* the nearest Mythic: your name plus the smallest number that gets there, sliced to avoid long tasks */
+    const [, base, mail] = snap.match(/^(.*?)(@.*)?$/s);
+    const suffix = mail || '';
+    let i = 1;
+    const step = () => {
+      if (gen !== rankGen) return;
+      const stop = performance.now() + 2.5;
+      while (i < 4000) {
+        const s = base + i + suffix;
+        if (rankOf(peekNumber(s)) === 4) {
+          rankName = s; $('rank-use').hidden = false;
+          rankPeek.set(peekNumber(s)); $('rank-use-say').textContent = `${short(s)} is Mythic.`;
+          return;
+        }
+        i++;
+        if ((i & 15) === 0 && performance.now() >= stop) break;
+      }
+      if (i < 4000) {
+        if (hasRIC) rankIdle = requestIdleCallback(() => { rankIdle = 0; step(); }, { timeout: 60 });
+        else rankTimer = setTimeout(step, 0);
+      } else {
+        rankName = ''; $('rank-use').hidden = true;
+      }
+    };
+    step();
   }, 120);
 }
 $('rank-use').addEventListener('click', () => { if (rankName) { $('name').value = $('name2').value = rankName; setName(rankName, 12); } });
@@ -584,11 +820,12 @@ function bigCanvas(n, px) {
   return c;
 }
 const hashFor = () => '#' + new URLSearchParams(you.pair === null ? { n: you.name.trim() } : { n: you.name.trim(), c: you.pair });
-$('copy-svg').addEventListener('click', () => copy($('copy-svg'), peekSvg(N, { size: 96 })));
-$('copy-link').addEventListener('click', () => copy($('copy-link'), location.href.split('#')[0] + hashFor()));
+$('copy-svg').addEventListener('click', () => { flushInputNow(); copy($('copy-svg'), peekSvg(N, { size: 96 })); });
+$('copy-link').addEventListener('click', () => { flushInputNow(); copy($('copy-link'), location.href.split('#')[0] + hashFor()); });
 $('copy-cmd').addEventListener('click', () => copy($('copy-cmd'), CMD[tab]));
-$('copy-src').addEventListener('click', () => copy($('copy-src'), source()));
+$('copy-src').addEventListener('click', () => { flushInputNow(); copy($('copy-src'), source()); });
 $('save').addEventListener('click', () => {
+  flushInputNow();
   bigCanvas(N, 100).toBlob((blob) => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `peek-${you.name.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(0, 40) || 'me'}.png`;
@@ -596,14 +833,26 @@ $('save').addEventListener('click', () => {
   });
   if (!you.empty) stage.hop();
 });
-$('stage').addEventListener('click', () => { if (!you.empty) stage.duck(N); });
+$('stage').addEventListener('click', () => { flushInputNow(); if (!you.empty) stage.duck(N); });
 
 /* ---------- putting a name on the page ---------- */
 
+let ranksNear = false, ranksDirty = true;
+let installNear = false, installDirty = true;
+new IntersectionObserver((es) => {
+  ranksNear = es[0].isIntersecting;
+  if (ranksNear && ranksDirty) { ranksDirty = false; drawRolls(); rankYou(); }
+}, { rootMargin: '300px 0px' }).observe($('ranks'));
+new IntersectionObserver((es) => {
+  installNear = es[0].isIntersecting;
+  if (installNear && installDirty) { installDirty = false; code(); sizeViews.forEach((v) => v.set(N)); }
+}, { rootMargin: '300px 0px' }).observe($('install'));
+
 let settle = 0;
 function everythingElse() {
-  readout(); markWall(); drawRolls(); rankYou(); crowdSay(); code();
-  sizeViews.forEach((v) => v.set(N));
+  readout(); markWall(); crowdSay();
+  if (ranksNear) { ranksDirty = false; drawRolls(); rankYou(); } else { ranksDirty = true; cancelRankSearch(); }
+  if (installNear) { installDirty = false; code(); sizeViews.forEach((v) => v.set(N)); } else installDirty = true;
   clearTimeout(settle);
   settle = setTimeout(() => {
     $('favicon').href = bigCanvas(N, 4).toDataURL();
@@ -616,10 +865,28 @@ function setName(raw, from = 5) {
   if (you.empty) { stage.duck(null); logo.duck(null); barPeek.duck(null); readout(); return; }
   you.name = raw; you.pair = null; N = numberOf();
   stage.pop(N, from); logo.pop(N, 5); barPeek.pop(N, 5);
-  if (wallSeen) drawWall(wallNear ? 'type' : 'still');
+  if (wallSeen) {
+    if (wallNear) drawWall('type');
+    else wallDirty = true;
+  }
   everythingElse();
 }
-for (const [a, b] of [['name', 'name2'], ['name2', 'name']]) $(a).addEventListener('input', () => { $(b).value = $(a).value; setName($(a).value); });
+let inputRaf = 0, pendingRaw = null;
+function flushInput() {
+  inputRaf = 0;
+  if (pendingRaw === null) return;
+  const raw = pendingRaw; pendingRaw = null;
+  setName(raw);
+}
+function flushInputNow() {
+  if (inputRaf) { cancelAnimationFrame(inputRaf); flushInput(); }
+}
+for (const [a, b] of [['name', 'name2'], ['name2', 'name']]) $(a).addEventListener('input', () => {
+  const val = $(a).value;
+  $(b).value = val;
+  pendingRaw = val;
+  if (!inputRaf) inputRaf = requestAnimationFrame(flushInput);
+});
 
 function fromHash() {
   const q = new URLSearchParams(location.hash.slice(1)), n = q.get('n'), c = q.get('c');
@@ -629,7 +896,7 @@ function fromHash() {
   N = numberOf();
   return true;
 }
-addEventListener('hashchange', () => { if (fromHash()) { $('name').value = $('name2').value = you.name; stage.pop(N, 12); logo.set(N); barPeek.set(N); if (wallSeen) drawWall('still'); everythingElse(); } });
+addEventListener('hashchange', () => { if (fromHash()) { $('name').value = $('name2').value = you.name; stage.pop(N, 12); logo.set(N); barPeek.set(N); if (wallSeen) { if (wallNear) drawWall('still'); else wallDirty = true; } everythingElse(); } });
 
 /* ---------- start ---------- */
 
@@ -638,7 +905,6 @@ $('name').value = $('name2').value = you.name;
 $('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('dark').textContent = PAIRS.length - LIGHT;
 logo.set(N); barPeek.set(N); stage.hide(N);
 stage.pop(N, 12, 120, 620);
-wall.forEach((w, i) => w.v.hide(withPair(N, i)));
 everythingElse();
 onSeen($('wall'), () => { wallSeen = true; drawWall('wave'); }, '-15% 0px');
 /* the crowd fits itself under its headline, so wait for the real font before measuring */

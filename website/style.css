@@ -132,9 +132,9 @@ section[id] { scroll-margin-top: 64px; }
 
 /* ---------- colours ---------- */
 .colours { padding: clamp(72px, 7vw, 128px) 0 clamp(48px, 4.4vw, 80px); }
-.wall { --cols: 19; --cell: calc((100vw - 2 * var(--gut)) / var(--cols) - 4px); --cell: round(down, calc((100vw - 2 * var(--gut)) / var(--cols) - 3px), 12px); display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); justify-content: space-between; row-gap: calc((100vw - 2 * var(--gut) - var(--cols) * var(--cell)) / (var(--cols) - 1)); padding: 0 var(--gut); margin-top: clamp(32px, 3.4vw, 64px); }
-.swatch { position: relative; width: var(--cell); height: var(--cell); }
-.swatch canvas { width: 100%; height: 100%; }
+.wall { position: relative; --cols: 19; --cell: calc((100vw - 2 * var(--gut)) / var(--cols) - 4px); --cell: round(down, calc((100vw - 2 * var(--gut)) / var(--cols) - 3px), 12px); display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); justify-content: space-between; row-gap: calc((100vw - 2 * var(--gut) - var(--cols) * var(--cell)) / (var(--cols) - 1)); padding: 0 var(--gut); margin-top: clamp(32px, 3.4vw, 64px); }
+.wall-cv { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
+.swatch { position: relative; z-index: 1; width: var(--cell); height: var(--cell); }
 .swatch::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 0 0 var(--ink); transition: box-shadow 140ms var(--out); pointer-events: none; }
 .swatch[aria-checked=true] { z-index: 2; }
 .swatch[aria-checked=true]::after { box-shadow: 0 0 0 5px var(--yellow), 0 0 0 7px var(--ink); }
