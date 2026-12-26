@@ -24,6 +24,9 @@ fn choose(input: &str, set: u32) -> Peek {
     let mut roll = Roller::new(&input.trim_matches(space).to_lowercase());
     let [pose, wear, mut head, mut eyes] =
         CHANCES[set as usize - 1].map(|chances| roll.choose(chances.iter().copied()));
+    if head == 2 && (pose != 0 || wear != 0 || eyes == 2) {
+        head = 0; // dyed hair is for a Peek that wears nothing and just looks in
+    }
     if wear == 1 {
         head = 0; // small things need flat hair
     }

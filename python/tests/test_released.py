@@ -15,7 +15,7 @@ from peeks._blocks import BLOCKS
 from peeks._tables import CHANCES
 
 RELEASED = [
-    {"layout": "e541761ec3c24d2a", "pictures": "d246e100ea8359ab", "numbers": "8ac68c537b3d54b6"},
+    {"layout": "e541761ec3c24d2a", "step": 1009, "pictures": "d246e100ea8359ab", "numbers": "8ac68c537b3d54b6"},
 ]
 
 
@@ -27,11 +27,11 @@ class Released(unittest.TestCase):
             self.assertEqual(f"{fnv(chances + blocks):016x}", released["layout"])
 
     def test_pictures_never_change(self):
-        """Every face once, and then a spread of the numbers over all the pairs."""
+        """Every face once, but at most 50,000 of a block, and then every so many numbers, over all the pairs."""
         for set, released in enumerate(RELEASED, 1):
             mine = [block for block in BLOCKS if block.set == set]
-            sample = [n for b in mine for n in range(b.start, b.start + b.faces)]
-            sample += range(mine[0].start, mine[-1].start + mine[-1].faces * mine[-1].pairs, 1009)
+            sample = [n for b in mine for n in range(b.start, b.start + b.faces, -(-b.faces // 50_000))]
+            sample += range(mine[0].start, mine[-1].start + mine[-1].faces * mine[-1].pairs, released["step"])
             with ProcessPoolExecutor(os.cpu_count()) as pool:
                 parts = pool.map(digests, (sample[i : i + 5000] for i in range(0, len(sample), 5000)))
                 self.assertEqual(fnv_of(digest for part in parts for digest in part), released["pictures"])

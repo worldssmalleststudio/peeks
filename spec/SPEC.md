@@ -49,11 +49,12 @@ From here on, `roll(m)` is the next number, `% m`.
 set you want. Without a wish that is `defaultSet`. Take `roll(1000)`, take each `chance` off it, and stop at the first that is more than what is left. After all
 four rolls, change what does not go together, in this order:
 
-1. Wear 1 makes head 0.
-2. Wear 0 with pose 1 or 2 makes head 1.
-3. Eyes 2 become 0 with head 1 or pose 3.
-4. Eyes 3 become 0 with pose 3.
-5. Wear 2 with head 1 makes eyes 0.
+1. Head 2 becomes 0 unless pose and wear are 0 and eyes are not 2.
+2. Wear 1 makes head 0.
+3. Wear 0 with pose 1 or 2 makes head 1.
+4. Eyes 2 become 0 with head 1 or pose 3.
+5. Eyes 3 become 0 with pose 3.
+6. Wear 2 with head 1 makes eyes 0.
 
 **Choose the Peek.** Take the `blocks` with these four `parts`, from this set and the ones before it, in order. Roll below the
 sum of their weights, and choose one in the same way by its `weight`. Then, with 64-bit numbers and the first roll first:
@@ -64,7 +65,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 56,923,559 Peeks, numbered from 0. All faces of all blocks together, there are 448217. A signed 32-bit number is
+There are 413,143,319 Peeks, numbered from 0. All faces of all blocks together, there are 3253097. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -72,9 +73,10 @@ A number belongs to the last block whose `start` is not above it. In that block,
 of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
-later set: one with the same parts, and the same `accessory` or `catMouth`.
+later set: one with the same parts, and the same `accessory`, `catMouth` or `dyed`.
 
-A block has the four parts, its stars, and the `accessory` as a position in `accessories`, if it has one. 0, 1 and 2 stars
+A block has the four parts, its stars, and the `accessory` as a position in `accessories`, or `dyed` as a
+position in the list `dyed`, if it has one. 0, 1 and 2 stars
 are the first three `ranks`, 3 and 4 the next, 5 or more the last. The names of parts and ranks are only labels and may
 change.
 
@@ -135,6 +137,30 @@ A look is a digit from the list in `looks` for the eyes part. The columns are `a
 `y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 and 8 also look at `a+1` and
 `b-1`. For the heads from `firstHighHead` on, `y` is at least `d + 5`.
 
+### Head: dyed hair
+
+Digits, with `dyed` as the way:
+
+1. A pattern from as many as `patterns` says for this way.
+2. A shape from `haircuts`. Only those with every digit below 7 in columns 1 to 10 count, and with every digit above 2.
+3. A dye of 4.
+4. A look, from the whole list for the eyes.
+
+Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y` below the digit `e` of its column, is dyed if:
+
+| Way | Pattern `p` | |
+| --- | --- | --- |
+| 0, stripe | 0 to 11 | `x = p` |
+| | 12 to 22 | `x` is `p-12` or one more |
+| | 23 to 33 | `x` is `p-23 + y/2` or one more |
+| | 34 to 44 | `x` is `p-34 - y/2` or one more |
+| 1, patch | 0 to 9 | `x` is `p`, `p+1` or `p+2`, and `y` is above 1, or above 0 for `p+1` |
+| 2, half | 0 and 1 | `x` is below 6 for 0, and above 5 for 1 |
+| 3, tips | 0 | `y` is `e-1`, or also `e-2` if `e` is above 4 |
+
+The colour is one of the `dyes`. The line of the pair in `dyeOf` has their positions, one digit each. Take the one at the
+position of the dye digit. If that line starts with 0, which is white, and a dyed cell is in column 0 or 11, take the next one.
+
 ### Head: nothing to wear, pose 3
 
 A shape from the list in `steps` for the head part, the eyes from `0 1 2`, or from `4 5` with eyes 1, the mouth from `1 3 4`,
@@ -183,7 +209,7 @@ under the middle of the pixel.
 ```
 
 then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` without one or with an empty one. Then
-`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue and the letters in order, then `</svg>`.
+`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue and the letters in order or the dye, then `</svg>`.
 
 - Each path covers exactly the cells of its colour. One without cells is left out.
 - Cells become rectangles written `Mx yhWvHh-Wz`. Go through the cells row by row. From each one that is not covered yet,

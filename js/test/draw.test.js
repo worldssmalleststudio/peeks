@@ -4,7 +4,7 @@ import { NEWEST_SET, PAIRS, pairOf, pairsOf, peekNumber, peekSvg, rankOf, withPa
 import { colours, facesOf, sample } from './helpers.js';
 
 const sets = Array.from({ length: NEWEST_SET }, (_, i) => i + 1);
-const numbers = sets.flatMap(sample);
+const numbers = sets.flatMap((set) => sample(set, 5003));
 const pictures = new Map(numbers.map((n) => [n, colours(n)]));
 const rgb = (css) => parseInt(css.slice(1), 16);
 

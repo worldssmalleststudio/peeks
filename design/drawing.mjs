@@ -471,8 +471,13 @@ every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, 
   if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 2);
 }))));
 
-// Set 2: more things to wear.
+// Set 2: more things to wear, and dyed hair.
 SETS.push(structuredClone(SETS[0]));
+SETS[1].HEADS = [
+  { name: 'Plain hair', chance: 840, stars: 0 },
+  { name: 'Ears or a tuft', chance: 120, stars: 1 },
+  { name: 'Dyed hair', chance: 40, stars: 2 },
+];
 every(POSES, (pose) => every(EYES, (eyes) => {
   if (pose === 3 && eyes > 1) return;
   const things = ACCESSORIES.filter(({ set }) => set === 2);
@@ -482,6 +487,7 @@ every(POSES, (pose) => every(EYES, (eyes) => {
     for (const { name } of things.filter(({ over }) => over)) release(2, [pose, 2, head, 0], name, 2);
   });
 }));
+for (const eyes of [0, 1, 3]) for (const { name, weight } of DYED) release(2, [0, 0, 2, eyes], name, weight);
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
 export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

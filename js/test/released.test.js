@@ -8,10 +8,10 @@ import { colours, digestOf, fnv, sample } from './helpers.js';
 // What must stay as it is for each released set. The Rust and Python tests have the same values. If one of these fails,
 // people would get another face than the one they have: change the code back, not the value. A new set adds a line.
 const RELEASED = [
-  { layout: 'e541761ec3c24d2a', pictures: 'd246e100ea8359ab', numbers: '8ac68c537b3d54b6' },
+  { layout: 'e541761ec3c24d2a', step: 1009, pictures: 'd246e100ea8359ab', numbers: '8ac68c537b3d54b6' },
 ];
 
-RELEASED.forEach(({ layout, pictures, numbers }, i) => {
+RELEASED.forEach(({ layout, step, pictures, numbers }, i) => {
   const set = i + 1;
   test(`the chances and blocks of set ${set} never change`, () => {
     const blocks = BLOCKS.filter((b) => b.set === set).map((b) => [
@@ -21,7 +21,7 @@ RELEASED.forEach(({ layout, pictures, numbers }, i) => {
   });
 
   test(`the pictures of set ${set} never change`, () => {
-    assert.equal(digestOf(sample(set).map((n) => colours(n))), pictures);
+    assert.equal(digestOf(sample(set, step).map((n) => colours(n))), pictures);
   });
 
   test(`names and ids get the same Peek from set ${set} forever`, () => {

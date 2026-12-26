@@ -13,17 +13,21 @@ export function placeOf(n) {
   return { block, face: (n - block.start) % block.faces };
 }
 
-/** Every face of a set, in the first pair it comes in. */
+/** Every face of a set, in the first pair it comes in, but at most 50,000 of a block. */
 export function facesOf(set) {
-  return BLOCKS.filter((b) => b.set === set).flatMap((b) => Array.from({ length: b.faces }, (_, i) => b.start + i));
+  const out = [];
+  for (const b of BLOCKS.filter((b) => b.set === set)) {
+    for (let i = 0; i < b.faces; i += Math.ceil(b.faces / 50_000)) out.push(b.start + i);
+  }
+  return out;
 }
 
-/** Every face of a set once, and then a spread of its numbers over all the pairs. */
-export function sample(set) {
+/** The faces of a set, and then every so many of its numbers, over all the pairs. */
+export function sample(set, step) {
   const mine = BLOCKS.filter((b) => b.set === set);
-  const out = facesOf(set);
   const last = mine.at(-1);
-  for (let n = mine[0].start; n < last.start + last.faces * last.pairs; n += 1009) out.push(n);
+  const out = facesOf(set);
+  for (let n = mine[0].start; n < last.start + last.faces * last.pairs; n += step) out.push(n);
   return out;
 }
 

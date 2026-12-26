@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **56,923,559 different Peeks:** 448,217 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **413,143,319 different Peeks:** 3,253,097 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -54,7 +54,7 @@ More in [python/README.md](python/README.md).
 
 ## Two people can get the same Peek
 
-The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,500 people there is
+The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,400 people there is
 an even chance that at least two of them match. If that is fine, just draw from the email every time.
 
 If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
@@ -102,7 +102,8 @@ Every Peek has four parts, and each part has its own chance and its own stars.
 | | Something small, like a bow or a fried egg | 12 in 100 | 1 |
 | | Something special, like a crown or ski goggles | 3.5 in 100 | 3 |
 | Head | Plain hair | 84 in 100 | 0 |
-| | Ears or a tuft | 16 in 100 | 1 |
+| | Ears or a tuft | 12 in 100 | 1 |
+| | Dyed hair | 4 in 100 | 2 |
 | Eyes | Both open | 87.9 in 100 | 0 |
 | | Wink or twitch | 10 in 100 | 1 |
 | | UwU | 2 in 100 | 2 |
@@ -114,9 +115,9 @@ given out before a rank is full.
 | Rank | Stars | Chance | Room |
 | --- | --- | --- | --- |
 | Common | 0 | 57 in 100 | 1,630,815 |
-| Uncommon | 1 | 27 in 100 | 3,231,270 |
-| Rare | 2 | 11 in 100 | 9,260,030 |
-| Epic | 3 or 4 | 4.9 in 100 | 17,884,800 |
+| Uncommon | 1 | 24 in 100 | 3,231,270 |
+| Rare | 2 | 14 in 100 | 273,552,110 |
+| Epic | 3 or 4 | 5.2 in 100 | 76,153,920 |
 | Mythic | 5 or more | 0.51 in 100 | 19,538,040 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will

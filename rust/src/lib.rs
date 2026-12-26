@@ -22,7 +22,7 @@ mod text;
 pub use motion::Edge;
 pub use sets::set_for;
 pub use svg::Svg;
-use tables::{ACCESSORIES, BLOCKS, COLOURS};
+use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED};
 pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 
 /// How many sets of designs there are. Every release of new designs adds one.
@@ -59,6 +59,8 @@ struct Block {
 enum Extra {
     Nothing,
     CatMouth,
+    /// Position in [`DYED`].
+    Dyed(usize),
     /// Position in [`ACCESSORIES`].
     Accessory(usize),
 }
@@ -237,10 +239,11 @@ impl Peek {
         }
     }
 
-    /// What this Peek wears, for example `"crown"`. Colours do not matter.
+    /// What this Peek wears, for example `"crown"`, or how its hair is dyed. Colours do not matter.
     pub fn wears(self) -> Option<&'static str> {
         match self.block().extra {
             Extra::Accessory(i) => Some(ACCESSORIES[i].name),
+            Extra::Dyed(i) => Some(DYED[i].0),
             _ => None,
         }
     }

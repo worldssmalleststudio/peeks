@@ -1374,6 +1374,38 @@ pub(crate) static TRACKS: [Track; 114] = [
     },
 ];
 
+/// The dyes for hair.
+pub(crate) static DYES: [u32; 9] = [0xffffff, 0xffc83d, 0xff7eb0, 0x7fd3ff, 0x7be0a8, 0xb79bff, 0xe5383b, 0x2f62d6, 0x6c44cc];
+
+/// The dyes of each colour pair, as positions in that list. There are four, and one more if the first is white.
+pub(crate) static DYE_OF: [&[usize]; 127] = [
+    &[3, 4, 7, 8], &[0, 3, 5, 7, 8], &[3, 5, 7, 8], &[0, 3, 5, 7, 8], &[0, 3, 5, 7, 8], &[0, 4, 5, 7, 8],
+    &[3, 5, 7, 8], &[0, 3, 5, 7, 8], &[0, 3, 5, 7, 8], &[0, 3, 5, 7, 8], &[0, 1, 5, 7, 8], &[2, 5, 7, 8],
+    &[0, 2, 5, 7, 8], &[0, 2, 3, 5, 7], &[0, 3, 5, 7, 8], &[0, 2, 4, 5, 7], &[0, 2, 5, 6, 7], &[0, 5, 6, 7, 8],
+    &[0, 2, 3, 5, 7], &[0, 2, 5, 6, 7], &[0, 1, 2, 6, 7], &[3, 5, 7, 8], &[0, 3, 5, 7, 8], &[2, 5, 7, 8],
+    &[2, 5, 7, 8], &[0, 2, 5, 7, 8], &[0, 2, 5, 7, 8], &[0, 2, 5, 6, 8], &[2, 5, 6, 8], &[0, 2, 3, 5, 6],
+    &[0, 2, 5, 6, 8], &[2, 3, 5, 6], &[0, 2, 5, 6, 8], &[2, 5, 6, 8], &[2, 5, 6, 8], &[0, 2, 3, 5, 6],
+    &[0, 4, 5, 6, 8], &[0, 1, 2, 5, 6], &[2, 3, 5, 6], &[0, 2, 3, 5, 6], &[0, 2, 3, 5, 6], &[0, 2, 5, 6, 8],
+    &[0, 1, 2, 5, 6], &[2, 3, 4, 6], &[0, 2, 3, 5, 6], &[0, 2, 3, 5, 6], &[0, 1, 2, 4, 6], &[2, 3, 4, 6],
+    &[0, 1, 2, 4, 6], &[0, 2, 3, 4, 6], &[0, 1, 2, 4, 6], &[0, 1, 2, 6, 7], &[0, 2, 5, 6, 7], &[0, 2, 3, 5, 6],
+    &[0, 4, 5, 6, 7], &[0, 1, 2, 6, 7], &[0, 1, 2, 5, 6], &[0, 2, 3, 5, 6], &[2, 3, 5, 6], &[0, 1, 2, 5, 6],
+    &[0, 1, 2, 4, 6], &[2, 3, 4, 6], &[0, 2, 3, 5, 6], &[0, 2, 4, 5, 6], &[0, 1, 2, 5, 6], &[0, 1, 2, 4, 6],
+    &[0, 2, 4, 5, 6], &[0, 2, 3, 5, 6], &[0, 2, 3, 5, 6], &[0, 1, 2, 5, 6], &[0, 4, 5, 7, 8], &[3, 4, 7, 8],
+    &[0, 3, 5, 7, 8], &[0, 3, 5, 7, 8], &[0, 1, 5, 7, 8], &[0, 2, 5, 6, 7], &[0, 1, 6, 7, 8], &[2, 5, 6, 7],
+    &[0, 2, 5, 6, 7], &[0, 5, 6, 7, 8], &[3, 4, 7, 8], &[0, 1, 4, 7, 8], &[0, 3, 4, 7, 8], &[0, 2, 4, 5, 7],
+    &[2, 3, 5, 7], &[0, 2, 3, 5, 7], &[0, 2, 3, 5, 7], &[0, 1, 2, 4, 5], &[0, 1, 2, 4, 5], &[1, 3, 4, 5],
+    &[0, 2, 3, 4, 5], &[0, 1, 2, 4, 6], &[0, 1, 2, 5, 6], &[0, 2, 4, 5, 6], &[0, 2, 3, 5, 6], &[0, 1, 2, 5, 6],
+    &[1, 2, 4, 6], &[0, 2, 3, 5, 6], &[0, 1, 2, 4, 6], &[2, 5, 6, 8], &[2, 5, 6, 8], &[0, 2, 5, 6, 8],
+    &[0, 2, 5, 6, 8], &[0, 1, 2, 5, 6], &[2, 3, 4, 5], &[0, 1, 2, 5, 6], &[0, 2, 4, 5, 6], &[0, 3, 4, 5, 7],
+    &[3, 4, 5, 7], &[0, 1, 2, 4, 7], &[0, 1, 2, 5, 7], &[0, 2, 5, 6, 8], &[0, 2, 3, 5, 6], &[0, 2, 3, 5, 6],
+    &[0, 1, 2, 5, 6], &[1, 2, 5, 6], &[4, 5, 7, 8], &[2, 6, 7, 8], &[1, 2, 4, 6], &[2, 5, 7, 8],
+    &[5, 6, 7, 8], &[2, 6, 7, 8], &[5, 6, 7, 8], &[0, 4, 6, 7, 8], &[0, 3, 4, 7, 8], &[5, 6, 7, 8],
+    &[1, 6, 7, 8],
+];
+
+/// How hair is dyed, and how many patterns there are for each haircut.
+pub(crate) static DYED: [(&str, usize); 4] = [("dyed stripe", 45), ("dyed patch", 10), ("dyed half", 2), ("dyed tips", 1)];
+
 /// How many sets of designs there are.
 pub(crate) const NEWEST_SET: u32 = 2;
 
@@ -1381,16 +1413,16 @@ pub(crate) const NEWEST_SET: u32 = 2;
 pub(crate) const DEFAULT_SET: u32 = 2;
 
 /// How many different Peeks there are.
-pub(crate) const COUNT: u32 = 56923559;
+pub(crate) const COUNT: u32 = 413143319;
 
 /// For each set, the chances of every pose, wear, head and eyes, out of 1,000.
 pub(crate) static CHANCES: [[&[u32]; 4]; 2] = [
     [&[907, 45, 45, 3], &[845, 120, 35], &[840, 160], &[879, 100, 1, 20]],
-    [&[907, 45, 45, 3], &[845, 120, 35], &[840, 160], &[879, 100, 1, 20]],
+    [&[907, 45, 45, 3], &[845, 120, 35], &[840, 120, 40], &[879, 100, 1, 20]],
 ];
 
 /// A block is one drawing in a range of colour pairs. They are in the order of their numbers.
-pub(crate) static BLOCKS: [Block; 444] = [
+pub(crate) static BLOCKS: [Block; 456] = [
     Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::Nothing, weight: 8, stars: 0, start: 0, faces: 11193, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::CatMouth, weight: 2, stars: 0, start: 1421511, faces: 2988, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 1, parts: [0, 0, 0, 1], extra: Extra::Nothing, weight: 8, stars: 1, start: 1800987, faces: 2952, first_pair: 0, pairs: 127, named: 115 },
@@ -1835,6 +1867,18 @@ pub(crate) static BLOCKS: [Block; 444] = [
     Block { set: 2, parts: [3, 2, 0, 1], extra: Extra::Accessory(27), weight: 2, stars: 9, start: 56411495, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 2, parts: [3, 2, 0, 1], extra: Extra::Accessory(28), weight: 2, stars: 9, start: 56630951, faces: 576, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 2, parts: [3, 2, 0, 1], extra: Extra::Accessory(29), weight: 2, stars: 9, start: 56704103, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 0], extra: Extra::Dyed(0), weight: 6, stars: 2, start: 56923559, faces: 1783080, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 0], extra: Extra::Dyed(1), weight: 2, stars: 2, start: 283374719, faces: 396240, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 0], extra: Extra::Dyed(2), weight: 2, stars: 2, start: 333697199, faces: 79248, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 0], extra: Extra::Dyed(3), weight: 1, stars: 2, start: 343761695, faces: 39624, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 1], extra: Extra::Dyed(0), weight: 6, stars: 3, start: 348793943, faces: 336960, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 1], extra: Extra::Dyed(1), weight: 2, stars: 3, start: 391587863, faces: 74880, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 1], extra: Extra::Dyed(2), weight: 2, stars: 3, start: 401097623, faces: 14976, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 1], extra: Extra::Dyed(3), weight: 1, stars: 3, start: 402999575, faces: 7488, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(0), weight: 6, stars: 4, start: 403950551, faces: 56160, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(1), weight: 2, stars: 4, start: 411082871, faces: 12480, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(2), weight: 2, stars: 4, start: 412667831, faces: 2496, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(3), weight: 1, stars: 4, start: 412984823, faces: 1248, first_pair: 0, pairs: 127, named: 115 },
 ];
 
 /// Which way a Peek looks in.
@@ -1853,9 +1897,10 @@ pub static WEAR: [Part; 3] = [
 ];
 
 /// The kinds of head.
-pub static HEADS: [Part; 2] = [
+pub static HEADS: [Part; 3] = [
     Part { name: "Plain hair", chance: 840, stars: 0 },
-    Part { name: "Ears or a tuft", chance: 160, stars: 1 },
+    Part { name: "Ears or a tuft", chance: 120, stars: 1 },
+    Part { name: "Dyed hair", chance: 40, stars: 2 },
 ];
 
 /// The kinds of eyes.
@@ -1869,10 +1914,10 @@ pub static EYES: [Part; 4] = [
 /// The ranks, from the most common to the rarest.
 pub static RANKS: [Rank; 5] = [
     Rank { name: "Common", chance: 565.8901794, room: 1630815 },
-    Rank { name: "Uncommon", chance: 267.960452, room: 3231270 },
-    Rank { name: "Rare", chance: 112.439612, room: 9260030 },
-    Rank { name: "Epic", chance: 48.5621802, room: 17884800 },
-    Rank { name: "Mythic", chance: 5.1475764, room: 19538040 },
+    Rank { name: "Uncommon", chance: 240.982644, room: 3231270 },
+    Rank { name: "Rare", chance: 136.3211034, room: 273552110 },
+    Rank { name: "Epic", chance: 51.7119284, room: 76153920 },
+    Rank { name: "Mythic", chance: 5.0941448, room: 19538040 },
 ];
 
 /// A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
@@ -1883,13 +1928,13 @@ pub(crate) static WALKS: [Walk; 9] = [
     Walk { set: 1, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 102840, face_step: 63559 },
     Walk { set: 1, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 123792, face_step: 76511 },
     Walk { set: 2, rank: 1, first_pair: 0, pairs: 115, pair_step: 96, faces: 3048, face_step: 1885 },
-    Walk { set: 2, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 9720, face_step: 6007 },
-    Walk { set: 2, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 52680, face_step: 32561 },
+    Walk { set: 2, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 2307912, face_step: 1426369 },
+    Walk { set: 2, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 559368, face_step: 345709 },
     Walk { set: 2, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 46104, face_step: 28495 },
 ];
 
 /// For each set, how many of every 10,000 ids that count up get each rank.
 pub(crate) static QUOTAS: [[u32; 5]; 2] = [
     [5659, 2680, 1124, 486, 51],
-    [5659, 2680, 1124, 486, 51],
+    [5659, 2410, 1363, 517, 51],
 ];

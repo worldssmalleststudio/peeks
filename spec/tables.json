@@ -2419,7 +2419,7 @@
     {"name":"Stepping in","chance":3,"stars":5}
    ],
    "WEAR": [{"name":"Nothing","chance":845,"stars":0},{"name":"Something small","chance":120,"stars":1},{"name":"Something special","chance":35,"stars":3}],
-   "HEADS": [{"name":"Plain hair","chance":840,"stars":0},{"name":"Ears or a tuft","chance":160,"stars":1}],
+   "HEADS": [{"name":"Plain hair","chance":840,"stars":0},{"name":"Ears or a tuft","chance":120,"stars":1},{"name":"Dyed hair","chance":40,"stars":2}],
    "EYES": [
     {"name":"Both open","chance":879,"stars":0},
     {"name":"Wink or twitch","chance":100,"stars":1},
@@ -2428,10 +2428,10 @@
    ],
    "ranks": [
     {"name":"Common","chance":565.8901794,"room":1630815,"quota":5659},
-    {"name":"Uncommon","chance":267.960452,"room":3231270,"quota":2680},
-    {"name":"Rare","chance":112.439612,"room":9260030,"quota":1124},
-    {"name":"Epic","chance":48.5621802,"room":17884800,"quota":486},
-    {"name":"Mythic","chance":5.1475764,"room":19538040,"quota":51}
+    {"name":"Uncommon","chance":240.982644,"room":3231270,"quota":2410},
+    {"name":"Rare","chance":136.3211034,"room":273552110,"quota":1363},
+    {"name":"Epic","chance":51.7119284,"room":76153920,"quota":517},
+    {"name":"Mythic","chance":5.0941448,"room":19538040,"quota":51}
    ]
   }
  ],
@@ -2879,7 +2879,19 @@
   {"set":2,"parts":[3,2,0,1],"weight":2,"stars":9,"start":56192039,"faces":1728,"firstPair":0,"pairs":127,"named":115,"accessory":26},
   {"set":2,"parts":[3,2,0,1],"weight":2,"stars":9,"start":56411495,"faces":1728,"firstPair":0,"pairs":127,"named":115,"accessory":27},
   {"set":2,"parts":[3,2,0,1],"weight":2,"stars":9,"start":56630951,"faces":576,"firstPair":0,"pairs":127,"named":115,"accessory":28},
-  {"set":2,"parts":[3,2,0,1],"weight":2,"stars":9,"start":56704103,"faces":1728,"firstPair":0,"pairs":127,"named":115,"accessory":29}
+  {"set":2,"parts":[3,2,0,1],"weight":2,"stars":9,"start":56704103,"faces":1728,"firstPair":0,"pairs":127,"named":115,"accessory":29},
+  {"set":2,"parts":[0,0,2,0],"weight":6,"stars":2,"start":56923559,"faces":1783080,"firstPair":0,"pairs":127,"named":115,"dyed":0},
+  {"set":2,"parts":[0,0,2,0],"weight":2,"stars":2,"start":283374719,"faces":396240,"firstPair":0,"pairs":127,"named":115,"dyed":1},
+  {"set":2,"parts":[0,0,2,0],"weight":2,"stars":2,"start":333697199,"faces":79248,"firstPair":0,"pairs":127,"named":115,"dyed":2},
+  {"set":2,"parts":[0,0,2,0],"weight":1,"stars":2,"start":343761695,"faces":39624,"firstPair":0,"pairs":127,"named":115,"dyed":3},
+  {"set":2,"parts":[0,0,2,1],"weight":6,"stars":3,"start":348793943,"faces":336960,"firstPair":0,"pairs":127,"named":115,"dyed":0},
+  {"set":2,"parts":[0,0,2,1],"weight":2,"stars":3,"start":391587863,"faces":74880,"firstPair":0,"pairs":127,"named":115,"dyed":1},
+  {"set":2,"parts":[0,0,2,1],"weight":2,"stars":3,"start":401097623,"faces":14976,"firstPair":0,"pairs":127,"named":115,"dyed":2},
+  {"set":2,"parts":[0,0,2,1],"weight":1,"stars":3,"start":402999575,"faces":7488,"firstPair":0,"pairs":127,"named":115,"dyed":3},
+  {"set":2,"parts":[0,0,2,3],"weight":6,"stars":4,"start":403950551,"faces":56160,"firstPair":0,"pairs":127,"named":115,"dyed":0},
+  {"set":2,"parts":[0,0,2,3],"weight":2,"stars":4,"start":411082871,"faces":12480,"firstPair":0,"pairs":127,"named":115,"dyed":1},
+  {"set":2,"parts":[0,0,2,3],"weight":2,"stars":4,"start":412667831,"faces":2496,"firstPair":0,"pairs":127,"named":115,"dyed":2},
+  {"set":2,"parts":[0,0,2,3],"weight":1,"stars":4,"start":412984823,"faces":1248,"firstPair":0,"pairs":127,"named":115,"dyed":3}
  ],
  "walks": [
   {"set":1,"rank":0,"firstPair":0,"pairs":115,"pairStep":96,"faces":14181,"faceStep":8764},
@@ -2888,8 +2900,8 @@
   {"set":1,"rank":3,"firstPair":0,"pairs":115,"pairStep":96,"faces":102840,"faceStep":63559},
   {"set":1,"rank":4,"firstPair":0,"pairs":115,"pairStep":96,"faces":123792,"faceStep":76511},
   {"set":2,"rank":1,"firstPair":0,"pairs":115,"pairStep":96,"faces":3048,"faceStep":1885},
-  {"set":2,"rank":2,"firstPair":0,"pairs":115,"pairStep":96,"faces":9720,"faceStep":6007},
-  {"set":2,"rank":3,"firstPair":0,"pairs":115,"pairStep":96,"faces":52680,"faceStep":32561},
+  {"set":2,"rank":2,"firstPair":0,"pairs":115,"pairStep":96,"faces":2307912,"faceStep":1426369},
+  {"set":2,"rank":3,"firstPair":0,"pairs":115,"pairStep":96,"faces":559368,"faceStep":345709},
   {"set":2,"rank":4,"firstPair":0,"pairs":115,"pairStep":96,"faces":46104,"faceStep":28495}
  ]
 }

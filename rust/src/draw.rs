@@ -1,7 +1,7 @@
 //! From a number to a picture.
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS, MAX_COLOURS, NINJA,
-    STEP_SHAPES, TRACKS,
+    ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS,
+    MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
 };
 use crate::{rgba, Extra, Over, Peek, Track};
 use alloc::vec::Vec;
@@ -35,7 +35,7 @@ impl Peek {
     }
 
     /// Draws the 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink,
-    /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory.
+    /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory or the dye.
     pub(crate) fn draw(self) -> ([u32; MAX_COLOURS], [u8; 144]) {
         let (block, _, face) = self.place();
         let [pose, _, head, eyes] = block.parts;
@@ -44,6 +44,7 @@ impl Peek {
         let mut digits = Digits(face as usize);
         let side = if pose == 1 { digits.next(2) } else { 0 };
         let mut own: &[usize] = &[];
+        let mut dye = None;
 
         match block.extra {
             Extra::Accessory(i) if ACCESSORIES[i].over != Over::Nothing => {
@@ -106,7 +107,22 @@ impl Peek {
             _ => {
                 let cat = block.extra == Extra::CatMouth;
                 let (top, least);
-                if head == 0 {
+                if let Extra::Dyed(way) = block.extra {
+                    let pattern = digits.next(DYED[way].1);
+                    let mut haircuts = HAIRCUTS.iter().filter(|rows| {
+                        rows[1..11].iter().all(|&r| r < b'7') && rows.iter().all(|&r| r > b'2')
+                    });
+                    let digit = digits.next(haircuts.clone().count());
+                    let shape = haircuts.nth(digit).expect("the digit is below the count");
+                    top = cells.body(shape, 0);
+                    least = 0;
+                    let which = digits.next(4);
+                    let edge = cells.dye(way, pattern, &top);
+                    // White comes first, and would vanish into a white page at the edge.
+                    let dyes = DYE_OF[self.pair() as usize];
+                    let which = which + usize::from(edge && dyes[0] == 0);
+                    dye = Some(DYES[dyes[which]]);
+                } else if head == 0 {
                     // Boom, UwU and a cat mouth need room below the hair.
                     let middle = match eyes {
                         2 => 3..9,
@@ -132,7 +148,7 @@ impl Peek {
                     least = if i < FIRST_HIGH_HEAD { 0 } else { down + 4 };
                 }
                 let look = digits.look(eyes, |[.., mouth]| {
-                    head == 1 || eyes > 0 || cat == (mouth > 4)
+                    head > 0 || eyes > 0 || cat == (mouth > 4)
                 });
                 let [a, b] = [2 + look[1], 9 - look[1]];
                 // The first row below the hair where the eyes fit. Smiling ones and UwU
@@ -177,6 +193,9 @@ impl Peek {
         for (colour, &track) in rest.iter_mut().zip(own) {
             let Track { colours, pairs } = &TRACKS[track];
             *colour = colours[pairs.get(pair).map_or(0, |&i| usize::from(i - b'0'))];
+        }
+        if let Some(dye) = dye {
+            rest[0] = dye;
         }
         (colours, cells.0)
     }
@@ -233,6 +252,38 @@ impl Cells {
             (top..GRID).for_each(|y| self.set(x, y, 1));
         }
         top
+    }
+
+    /// Dyes hair in one of the patterns of a way in [`DYED`], above the row where the face starts in
+    /// each column. Says if it reaches the edge.
+    fn dye(&mut self, way: usize, pattern: usize, top: &[usize; GRID]) -> bool {
+        let mut edge = false;
+        for (x, &end) in top.iter().enumerate() {
+            for y in 0..end {
+                let dyed = match way {
+                    0 if pattern < GRID => x == pattern,
+                    0 => {
+                        // two columns wide: straight, or slanted to one side or the other
+                        let left = (pattern - GRID) % 11;
+                        match (pattern - GRID) / 11 {
+                            0 => x == left || x == left + 1,
+                            1 => x == left + y / 2 || x == left + y / 2 + 1,
+                            _ => x + y / 2 == left || x + y / 2 == left + 1,
+                        }
+                    }
+                    1 => {
+                        (pattern..pattern + 3).contains(&x) && (y > 1 || x == pattern + 1 && y > 0)
+                    }
+                    2 => (x > 5) == (pattern == 1),
+                    _ => y + if end > 4 { 2 } else { 1 } >= end,
+                };
+                if dyed {
+                    self.set(x, y, 5);
+                    edge |= x % 11 == 0;
+                }
+            }
+        }
+        edge
     }
 
     fn mirror(&mut self) {

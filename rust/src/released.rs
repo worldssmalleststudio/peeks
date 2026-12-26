@@ -6,12 +6,14 @@ use alloc::format;
 
 struct Released {
     layout: u64,
+    step: usize,
     pictures: u64,
     numbers: u64,
 }
 
 const RELEASED: [Released; 1] = [Released {
     layout: 0xe541_761e_c3c2_4d2a,
+    step: 1009,
     pictures: 0xd246_e100_ea83_59ab,
     numbers: 0x8ac6_8c53_7b3d_54b6,
 }];
@@ -47,14 +49,16 @@ fn chances_and_blocks_never_change() {
     }
 }
 
-/// Every face once, and then a spread of the numbers over all the pairs.
+/// Every face once, but at most 50,000 of a block, and then every so many numbers, over all the
+/// pairs.
 #[test]
 fn pictures_never_change() {
     for (set, released) in sets() {
         let first = blocks_of(set).next().unwrap().start;
         let last = blocks_of(set).last().unwrap();
-        let faces = blocks_of(set).flat_map(|b| b.start..b.start + b.faces);
-        let spread = (first..last.start + last.faces * last.pairs).step_by(1009);
+        let faces = blocks_of(set)
+            .flat_map(|b| (b.start..b.start + b.faces).step_by(b.faces.div_ceil(50_000) as usize));
+        let spread = (first..last.start + last.faces * last.pairs).step_by(released.step);
         let digests = faces.chain(spread).flat_map(|n| {
             let pixels = Peek::from_number(n).unwrap().pixels();
             let digest = fnv(pixels.map(|[r, g, b, _]| u32::from_be_bytes([0, r, g, b])));
