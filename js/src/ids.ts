@@ -1,6 +1,6 @@
 import { ALL_WALKS, numberAt } from './ranks.js';
-import { DEFAULT_SET, checkSet } from './sets.js';
-import { QUOTAS } from './tables.js';
+import { checkSet } from './sets.js';
+import { QUOTAS, DEFAULT_SET } from './tables.js';
 
 /** Every bit of a 32-bit number changes about half of the others. This is the end of MurmurHash3. */
 function mix(h: number): number {

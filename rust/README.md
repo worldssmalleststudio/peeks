@@ -41,12 +41,12 @@ New designs come in sets, and a number always gives the same picture. So save th
 ```rust
 use peeks::{set_for, Peek};
 
-let upgrades = []; // when your app went over to set 2, then to set 3
+let upgrades = ["2026-12-01"]; // when your app started with set 2, and later when it went over to set 3
 let peek = Peek::of_set("mia@example.com", set_for(&"2026-12-31", &upgrades)).unwrap();
 assert_eq!(peek, Peek::of("mia@example.com"));
 ```
 
-Without one it is set 1, until a new major version, or a new 0.x before 1.0.
+Without one it is set 2, until a new major version, or a new 0.x before 1.0.
 [More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
 
 ## Nobody shares a face

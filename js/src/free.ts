@@ -1,7 +1,7 @@
 import { blockOf } from './blocks.js';
 import { ALL_WALKS, numberAt, rankOf } from './ranks.js';
-import { DEFAULT_SET, checkSet } from './sets.js';
-import { RANKS } from './tables.js';
+import { checkSet } from './sets.js';
+import { RANKS, DEFAULT_SET } from './tables.js';
 
 /**
  * The first free number, starting with `n` itself. After that it goes through all the light Peeks of the same rank, and

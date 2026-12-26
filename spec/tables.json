@@ -2255,6 +2255,7 @@
   }
  ],
  "ninja": 2,
+ "defaultSet": 2,
  "sets": [
   {
    "POSES": [

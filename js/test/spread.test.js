@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EYES, HEADS, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf } from '../dist/index.js';
+import { DEFAULT_SET } from '../dist/tables.js';
 import { BLOCKS, placeOf } from './helpers.js';
 
 const total = 200_000;
@@ -43,7 +44,7 @@ test('200,000 inputs spread evenly over colours, faces and things to wear', () =
   // Look at the most common parts, and at those of the small things. Each has a block for every thing to wear.
   const places = numbers.map(placeOf);
   for (const parts of ['0,0,0,0', '0,1,0,0']) {
-    const blocks = BLOCKS.filter((b) => b.set === 1 && b.parts.join() === parts);
+    const blocks = BLOCKS.filter((b) => b.set <= DEFAULT_SET && b.parts.join() === parts);
     const mine = places.filter(({ block }) => blocks.includes(block));
     fits(`blocks of ${parts}`, tally(blocks.length, mine.map(({ block }) => blocks.indexOf(block))), blocks.map((b) => b.weight));
     const [{ faces }] = blocks;

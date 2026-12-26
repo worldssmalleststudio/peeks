@@ -41,10 +41,10 @@ class Released(unittest.TestCase):
             peeks = (p for i in range(10_000) for p in (Peek.of(f"user{i}@example.com", set), Peek.from_id(i, set)))
             self.assertEqual(f"{fnv(p.number for p in peeks):016x}", released["numbers"])
 
-    def test_without_a_set_it_is_set_1_until_a_new_major_version(self):
+    def test_without_a_set_it_is_set_2_until_a_new_major_version(self):
         for id in range(1000):
-            self.assertEqual(Peek.of(f"user{id}"), Peek.of(f"user{id}", 1))
-            self.assertEqual(Peek.from_id(id), Peek.from_id(id, 1))
+            self.assertEqual(Peek.of(f"user{id}"), Peek.of(f"user{id}", 2))
+            self.assertEqual(Peek.from_id(id), Peek.from_id(id, 2))
 
 
 if __name__ == "__main__":

@@ -816,6 +816,9 @@ export const TRACKS = [
 /** How many sets of designs there are. */
 export const NEWEST_SET = 2;
 
+/** The set for a call that does not ask for one. It stays the same until a new major version. */
+export const DEFAULT_SET = 2;
+
 /** How many different Peeks there are. */
 export const PEEK_COUNT = 56923559;
 
@@ -883,7 +886,8 @@ export const BLOCK_RUNS = [
 export interface Part {
   /** For people to read. It may be renamed, so compare positions in the lists, not names. */
   readonly name: string;
-  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way. */
+  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way.
+   * This is in the default set. It is 0 for what only later sets have. */
   readonly chance: number;
   /** What it adds to the stars of a Peek. */
   readonly stars: number;
@@ -921,18 +925,18 @@ export const EYES: readonly Part[] = [
 export interface Rank {
   /** For people to read. It may be renamed, so compare positions in `RANKS`, not names. */
   readonly name: string;
-  /** Chances out of 1,000 that a text gets this rank. */
+  /** Chances out of 1,000 that a text gets this rank, in the default set. */
   readonly chance: number;
-  /** How many Peeks of this rank can be given out: every face in every light colour pair. */
+  /** How many Peeks of this rank the default set can give out: every face in every light colour pair. */
   readonly room: number;
 }
 /** The ranks, from the most common to the rarest. */
 export const RANKS: readonly Rank[] = [
   { name: 'Common', chance: 565.8901794, room: 1630815 },
-  { name: 'Uncommon', chance: 267.960452, room: 2880750 },
-  { name: 'Rare', chance: 112.439612, room: 8142230 },
-  { name: 'Epic', chance: 48.5621802, room: 11826600 },
-  { name: 'Mythic', chance: 5.1475764, room: 14236080 },
+  { name: 'Uncommon', chance: 267.960452, room: 3231270 },
+  { name: 'Rare', chance: 112.439612, room: 9260030 },
+  { name: 'Epic', chance: 48.5621802, room: 17884800 },
+  { name: 'Mythic', chance: 5.1475764, room: 19538040 },
 ];
 
 /** A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.

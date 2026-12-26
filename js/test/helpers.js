@@ -5,7 +5,7 @@ import { peekFrame } from '../dist/motion.js';
 export const EDGES = ['bottom', 'top', 'left', 'right'];
 
 /** Where the numbers of each design are, see spec/SPEC.md. */
-export const { blocks: BLOCKS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+export const { blocks: BLOCKS, sets: SETS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
 
 /** The block of a number, and which face of that block it is. */
 export function placeOf(n) {

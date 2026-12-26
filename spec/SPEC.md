@@ -46,7 +46,7 @@ the number is t
 From here on, `roll(m)` is the next number, `% m`.
 
 **Choose the parts.** For pose, wear, head and eyes, in that order, go through their list in `sets`, for the
-set you want. Take `roll(1000)`, take each `chance` off it, and stop at the first that is more than what is left. After all
+set you want. Without a wish that is `defaultSet`. Take `roll(1000)`, take each `chance` off it, and stop at the first that is more than what is left. After all
 four rolls, change what does not go together, in this order:
 
 1. Wear 1 makes head 0.

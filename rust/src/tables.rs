@@ -1377,6 +1377,9 @@ pub(crate) static TRACKS: [Track; 114] = [
 /// How many sets of designs there are.
 pub(crate) const NEWEST_SET: u32 = 2;
 
+/// The set for a call that does not ask for one. It stays the same until a new major version.
+pub(crate) const DEFAULT_SET: u32 = 2;
+
 /// How many different Peeks there are.
 pub(crate) const COUNT: u32 = 56923559;
 
@@ -1866,10 +1869,10 @@ pub static EYES: [Part; 4] = [
 /// The ranks, from the most common to the rarest.
 pub static RANKS: [Rank; 5] = [
     Rank { name: "Common", chance: 565.8901794, room: 1630815 },
-    Rank { name: "Uncommon", chance: 267.960452, room: 2880750 },
-    Rank { name: "Rare", chance: 112.439612, room: 8142230 },
-    Rank { name: "Epic", chance: 48.5621802, room: 11826600 },
-    Rank { name: "Mythic", chance: 5.1475764, room: 14236080 },
+    Rank { name: "Uncommon", chance: 267.960452, room: 3231270 },
+    Rank { name: "Rare", chance: 112.439612, room: 9260030 },
+    Rank { name: "Epic", chance: 48.5621802, room: 17884800 },
+    Rank { name: "Mythic", chance: 5.1475764, room: 19538040 },
 ];
 
 /// A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.

@@ -30,9 +30,9 @@ RELEASED.forEach(({ layout, pictures, numbers }, i) => {
   });
 });
 
-test('without a set it is set 1, until a new major version', () => {
+test('without a set it is set 2, until a new major version', () => {
   for (let id = 0; id < 10_000; id++) {
-    assert.equal(peekNumber(`user${id}`), peekNumber(`user${id}`, 1));
-    assert.equal(peekNumberFromId(id), peekNumberFromId(id, 1));
+    assert.equal(peekNumber(`user${id}`), peekNumber(`user${id}`, 2));
+    assert.equal(peekNumberFromId(id), peekNumberFromId(id, 2));
   }
 });

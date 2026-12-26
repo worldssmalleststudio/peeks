@@ -1065,6 +1065,9 @@ TRACKS: tuple[tuple[int, ...], ...] = (
 # How many sets of designs there are.
 NEWEST_SET = 2
 
+# The set for a call that does not ask for one. It stays the same until a new major version.
+DEFAULT_SET = 2
+
 # How many different Peeks there are.
 COUNT = 56923559
 
@@ -1334,10 +1337,10 @@ EYES = (
 # The ranks, from the most common to the rarest. Name, chance and room.
 RANKS = (
     ("Common", 565.8901794, 1630815),
-    ("Uncommon", 267.960452, 2880750),
-    ("Rare", 112.439612, 8142230),
-    ("Epic", 48.5621802, 11826600),
-    ("Mythic", 5.1475764, 14236080),
+    ("Uncommon", 267.960452, 3231270),
+    ("Rare", 112.439612, 9260030),
+    ("Epic", 48.5621802, 17884800),
+    ("Mythic", 5.1475764, 19538040),
 )
 
 # A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.

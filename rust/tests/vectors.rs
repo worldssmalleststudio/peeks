@@ -307,12 +307,15 @@ fn next_free_moves_up_when_a_rank_is_full() {
     let p = Peek::of("mia@example.com");
     assert_eq!(p.next_free(|_| false), Some(p));
     assert_ne!(p.next_free(|q| q == p), Some(p));
-    assert_eq!(p.next_free(|_| true), None);
+    // Set 1 is small enough to fill whole ranks.
+    let p = Peek::of_set("mia@example.com", 1).unwrap();
+    assert_eq!(p.candidates_of_set(1).unwrap().find(|_| false), None);
     let ranks = for_all(&blocks(), |b| peek(b.start).rank());
     for rank in 0..RANKS.len() {
         let p = peek(ranks.iter().position(|&r| r == rank).unwrap() as u32);
         let next = |full: std::ops::RangeInclusive<usize>| {
-            let free = p.next_free(|q| full.contains(&ranks[q.number() as usize]));
+            let is_free = |q: &Peek| !full.contains(&ranks[q.number() as usize]);
+            let free = p.candidates_of_set(1).unwrap().find(is_free);
             free.unwrap().rank()
         };
         assert_eq!(next(rank..=rank), if rank < 4 { rank + 1 } else { 3 });

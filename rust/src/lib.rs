@@ -29,7 +29,7 @@ pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 pub const NEWEST_SET: u32 = tables::NEWEST_SET;
 
 /// The set of designs that [`Peek::of`] uses. It stays the same until a new major version.
-pub const DEFAULT_SET: u32 = 1;
+pub const DEFAULT_SET: u32 = tables::DEFAULT_SET;
 
 /// How many different Peeks there are. Valid numbers are `0..COUNT`.
 pub const COUNT: u32 = tables::COUNT;
@@ -130,7 +130,7 @@ pub struct Part {
     /// For people to read. It may be renamed, so compare positions in the lists, not names.
     pub name: &'static str,
     /// Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one
-    /// part gives way.
+    /// part gives way. This is in [`DEFAULT_SET`]. It is 0 for what only later sets have.
     pub chance: u32,
     /// What it adds to the stars of a Peek.
     pub stars: u32,
@@ -156,9 +156,10 @@ pub struct Parts {
 pub struct Rank {
     /// For people to read. It may be renamed, so compare positions in [`RANKS`], not names.
     pub name: &'static str,
-    /// Chances out of 1,000 that a text gets this rank.
+    /// Chances out of 1,000 that a text gets this rank, in [`DEFAULT_SET`].
     pub chance: f64,
-    /// How many Peeks of this rank can be given out: every face in every light colour pair.
+    /// How many Peeks of this rank [`DEFAULT_SET`] can give out: every face in every light colour
+    /// pair.
     pub room: u32,
 }
 

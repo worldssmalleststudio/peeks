@@ -54,7 +54,7 @@ More in [python/README.md](python/README.md).
 
 ## Two people can get the same Peek
 
-The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,400 people there is
+The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,500 people there is
 an even chance that at least two of them match. If that is fine, just draw from the email every time.
 
 If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
@@ -99,8 +99,8 @@ Every Peek has four parts, and each part has its own chance and its own stars.
 | | Hanging | 4.5 in 100 | 1 |
 | | Stepping in | 0.3 in 100 | 5 |
 | Wearing | Nothing | 84.5 in 100 | 0 |
-| | Something small, like a bow or a beanie | 12 in 100 | 1 |
-| | Something special, like a crown or a frog | 3.5 in 100 | 3 |
+| | Something small, like a bow or a fried egg | 12 in 100 | 1 |
+| | Something special, like a crown or ski goggles | 3.5 in 100 | 3 |
 | Head | Plain hair | 84 in 100 | 0 |
 | | Ears or a tuft | 16 in 100 | 1 |
 | Eyes | Both open | 87.9 in 100 | 0 |
@@ -114,10 +114,10 @@ given out before a rank is full.
 | Rank | Stars | Chance | Room |
 | --- | --- | --- | --- |
 | Common | 0 | 57 in 100 | 1,630,815 |
-| Uncommon | 1 | 27 in 100 | 2,880,750 |
-| Rare | 2 | 11 in 100 | 8,142,230 |
-| Epic | 3 or 4 | 4.9 in 100 | 11,826,600 |
-| Mythic | 5 or more | 0.51 in 100 | 14,236,080 |
+| Uncommon | 1 | 27 in 100 | 3,231,270 |
+| Rare | 2 | 11 in 100 | 9,260,030 |
+| Epic | 3 or 4 | 4.9 in 100 | 17,884,800 |
+| Mythic | 5 or more | 0.51 in 100 | 19,538,040 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
@@ -129,21 +129,21 @@ people keep their face depends on what your app remembers, best first:
 
 1. **Save the number at sign-up, and draw from it.** It gives the same picture forever, in every later version. You need this
    anyway if nobody may share a face.
-2. **If you save nothing, pass the set.** People who joined before your app upgraded get set 1, and later people the newest.
-   `setFor` works it out from the day somebody joined and the days your own app upgraded:
+2. **If you save nothing, pass the set.** People who joined before your app upgraded get the set of that time, and later
+   people the newest. `setFor` works it out from the day somebody joined and the days your own app upgraded:
 
    ```js
    import { peekNumber, setFor } from 'peeks';
 
-   const UPGRADES = []; // when this app went over to set 2, then to set 3: ['2027-03-01']
+   const UPGRADES = ['2027-01-01']; // the day this app started with set 2, and later the day it went over to set 3
    const number = peekNumber(user.email, setFor(user.joined, UPGRADES));
    ```
 
    Those are the dates of your app, not of a Peeks release. Nobody but you knows them.
-3. **If you pass only a name, you get set 1**, and that stays so until a new major version, or a new 0.x version as long as
+3. **If you pass only a name, you get set 2**, and that stays so until a new major version, or a new 0.x version as long as
    there is no 1.0. Other updates never change a face, but nobody gets the new designs either. A name alone cannot tell old and new people apart.
 
-Until the first release, faces may still change. There is only one set so far.
+Until the first release, faces may still change.
 
 ## Working on Peeks
 

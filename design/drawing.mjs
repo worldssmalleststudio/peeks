@@ -401,6 +401,8 @@ export const SETS = [
     ],
   },
 ];
+/** The set for whoever does not ask for one. Only a new major version may change it, or a new 0.x version before 1.0. */
+export const DEFAULT_SET = 2;
 /** What the parts become when they do not go together. */
 export function fitting(pose, wear, head, eyes) {
   if (wear === 1) head = 0; // small things need flat hair

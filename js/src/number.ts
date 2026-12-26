@@ -1,6 +1,6 @@
 import { BLOCKS } from './blocks.js';
-import { DEFAULT_SET, checkSet } from './sets.js';
-import { CHANCES, SALT } from './tables.js';
+import { checkSet } from './sets.js';
+import { CHANCES, SALT, DEFAULT_SET } from './tables.js';
 
 /**
  * Rolls numbers from a text. Each call gives one from 0 up to `count`, not including it.

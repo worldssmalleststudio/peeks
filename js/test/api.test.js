@@ -59,7 +59,8 @@ test('data URL holds the SVG and is safe in CSS', () => {
 });
 
 test('nextFree stays in the rank and always changes the face and the hair, then moves up', async () => {
-  const own = peekNumber('mia@example.com');
+  // Set 1 is small enough to fill whole ranks.
+  const own = peekNumber('mia@example.com', 1);
   assert.equal(await nextFree(own, () => false), own);
   assert.notEqual(await nextFree(own, async (n) => n === own), own);
   const first = BLOCKS.filter((b) => b.set === 1);
@@ -79,11 +80,11 @@ test('nextFree stays in the rank and always changes the face and the hair, then 
       }
       before = m;
       return ++tried < 10_000;
-    });
+    }, 1);
   }
   // A full rank moves up. When everything above is full too, it takes what is nearest below. The Rust tests try them all.
   for (const [rank, next] of [[0, 1], [4, 3]]) {
-    assert.equal(ranks[await nextFree(ranks.indexOf(rank), (m) => ranks[m] === rank)], next);
+    assert.equal(ranks[await nextFree(ranks.indexOf(rank), (m) => ranks[m] === rank, 1)], next);
   }
   // A dark pair somebody chose is fine if it is free, but it is never offered.
   const dark = withPair(own, pairsOf(own).findLast((i) => PAIRS[i].dark));

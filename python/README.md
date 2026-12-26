@@ -40,11 +40,11 @@ you save nothing, pass the set:
 from datetime import date
 from peeks import Peek, set_for
 
-UPGRADES = []  # when your app went over to set 2, then to set 3
+UPGRADES = [date(2026, 12, 1)]  # when your app started with set 2, and later when it went over to set 3
 peek = Peek.of("mia@example.com", set_for(date(2026, 12, 31), UPGRADES))
 ```
 
-Without one it is set 1, until a new major version, or a new 0.x before 1.0.
+Without one it is set 2, until a new major version, or a new 0.x before 1.0.
 [More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
 
 ## Nobody shares a face

@@ -1,11 +1,11 @@
 // Writes spec/vectors.json. Once a set is released, the only good reason to run this is to add something: if a value that
 // was already there changes, the code is wrong, not the file. Only `count` grows with every set.
 import { writeFileSync } from 'node:fs';
-import { NEWEST_SET, PEEK_COUNT, RANKS, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
+import { NEWEST_SET, PEEK_COUNT, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
 import * as motion from '../dist/motion.js';
-import { BLOCKS, EDGES, describe, facesOf, fnv, framesDigest, picture, walk } from '../test/helpers.js';
+import { BLOCKS, EDGES, SETS, describe, facesOf, fnv, framesDigest, picture, walk } from '../test/helpers.js';
 
-const own = peekNumber('mia@example.com');
+const own = peekNumber('mia@example.com', 1);
 const sets = Array.from({ length: NEWEST_SET }, (_, i) => i + 1);
 const first = BLOCKS.filter((b) => b.set === 1);
 /** A number of a block, from the position of its pair and of its face. */
@@ -53,12 +53,12 @@ const inputs = [
   ['very long', 'Long name \u0939 ', 10000],
 ].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), numbers: sets.map((set) => peekNumber(input.repeat(repeat ?? 1), set)) }));
 
-// Ids that count up, as the id and then its number in every set. The second row is where the first rank is full.
-const full = Math.min(...RANKS.map(({ room, chance }) => Math.floor(room / Math.round(chance * 10)))) * 10_000;
+// Ids that count up, as the id and then its number in every set. After `full` a rank of that set is full.
+const [full, ...later] = SETS.map(({ ranks }) => Math.min(...ranks.map((r) => Math.floor(r.room / r.quota))) * 10_000);
 const ids = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9_999, 10_000, 10_001,
   999_999, 1_000_000, full - 1, full, full + 9_999, 9_876_543,
-  2 ** 32, 10_000 * 2 ** 32 + 5, Number.MAX_SAFE_INTEGER,
+  2 ** 32, 10_000 * 2 ** 32 + 5, Number.MAX_SAFE_INTEGER, ...later.flatMap((id) => [id - 1, id]),
 ].map((id) => [id, ...sets.map((set) => peekNumberFromId(id, set))]);
 
 // One Peek of every block. The pairs go round, so every one is used.
@@ -88,7 +88,7 @@ const starts = [[own, 1], [numberIn(plain, plain.named, 7), 1], [numberIn(rare, 
 for (const set of sets.slice(1)) for (const block of [plain, BLOCKS.find((b) => b.set === set)]) starts.push([numberIn(block, 9, 9), set, 1_000_000]);
 const next = [];
 for (const [number, set, limit] of starts) {
-  const { room } = RANKS[rankOf(number)];
+  const { room } = SETS[0].ranks[rankOf(number)];
   const at = [0, 1, 2, plain.named - 1, plain.named, plain.named + 1, room - 1, room, room + 1];
   for (let i = 1; i <= 10; i++) at.push(i * 1_000_003);
   if (limit) at.push(999, 99_999);

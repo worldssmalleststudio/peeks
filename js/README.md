@@ -11,7 +11,7 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
-number and its SVG take 7.2 KB, and what you do not import is left out.
+number and its SVG take 8.2 KB, and what you do not import is left out.
 
 | | |
 | --- | --- |
@@ -75,8 +75,8 @@ Draw the choices, and save the number that was picked. The face and the rank sta
 ## Keep everybody's face
 
 New designs come in sets, and a number always gives the same picture. So save the number at sign-up and draw from that. If
-you save nothing, pass the set: `peekNumber(user.email, setFor(user.joined, UPGRADES))`, or `<Peek name={user.email} set={2} />`
-in React. Without one it is set 1, until a new major version, or a new 0.x before 1.0.
+you save nothing, pass the set: `peekNumber(user.email, setFor(user.joined, UPGRADES))`, or `<Peek name={user.email} set={1} />`
+in React. Without one it is set 2, until a new major version, or a new 0.x before 1.0.
 [More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
 
 ## Nobody shares a face

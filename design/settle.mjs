@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCESSORIES, BLOCKS, COLOURS, LOOKS, RANKS, SALT, SETS, SHAPES, fitting, rankOfStars,
+  ACCESSORIES, BLOCKS, COLOURS, DEFAULT_SET, LOOKS, RANKS, SALT, SETS, SHAPES, fitting, rankOfStars,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
@@ -156,10 +156,10 @@ const sets = SETS.map((chances, i) => {
   const clash = [...share].reduce((sum, [b, s]) => sum + (s / 1e12) ** 2 / (b.faces * b.named), 0);
   return { chances, ranks, clash };
 });
-// What the packages use unless an app asks for another set. Only a new major version may change it.
-const [{ ranks }] = sets;
-/** Every choice there is, with its chance in the first set. */
-const partLists = Object.keys(SETS[0]).map((key) => [key, SETS.at(-1)[key].map((p, i) => ({ ...p, chance: SETS[0][key][i]?.chance ?? 0 }))]);
+const { ranks } = sets[DEFAULT_SET - 1];
+/** Every choice there is, with its chance in the default set. */
+const usual = SETS[DEFAULT_SET - 1];
+const partLists = Object.keys(usual).map((key) => [key, SETS.at(-1)[key].map((p, i) => ({ ...p, chance: usual[key][i]?.chance ?? 0 }))]);
 
 // ---------- the tables of the spec ----------
 
@@ -179,6 +179,7 @@ const spec = {
   })),
   tracks: allTracks.map(([colours, pairs]) => ({ colours, pairs })),
   ninja,
+  defaultSet: DEFAULT_SET,
   sets: sets.map(({ chances, ranks }) => ({ ...chances, ranks })),
   blocks: blocks.map(({ accessory, ...b }) => ({
     ...b, ...(accessory === CAT_MOUTH ? { catMouth: true } : accessory === NOTHING ? {} : { accessory }),
@@ -222,6 +223,7 @@ const ABOUT = {
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
   ninja: 'The one that covers all but the eyes.',
   sets: 'How many sets of designs there are.',
+  usual: 'The set for a call that does not ask for one. It stays the same until a new major version.',
   count: 'How many different Peeks there are.',
   chances: 'For each set, the chances of every pose, wear, head and eyes, out of 1,000.',
   blocks: 'A block is one drawing in a range of colour pairs. They are in the order of their numbers.',
@@ -296,6 +298,7 @@ writeFileSync(
     js(ABOUT.ninja, `NINJA = ${ninja}`),
     js('The colours of accessories, written like COLOURS. One without a space is the same for every pair.', `TRACKS = ${list(allTracks.map(packed))}`),
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
+    js(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
     js(ABOUT.chances, `CHANCES = ${list(chanceLists.map((l) => `[${l.map((c) => `[${c.join(', ')}]`).join(', ')}]`))}`),
     js(`${ABOUT.blocks}\n * One digit per block for its pose, wear, head and eyes.`, `BLOCK_PARTS = ${list([0, 1, 2, 3].map((i) => quote(blocks.map((b) => b.parts[i]).join(''))))}`),
@@ -308,7 +311,8 @@ writeFileSync(
 export interface Part {
   /** For people to read. It may be renamed, so compare positions in the lists, not names. */
   readonly name: string;
-  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way. */
+  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way.
+   * This is in the default set. It is 0 for what only later sets have. */
   readonly chance: number;
   /** What it adds to the stars of a Peek. */
   readonly stars: number;
@@ -318,9 +322,9 @@ export interface Part {
 export interface Rank {
   /** For people to read. It may be renamed, so compare positions in \`RANKS\`, not names. */
   readonly name: string;
-  /** Chances out of 1,000 that a text gets this rank. */
+  /** Chances out of 1,000 that a text gets this rank, in the default set. */
   readonly chance: number;
-  /** How many Peeks of this rank can be given out: every face in every light colour pair. */
+  /** How many Peeks of this rank the default set can give out: every face in every light colour pair. */
   readonly room: number;
 }`,
     js(ABOUT.ranks, `RANKS: readonly Rank[] = ${list(ranks.map((r) => `{ name: ${quote(r.name)}, chance: ${r.chance}, room: ${r.room} }`))}`),
@@ -354,6 +358,7 @@ writeFileSync(
     rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
     rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs)}",\n    },\n`).join('')}]`),
     rust(ABOUT.sets, `pub(crate) const NEWEST_SET: u32 = ${SETS.length}`),
+    rust(ABOUT.usual, `pub(crate) const DEFAULT_SET: u32 = ${DEFAULT_SET}`),
     rust(ABOUT.count, `pub(crate) const COUNT: u32 = ${peeks}`),
     rust(ABOUT.chances, `pub(crate) static CHANCES: [[&[u32]; 4]; ${SETS.length}] = ${array(chanceLists.map((l) => `[${l.map((c) => `&[${c.join(', ')}]`).join(', ')}]`))}`),
     rust(ABOUT.blocks, `pub(crate) static BLOCKS: [Block; ${blocks.length}] = ${array(blocks.map((b) => `Block { set: ${b.set}, parts: [${b.parts.join(', ')}], extra: ${b.accessory === CAT_MOUTH ? 'Extra::CatMouth' : b.accessory === NOTHING ? 'Extra::Nothing' : `Extra::Accessory(${b.accessory})`}, weight: ${b.weight}, stars: ${b.stars}, start: ${b.start}, faces: ${b.faces}, first_pair: ${b.firstPair}, pairs: ${b.pairs}, named: ${b.named} }`))}`),
@@ -389,6 +394,7 @@ writeFileSync(
     python(ABOUT.ninja, `NINJA = ${ninja}`),
     python('The colours of accessories: one for everyone, or one per pair.', `TRACKS: tuple[tuple[int, ...], ...] = ${tupled(allTracks.map(([colours, pairs]) => tuple((pairs.length ? pairs.map((i) => colours[i]) : colours).map(hex))))}`),
     python(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
+    python(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     python(ABOUT.count, `COUNT = ${peeks}`),
     python(ABOUT.chances, `CHANCES = ${tupled(chanceLists.map((l) => tuple(l.map(tuple))))}`),
     python(`${ABOUT.blocks}\n# Set, pose, wear, head, eyes, accessory (-1 is nothing, -2 a cat mouth), weight, stars, first number, faces, first pair,\n# pairs, and pairs that can be given by name.`, `BLOCKS = ${tupled(blocks.map((b) => tuple([b.set, ...b.parts, b.accessory, b.weight, b.stars, b.start, b.faces, b.firstPair, b.pairs, b.named])), 2)}`),

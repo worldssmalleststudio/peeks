@@ -26,7 +26,7 @@ COUNT = _t.COUNT
 NEWEST_SET = _t.NEWEST_SET
 """How many sets of designs there are. Every release of new designs adds one."""
 
-_DEFAULT_SET = 1  # it stays the same until a new major version
+_DEFAULT_SET = _t.DEFAULT_SET  # it stays the same until a new major version
 
 
 class Part(NamedTuple):
@@ -35,7 +35,10 @@ class Part(NamedTuple):
     name: str
     """For people to read. It may be renamed, so compare positions in the lists, not names."""
     chance: int
-    """Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way."""
+    """Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way.
+
+    This is in the default set. It is 0 for what only later sets have.
+    """
     stars: int
     """What it adds to the stars of a Peek."""
 
@@ -59,9 +62,9 @@ class Rank(NamedTuple):
     name: str
     """For people to read. It may be renamed, so compare positions in `RANKS`, not names."""
     chance: float
-    """Chances out of 1,000 that a text gets this rank."""
+    """Chances out of 1,000 that a text gets this rank, in the default set."""
     room: int
-    """How many Peeks of this rank can be given out: every face in every light colour pair."""
+    """How many Peeks of this rank the default set can give out: every face in every light colour pair."""
 
 
 class Pair(NamedTuple):
@@ -92,8 +95,8 @@ PAIRS = tuple(Pair(f"#{hair:06x}", f"#{face:06x}", ink == hair) for hair, face, 
 def set_for(joined: Any, upgrades: Sequence[Any]) -> int:
     """The set for somebody who joined at a certain time, for apps that do not save the number.
 
-    `upgrades` are the times when your app itself went over to set 2, set 3 and so on, in that order. Leave it empty
-    while there is only one set. Any times that can be compared will do.
+    `upgrades` are the times when your app itself went over to set 2, set 3 and so on, in that order. If it started
+    with set 2, put the day it started first. Any times that can be compared will do.
     """
     return 1 + sum(time <= joined for time in upgrades)
 

@@ -77,14 +77,14 @@ fn names_and_ids_get_the_same_peek_forever() {
 }
 
 #[test]
-fn without_a_set_it_is_set_1_until_a_new_major_version() {
-    assert_eq!(DEFAULT_SET, 1);
+fn without_a_set_it_is_set_2_until_a_new_major_version() {
+    assert_eq!(DEFAULT_SET, 2);
     for id in 0..10_000 {
         let name = format!("user{id}");
-        assert_eq!(Some(Peek::of(&name)), Peek::of_set(&name, 1));
-        assert_eq!(Some(Peek::from_id(id)), Peek::from_id_of_set(id, 1));
+        assert_eq!(Some(Peek::of(&name)), Peek::of_set(&name, 2));
+        assert_eq!(Some(Peek::from_id(id)), Peek::from_id_of_set(id, 2));
         let next = |peek: Peek| peek.next_free(|p| p == peek);
-        let other = |peek: Peek| peek.candidates_of_set(1).unwrap().nth(1);
+        let other = |peek: Peek| peek.candidates_of_set(2).unwrap().nth(1);
         assert_eq!(next(Peek::of(&name)), other(Peek::of(&name)));
     }
 }
