@@ -61,13 +61,17 @@ import { isPeekNumber } from 'peeks';
 {isPeekNumber(user.peek) ? <Peek number={user.peek} /> : <Initials user={user} />}
 ```
 
-In a list, `motion="hop"` leaves out the sliding in. Set `hop` while somebody points at the row, and the Peek hops then:
+In a list, `motion="hop"` leaves out the sliding in. Set `hop` while a mouse points at the row, and the Peek hops then. A tap
+on a phone does not count here. Each row is a component of its own, because it has state:
 
 ```jsx
 function Row({ user }) {
   const [pointed, setPointed] = useState(false);
   return (
-    <button onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)}>
+    <button
+      onPointerEnter={(event) => setPointed(event.pointerType === 'mouse')}
+      onPointerLeave={() => setPointed(false)}
+    >
       <Peek number={user.peek} size={24} motion="hop" hop={pointed} /> {user.name}
     </button>
   );
