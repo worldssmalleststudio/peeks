@@ -6,28 +6,30 @@ A little pixel face for every person, made from their email or user id. There ar
 ```js
 import { peekNumber, peekSvg } from 'peeks';
 
-const number = peekNumber('mia@example.com'); // 5392756
+const number = peekNumber('mia@example.com'); // 599404
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
-number and its SVG take 6.4 KB, and what you do not import is left out.
+number and its SVG take 7.2 KB, and what you do not import is left out.
 
 | | |
 | --- | --- |
-| `peekNumber(text)` | The number for an email, user id or other text. |
-| `peekNumberFromId(id)` | The number for an id that counts up: 0, 1, 2 and so on. |
+| `peekNumber(text, set)` | The number for an email, user id or other text. |
+| `peekNumberFromId(id, set)` | The number for an id that counts up: 0, 1, 2 and so on. |
 | `peekSvg(number, { size, title })` | SVG text. Hidden from screen readers unless it has a title. |
 | `peekDataUrl(number, { size, title })` | The same as a `data:` URL, for `<img>` or CSS. |
 | `peekPixels(number, size)` | RGBA bytes, ready for `new ImageData(pixels, size)`. 12 by 12 unless you give a size. |
 | `PAIRS` | All the 127 colour pairs: `{ hair, face, dark }`. |
-| `pairOf(number)`, `withPair(number, pair)` | Which pair a Peek has, and the same face in another pair. |
+| `pairOf(number)`, `pairsOf(number)` | Which pair a Peek has, and all those its face comes in. |
+| `withPair(number, pair)` | The same face in another pair. |
 | `RANKS`, `rankOf(number)`, `starsOf(number)` | The ranks: `{ name, chance, room }`. Which one a Peek has, and its stars. |
 | `partsOf(number)`, `wears(number)` | Its `{ pose, wear, head, eyes }`, and what it wears, like `'crown'` or `null`. |
 | `POSES`, `WEAR`, `HEADS`, `EYES` | All the choices for each part: `{ name, chance, stars }`. |
 | `peekEdge(number)` | The edge it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
-| `nextFree(number, isTaken)` | The first number that is not taken. `isTaken` may be async. |
-| `PEEK_COUNT`, `SCHEME` | 28,509,087, and `'v1'`. |
+| `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
+| `setFor(joined, upgrades)`, `NEWEST_SET` | The set for somebody who joined at that time, and the newest there is. |
+| `PEEK_COUNT` | 28,509,087. They fit in a 32-bit integer. |
 
 For a numeric user id that does not count up, use `peekNumber(String(id))`. Names of ranks and parts may change, so compare
 positions.
@@ -63,9 +65,9 @@ Nothing runs while nothing moves. People who prefer reduced motion see the finis
 ## Letting people choose colours
 
 ```js
-import { PAIRS, withPair } from 'peeks';
+import { pairsOf, withPair } from 'peeks';
 
-const choices = PAIRS.map((pair, i) => withPair(number, i));
+const choices = pairsOf(number).map((pair) => withPair(number, pair));
 ```
 
 Draw the choices, and save the number that was picked. The face and the rank stay the same.

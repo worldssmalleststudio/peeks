@@ -1,13 +1,18 @@
-// Writes spec/vectors.json. Once v1 is released, the only good reason to run this is to add cases: if a line
-// that was already there changes, the code is wrong, not the file.
+// Writes spec/vectors.json. Once a set is released, the only good reason to run this is to add something: if a value that
+// was already there changes, the code is wrong, not the file. Only `count` grows with every set.
 import { writeFileSync } from 'node:fs';
-import { PAIRS, PEEK_COUNT, RANKS, WEAR, nextFree, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
+import { NEWEST_SET, PEEK_COUNT, RANKS, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
 import * as motion from '../dist/motion.js';
-import { EDGES, describe, fnv, framesDigest, picture, sampleDigest, walk } from '../test/helpers.js';
+import { BLOCKS, EDGES, describe, facesOf, fnv, framesDigest, picture, walk } from '../test/helpers.js';
 
 const own = peekNumber('mia@example.com');
-const faces = PEEK_COUNT / PAIRS.length;
-const dark = PAIRS.findIndex((p) => p.dark);
+const sets = Array.from({ length: NEWEST_SET }, (_, i) => i + 1);
+const first = BLOCKS.filter((b) => b.set === 1);
+/** A number of a block, from the position of its pair and of its face. */
+const numberIn = (block, pair, face) => block.start + (pair % block.pairs) * block.faces + (face % block.faces);
+const [plain] = first;
+const last = first.at(-1);
+const lastNumber = numberIn(last, last.pairs - 1, last.faces - 1);
 
 const codes = Array.from({ length: 0x110000 }, (_, i) => i).filter((c) => c < 0xd800 || c > 0xdfff);
 const characters = codes.map((c) => String.fromCodePoint(c));
@@ -16,6 +21,7 @@ const spaces = characters.filter((c) => c.trim() === '').join('');
 const NEW = /[\u1c89\ua7cb\ua7cc\ua7ce\ua7d2\ua7d4\ua7da\ua7dc\u{10d50}-\u{10d65}\u{16ea0}-\u{16eb8}]/u;
 const capitals = characters.filter((c) => c.toLowerCase() !== c && !NEW.test(c)).join(' ');
 
+// Each has one number for every set.
 const inputs = [
   ['empty', ''],
   ['only spaces, same as empty', ' \t\r\n\f '],
@@ -45,29 +51,28 @@ const inputs = [
   ['joined emoji', '\u{1f469}\u200d\u{1f680}'],
   ['nul character', 'a\u0000b'],
   ['very long', 'Long name \u0939 ', 10000],
-].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), number: peekNumber(input.repeat(repeat ?? 1)) }));
+].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), numbers: sets.map((set) => peekNumber(input.repeat(repeat ?? 1), set)) }));
 
-// Ids that count up, as [id, number]. The second row is around the point where the first rank is full.
+// Ids that count up, as the id and then its number in every set. The second row is where the first rank is full.
+const full = Math.min(...RANKS.map(({ room, chance }) => Math.floor(room / Math.round(chance * 10)))) * 10_000;
 const ids = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9_999, 10_000, 10_001,
-  999_999, 1_000_000, 1_000_998, 1_000_999, 1_001_000, 9_876_543,
+  999_999, 1_000_000, full - 1, full, full + 9_999, 9_876_543,
   2 ** 32, 10_000 * 2 ** 32 + 5, Number.MAX_SAFE_INTEGER,
-].map((id) => [id, peekNumberFromId(id)]);
+].map((id) => [id, ...sets.map((set) => peekNumberFromId(id, set))]);
 
-// One Peek of every kind. The pairs go round, so every one is used.
-const all = Array.from({ length: faces }, (_, face) => face);
-const kinds = Map.groupBy(all, (face) => JSON.stringify(describe(face)));
-const pictures = [...kinds.values()]
-  .map((mine, i) => ((i * 13 + 5) % PAIRS.length) * faces + mine[(i * 7919) % mine.length])
-  .map((number) => ({ number, ...describe(number), ...picture(number), svg: peekSvg(number) }));
+// One Peek of every block. The pairs go round, so every one is used.
+const pictures = BLOCKS.map((block, i) => numberIn(block, i * 13 + 5, i * 7919)).map((number) => ({
+  number, ...describe(number), ...picture(number), svg: peekSvg(number),
+}));
 
 const svg = [
   { number: own, size: 48 },
   { number: own, title: 'Mia' },
   { number: own, title: '' },
   { number: 0, size: 1, title: `<b>"Tom" & 'Jo'</b>` },
-  { number: dark * faces, size: 100, title: 'bad \u0000\u0008\uffff, fine \t\n\u{1f600}' },
-  { number: PEEK_COUNT - 1 },
+  { number: numberIn(plain, plain.named, 0), size: 100, title: 'bad \u0000\u0008\uffff, fine \t\n\u{1f600}' },
+  { number: lastNumber },
 ].map((c) => ({ ...c, svg: peekSvg(c.number, c) }));
 
 const scaled = [1, 7, 12, 16, 50, 96, 256].map((size) => ({
@@ -77,28 +82,31 @@ const scaled = [1, 7, 12, 16, 50, 96, 256].map((size) => ({
 }));
 
 // An ordinary Peek, a dark one, and one in the middle of the ranks. Offers are listed by their position.
+const rare = first.find((block) => rankOf(block.start) === 2);
+const starts = [[own, 1], [numberIn(plain, plain.named, 7), 1], [numberIn(rare, 40, 0), 1], ...sets.slice(1).map((set) => [own, set])];
 const next = [];
-const rare = all.find((face) => rankOf(face) === 2);
-for (const number of [own, dark * faces + 7, 40 * faces + rare]) {
+for (const [number, set] of starts) {
   const { room } = RANKS[rankOf(number)];
-  const at = [0, 1, 2, dark - 1, dark, dark + 1, room - 1, room, room + 1];
+  const at = [0, 1, 2, plain.named - 1, plain.named, plain.named + 1, room - 1, room, room + 1];
   for (let i = 1; i <= 10; i++) at.push(i * 1_000_003);
-  next.push({ number, ...(await walk(nextFree, number, at)) });
+  next.push({ number, set, ...(await walk(nextFree, number, set, at)) });
 }
 
-// How a Peek moves: the edge of every face, one frame to look at for each edge, and a digest of many more.
+// How a Peek moves: the edge of every face in set 1, one frame to look at for each edge, and a digest of many more.
 const timing = Object.fromEntries(Object.entries(motion).filter(([, value]) => typeof value === 'number'));
-const edges = fnv(all.map((face) => EDGES.indexOf(peekEdge(face))));
+const edges = fnv(facesOf(1).map((n) => EDGES.indexOf(peekEdge(n))));
 const frames = EDGES.flatMap((edge) =>
   [5, -2].map((offset) => {
-    const number = 3 * faces + all.findLast((face) => peekEdge(face) === edge && partsOf(face).wear !== WEAR[2]);
+    const block = first.findLast((b) => b.parts[1] < 2 && [0, b.faces - 1].some((face) => peekEdge(b.start + face) === edge));
+    const number = numberIn(block, 3, peekEdge(block.start) === edge ? 0 : block.faces - 1);
     return { number, edge, offset, ...picture(number, offset) };
   }),
 );
-const moving = { timing, edges, frames, digest: framesDigest(pictures.map((p) => p.number)) };
+const digest = framesDigest(first.map((block) => pictures[BLOCKS.indexOf(block)].number));
+const moving = { timing, edges, frames, digest };
 
-const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, ids, pictures, svg, scaled, next, motion: moving };
+const file = { count: PEEK_COUNT, inputs, ids, pictures, svg, scaled, next, motion: moving };
 writeFileSync(
   new URL('../../spec/vectors.json', import.meta.url),
-  JSON.stringify(file, null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]') + '\n',
+  JSON.stringify(file, null, 1).replace(/\[[\s\d,]+\]/g, (list) => list.replace(/\s+/g, ' ').replace(/ ?([[\]]) ?/g, '$1')) + '\n',
 );

@@ -16,7 +16,7 @@ The packages are not on npm, crates.io and PyPI yet.
 ```js
 import { peekNumber, peekSvg } from 'peeks';
 
-const number = peekNumber('mia@example.com'); // 5392756
+const number = peekNumber('mia@example.com'); // 599404
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -34,7 +34,7 @@ More in [js/README.md](js/README.md).
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 5392756);
+assert_eq!(peek.number(), 599404);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -46,7 +46,7 @@ More in [rust/README.md](rust/README.md).
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-assert peek.number == 5392756
+assert peek.number == 599404
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -57,7 +57,8 @@ More in [python/README.md](python/README.md).
 The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,100 people there is
 an even chance that at least two of them match. If that is fine, just draw from the email every time.
 
-If nobody may share, save the number with the user and draw from that. When someone signs up, ask for the next free one:
+If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
+someone signs up, ask for the next free one:
 
 ```js
 import { nextFree, peekNumber } from 'peeks';
@@ -122,8 +123,7 @@ retype it until they get a Mythic.
 
 ## Will my face ever change?
 
-Until the first release, it might. After that, no: this drawing is called v1, and it will be frozen. A new design will get
-new names in the code, and v1 will stay.
+Until the first release, it might. After that, no: new designs come in sets, and a number always gives the same picture.
 
 ## Working on Peeks
 
@@ -137,6 +137,7 @@ cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
 
 - [design/drawing.mjs](design/drawing.mjs) has the colours, shapes, things to wear and chances. After a change, run
   `node design/settle.mjs` to write the tables and test vectors again.
+- Never change anything of a released set. New designs, and new colours for old ones, are blocks of a new set at the end.
 - [spec/SPEC.md](spec/SPEC.md) has the rules, for bringing Peeks to another language.
 
 ## Licence

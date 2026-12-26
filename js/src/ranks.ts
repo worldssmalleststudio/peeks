@@ -1,15 +1,12 @@
-import { KINDS, kindOf, type Kind } from './kinds.js';
-import { EYES, HEADS, POSES, RANKS, WEAR } from './tables.js';
-
-const starsOfKind = ({ pose, wear, head, eyes }: Kind) =>
-  POSES[pose]!.stars + WEAR[wear]!.stars + HEADS[head]!.stars + EYES[eyes]!.stars;
+import { BLOCKS, blockOf, type Block } from './blocks.js';
+import { WALKS } from './tables.js';
 
 /** 0, 1 and 2 stars are the first three ranks, 3 and 4 the next, and 5 or more the last. */
 const rankOfStars = (stars: number) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);
 
-/** How many stars a Peek has: those of its four parts together. Colours do not matter. */
+/** How many stars a Peek has. Colours do not matter. */
 export function starsOf(n: number): number {
-  return starsOfKind(kindOf(n));
+  return blockOf(n).stars;
 }
 
 /** Which rank a Peek has, as an index into `RANKS`. It follows from the stars. */
@@ -17,16 +14,31 @@ export function rankOf(n: number): number {
   return rankOfStars(starsOf(n));
 }
 
-/** The kinds of each rank. */
-export const RANK_KINDS = /* @__PURE__ */ RANKS.map((_, rank) =>
-  KINDS.filter((kind) => rankOfStars(starsOfKind(kind)) === rank),
+/** A way over all Peeks of one set, rank and range of colours, in which every step changes the face and the hair. */
+export interface Walk {
+  set: number;
+  rank: number;
+  pairs: number;
+  pairStep: number;
+  faces: number;
+  faceStep: number;
+  /** The blocks it goes over, with their faces lined up. */
+  blocks: readonly Block[];
+}
+export const ALL_WALKS: readonly Walk[] = /* @__PURE__ */ WALKS.map(
+  ([set, rank, firstPair, pairs, pairStep, faces, faceStep]) => ({
+    set, rank, pairs, pairStep, faces, faceStep,
+    blocks: BLOCKS.filter(
+      (b) => b.set === set && rankOfStars(b.stars) === rank && b.firstPair === firstPair && b.named === pairs,
+    ),
+  }),
 );
 
-/** The face at a position among the faces of a rank. */
-export function faceOfRank(rank: number, position: number): number {
-  for (const { start, size } of RANK_KINDS[rank]!) {
-    if (position < size) return start + position;
-    position -= size;
+/** The number at a position among the faces of a walk, in one of its pairs. */
+export function numberAt({ blocks }: Walk, position: number, pair: number): number {
+  for (const { start, faces } of blocks) {
+    if (position < faces) return start + pair * faces + position;
+    position -= faces;
   }
   throw new RangeError('No such face');
 }

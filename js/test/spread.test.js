@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf, wears } from '../dist/index.js';
+import { EYES, HEADS, PEEK_COUNT, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf } from '../dist/index.js';
+import { BLOCKS, placeOf } from './helpers.js';
 
 const total = 200_000;
-const faces = PEEK_COUNT / PAIRS.length;
-const light = PAIRS.filter((p) => !p.dark).length;
+const light = BLOCKS[0].named;
 const numbers = Array.from({ length: total }, (_, i) => peekNumber(`user${i}@example.com`));
 
 /** Fails if the counts are further from the shares than chance explains. */
@@ -39,14 +39,17 @@ test('200,000 inputs get each part at its own chance', () => {
 });
 
 test('200,000 inputs spread evenly over colours, faces and things to wear', () => {
-  fits('colour pairs', tally(light, numbers.map(pairOf)), new Array(light).fill(1)); // and no dark ones
-  // The first kind is a run of faces from 0. It is the most common one.
-  const plain = Array.from({ length: faces }, (_, f) => f).findIndex((f) => partsOf(f).eyes !== EYES[0]);
-  const mine = numbers.map((n) => n % faces).filter((f) => f < plain);
-  fits('plain faces', tally(plain, mine), new Array(plain).fill(1));
-  const small = numbers.filter((n) => partsOf(n).wear === WEAR[1]).map(wears);
-  const names = [...new Set(small)];
-  fits('small things', tally(names.length, small.map((name) => names.indexOf(name))), new Array(names.length).fill(1));
+  fits('colour pairs', tally(light, numbers.map(pairOf)), new Array(light).fill(1)); // and no dark or later ones
+  // Look at the most common parts, and at those of the small things. Each has a block for every thing to wear.
+  const places = numbers.map(placeOf);
+  for (const parts of ['0,0,0,0', '0,1,0,0']) {
+    const blocks = BLOCKS.filter((b) => b.set === 1 && b.parts.join() === parts);
+    const mine = places.filter(({ block }) => blocks.includes(block));
+    if (blocks.length > 1) fits(`blocks of ${parts}`, tally(blocks.length, mine.map(({ block }) => blocks.indexOf(block))), blocks.map((b) => b.weight));
+    const [{ faces }] = blocks;
+    const inFirst = mine.filter(({ block }) => block === blocks[0]).map(({ face }) => face);
+    fits(`faces of ${parts}`, tally(faces, inFirst), new Array(faces).fill(1));
+  }
 });
 
 test('200,000 sign-ups: nobody shares a Peek and nobody loses their rank', async () => {

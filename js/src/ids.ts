@@ -1,5 +1,6 @@
-import { faceOfRank } from './ranks.js';
-import { FACES, LIGHT_PAIRS, QUOTAS, RANKS } from './tables.js';
+import { ALL_WALKS, numberAt } from './ranks.js';
+import { DEFAULT_SET, checkSet } from './sets.js';
+import { QUOTAS } from './tables.js';
 
 /** Every bit of a 32-bit number changes about half of the others. This is the end of MurmurHash3. */
 function mix(h: number): number {
@@ -34,17 +35,23 @@ function shuffle(x: number, size: number, key: number): number {
  * and every 10,000 ids in a row, starting from a multiple of 10,000, get each rank exactly as often as it should be.
  * An id whose rank is full gets one that an earlier id already has.
  *
+ * `set` says which designs it may use, as for `peekNumber`. Only ids with the same set are kept apart.
+ *
  * Only for ids that count up. For any other id use `peekNumber`.
  */
-export function peekNumberFromId(id: number): number {
+export function peekNumberFromId(id: number, set: number = DEFAULT_SET): number {
   if (!Number.isSafeInteger(id) || id < 0) throw new RangeError(`An id is a whole number from 0 up, got ${id}`);
+  checkSet(set);
+  const quotas = QUOTAS[set - 1]!;
   const slot = id % 10_000;
   const block = (id - slot) / 10_000;
   let place = shuffle(slot, 10_000, Math.imul(block % 0x100000000, 8));
   let rank = 0;
-  while (place >= QUOTAS[rank]!) place -= QUOTAS[rank++]!;
-  const { room } = RANKS[rank]!;
+  while (place >= quotas[rank]!) place -= quotas[rank++]!;
+  const walks = ALL_WALKS.filter((walk) => walk.rank === rank && walk.set <= set);
+  const room = walks.reduce((sum, { faces, pairs }) => sum + faces * pairs, 0);
   // Every id of this rank has its own count, and so its own place in the shuffled rank.
-  const i = shuffle((block * QUOTAS[rank]! + place) % room, room, -8 * (rank + 1));
-  return (i % LIGHT_PAIRS) * FACES + faceOfRank(rank, Math.floor(i / LIGHT_PAIRS));
+  let i = shuffle((block * quotas[rank]! + place) % room, room, -8 * (rank + 1));
+  const walk = walks.find(({ faces, pairs }) => i < faces * pairs || ((i -= faces * pairs), false))!;
+  return numberAt(walk, Math.floor(i / walk.pairs), i % walk.pairs);
 }

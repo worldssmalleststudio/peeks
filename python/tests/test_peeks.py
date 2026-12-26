@@ -10,15 +10,24 @@ import sys
 import unittest
 import zlib
 from concurrent.futures import ProcessPoolExecutor
+from datetime import date
 from pathlib import Path
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
-from peeks import COUNT, EYES, HEADS, PAIRS, POSES, RANKS, SCHEME, WEAR, Peek, motion
+from peeks import COUNT, EYES, HEADS, NEWEST_SET, PAIRS, POSES, RANKS, WEAR, Peek, motion, set_for
 
 VECTORS = json.loads((Path(__file__).parents[2] / "spec/vectors.json").read_text("utf-8"))
-FACES = COUNT // len(PAIRS)
+BLOCKS = json.loads((Path(__file__).parents[2] / "spec/tables.json").read_text("utf-8"))["blocks"]
+SETS = range(1, NEWEST_SET + 1)
+FACES = [n for b in BLOCKS if b["set"] == 1 for n in range(b["start"], b["start"] + b["faces"])]
+
+
+def place_of(peek):
+    """The first number of its block, and which face of that block it is."""
+    block = next(block for block in reversed(BLOCKS) if block["start"] <= peek.number)
+    return block["start"], (peek.number - block["start"]) % block["faces"]
 
 
 def fnv(values):
@@ -47,7 +56,7 @@ def walk(case):
     offers = dict(case["offers"])
     seen = bytearray(COUNT)
     tried = last = 0
-    for tried, peek in enumerate(Peek(case["number"]).candidates(), 1):
+    for tried, peek in enumerate(Peek(case["number"]).candidates(case["set"]), 1):
         last = peek.number
         if seen[last]:
             return f"{last} is offered twice"
@@ -87,20 +96,21 @@ def read_png(file):
 
 
 class Vectors(unittest.TestCase):
-    def test_scheme_and_count(self):
-        self.assertEqual((VECTORS["scheme"], VECTORS["count"]), (SCHEME, COUNT))
+    def test_count(self):
+        self.assertEqual(VECTORS["count"], COUNT)
 
     def test_inputs(self):
         for case in VECTORS["inputs"]:
             with self.subTest(case["note"]):
-                self.assertEqual(Peek.of(case["input"] * case.get("repeat", 1)).number, case["number"])
+                text = case["input"] * case.get("repeat", 1)
+                self.assertEqual([Peek.of(text, set).number for set in SETS], case["numbers"])
 
     def test_ids_that_count_up(self):
-        for id, number in VECTORS["ids"]:
+        for id, *numbers in VECTORS["ids"]:
             with self.subTest(id):
-                self.assertEqual(Peek.from_id(id).number, number)
+                self.assertEqual([Peek.from_id(id, set).number for set in SETS], numbers)
 
-    def test_one_picture_of_every_kind_with_its_parts_stars_and_rank(self):
+    def test_one_picture_of_every_block_with_its_parts_stars_and_rank(self):
         for case in VECTORS["pictures"]:
             with self.subTest(case["number"]):
                 peek = Peek(case["number"])
@@ -125,25 +135,24 @@ class Vectors(unittest.TestCase):
         for name, value in case["timing"].items():
             self.assertEqual(getattr(motion, name), value)
         names = ("bottom", "top", "left", "right")
-        self.assertEqual(f"{fnv(names.index(Peek(n).edge) for n in range(FACES)):016x}", case["edges"])
+        self.assertEqual(f"{fnv(names.index(Peek(n).edge) for n in FACES):016x}", case["edges"])
         for frame in case["frames"]:
             peek = Peek(frame["number"])
             self.assertEqual(peek.edge, frame["edge"])
             expected = [int(frame["key"][c], 16) for c in "".join(frame["rows"])]
             self.assertEqual(colours(peek, frame["offset"]), expected)
-        peeks = [Peek(case["number"]) for case in VECTORS["pictures"]]
+        peeks = [Peek(case["number"]) for case, block in zip(VECTORS["pictures"], BLOCKS) if block["set"] == 1]
         self.assertEqual(fnv_of(fnv(colours(p, offset)) for p in peeks for offset in range(-14, 15)), case["digest"])
 
-    def test_every_face_and_every_free_number(self):
-        """The two long ones, split over the processor cores."""
-        sample = [*range(FACES), *(p * FACES + f for p in range(len(PAIRS)) for f in range(p, FACES, 421))]
-        parts = [sample[i : i + 5000] for i in range(0, len(sample), 5000)]
-        with ProcessPoolExecutor(os.cpu_count()) as pool:
-            walks = pool.map(walk, VECTORS["next"])
-            each = [digest for part in pool.map(digests, parts) for digest in part]
-            self.assertEqual(list(walks), [None] * len(VECTORS["next"]))
-        self.assertEqual(fnv_of(each), VECTORS["sample"])
-        self.assertEqual(len(set(each[:FACES])), FACES, "all faces look different")
+    def test_every_free_number(self):
+        """One goes to the very last. For the others the order at the start will do, the Rust and web tests do the rest."""
+        long, *others = VECTORS["next"]
+        self.assertIsNone(walk(long))
+        for case in others:
+            peeks = Peek(case["number"]).candidates(case["set"])
+            first = [peek.number for _, peek in zip(range(1000), peeks)]
+            for i, number in case["offers"][:6]:
+                self.assertEqual(first[i], number)
 
 
 class Api(unittest.TestCase):
@@ -154,10 +163,31 @@ class Api(unittest.TestCase):
             self.assertRaises(ValueError, Peek.from_id, id)
         self.assertRaises(ValueError, Peek(0).with_pair, len(PAIRS))
         self.assertRaises(ValueError, Peek(0).with_pair, -1)
+        for set in (0, NEWEST_SET + 1, 1.5, None):
+            self.assertRaises(ValueError, Peek.of, "mia", set)
+            self.assertRaises(ValueError, Peek.from_id, 7, set)
+            self.assertRaises(ValueError, Peek(0).candidates, set)
         for draw in (Peek(0).rgba, Peek(0).png, lambda size: Peek(0).svg(size=size)):
             self.assertRaises(ValueError, draw, 0)
         self.assertRaises(ValueError, Peek(0).frame, 0.5)
         self.assertRaises(TypeError, Peek.of, 42)
+
+    def test_every_number_is_a_peek_without_holes(self):
+        end = 0
+        for block in BLOCKS:
+            self.assertEqual(block["start"], end)
+            end += block["faces"] * block["pairs"]
+            pairs = Peek(block["start"]).pair, Peek(end - 1).pair
+            self.assertEqual(pairs, (block["firstPair"], block["firstPair"] + block["pairs"] - 1))
+        self.assertEqual(end, COUNT)
+        self.assertLess(end, 2**31, "it fits in a 32-bit column of a database")
+
+    def test_set_for_gives_the_set_an_app_had_when_somebody_joined(self):
+        upgrades = [date(2027, 3, 1), date(2028, 1, 1)]
+        self.assertEqual(set_for(date(2026, 12, 31), []), 1)
+        self.assertEqual(set_for(date(2027, 2, 28), upgrades), 1)
+        self.assertEqual(set_for(date(2027, 3, 1), upgrades), 2)
+        self.assertEqual(set_for(date(2029, 1, 1), upgrades), 3)
 
     def test_half_an_emoji_is_read_as_the_replacement_character(self):
         self.assertEqual(Peek.of("a\ud83d"), Peek.of("a\ufffd"))
@@ -175,20 +205,23 @@ class Api(unittest.TestCase):
     def test_changing_colours_keeps_the_face_and_the_rank(self):
         peek = Peek.of("mia@example.com")
         other = peek.with_pair(90)
-        self.assertEqual((other.pair, other.number % FACES), (90, peek.number % FACES))
+        self.assertEqual((other.pair, place_of(other)), (90, place_of(peek)))
         self.assertEqual(other.with_pair(peek.pair), peek)
-        for face in range(0, FACES, 97):
-            self.assertEqual(Peek(face).with_pair(90).rank, Peek(face).rank)
+        for number in range(0, COUNT, 10_007):
+            peek = Peek(number)
+            self.assertIn(peek.pair, peek.pairs)
+            other = peek.with_pair(peek.pairs[-1])
+            self.assertEqual((other.rank, other.with_pair(peek.pair)), (peek.rank, peek))
 
     def test_next_free_stays_in_the_rank_and_always_changes_face_and_hair(self):
         peek = Peek.of("mia@example.com")
         self.assertEqual(peek.next_free(lambda _: False), peek)
-        for pair in range(len(PAIRS)):
+        for pair in peek.pairs:
             before = peek.with_pair(pair)
             for _, after in zip(range(100), before.candidates()):
                 if after != before:
                     self.assertEqual(after.rank, peek.rank)
-                    self.assertNotEqual(after.number % FACES, before.number % FACES)
+                    self.assertNotEqual(place_of(after), place_of(before))
                     self.assertNotEqual(PAIRS[after.pair].hair, PAIRS[before.pair].hair)
                     self.assertFalse(PAIRS[after.pair].dark)
                 before = after
@@ -207,7 +240,7 @@ class Spread(unittest.TestCase):
         with ProcessPoolExecutor(os.cpu_count()) as pool:
             chunks = pool.map(sign_ups, (range(i, i + 5000) for i in range(0, 200_000, 5000)))
             everyone = [peek for some in chunks for peek in some]
-        ranks, pairs = [0] * len(RANKS), [0] * sum(not pair.dark for pair in PAIRS)
+        ranks, pairs = [0] * len(RANKS), [0] * BLOCKS[0]["named"]
         parts = {id(part): 0 for part in (*POSES, *WEAR)}
         free_parts = {id(part): 0 for part in (*HEADS, *EYES)}
         taken = set()

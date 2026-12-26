@@ -1,5 +1,5 @@
 import { GRID, draw, pixelsOf, type Drawing } from './draw.js';
-import { peekEdge } from './kinds.js';
+import { peekEdge } from './blocks.js';
 import { peekSvg, type SvgOptions } from './svg.js';
 
 // The offset says how many whole pixels a Peek is behind the edge it comes in from: 0 is the finished picture.

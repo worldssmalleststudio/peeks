@@ -1,50 +1,54 @@
 //! From a text to a number.
-use crate::tables::{EYES, FACES, HEADS, KINDS, LIGHT_PAIRS, POSES, SALT, WEAR};
-use crate::{Part, Peek};
+use crate::tables::{BLOCKS, CHANCES, SALT};
+use crate::{sets, Peek, DEFAULT_SET};
 
 impl Peek {
-    /// The Peek for an email, user id or any other text.
+    /// The Peek for an email, user id or any other text, from [`DEFAULT_SET`].
     ///
     /// Spaces and line breaks at the ends are ignored, and so is the case of letters. Nothing else
     /// is changed.
     pub fn of(input: &str) -> Self {
-        // The spaces that JavaScript trims. Rust's list has U+0085 where that one has U+FEFF.
-        let space = |c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}');
-        let mut roll = Roller::new(&input.trim_matches(space).to_lowercase());
-        let mut choose = |list: &[Part]| {
-            let mut left = roll.next(1000);
-            let mut i = 0;
-            while left >= list[i].chance {
-                left -= list[i].chance;
-                i += 1;
-            }
-            i
-        };
-        let (pose, wear) = (choose(&POSES), choose(&WEAR));
-        let (mut head, mut eyes) = (choose(&HEADS), choose(&EYES));
-        if wear == 1 {
-            head = 0; // small things need flat hair
-        }
-        if wear == 0 && (pose == 1 || pose == 2) {
-            head = 1; // something has to show which way is up
-        }
-        if eyes == 2 && (head == 1 || pose == 3) {
-            eyes = 0; // Boom needs flat hair and room
-        }
-        if wear == 2 && head == 1 {
-            eyes = 0; // only glasses go with ears, and they hide the eyes
-        }
-        // They are in the order of their parts.
-        let parts = [pose, wear, head, eyes];
-        let first = KINDS.partition_point(|kind| kind.parts < parts);
-        let count = KINDS.partition_point(|kind| kind.parts <= parts) - first;
-        let kind = &KINDS[first + roll.next(count as u32) as usize];
-        // 53 bits, far more than there are Peeks.
-        let high = u64::from(roll.next(0x20_0000)) << 32;
-        let i = (high + u64::from(roll.next(u32::MAX))) % u64::from(kind.size * LIGHT_PAIRS);
-        let i = i as u32;
-        Self(i % LIGHT_PAIRS * FACES + kind.start + i / LIGHT_PAIRS)
+        choose(input, DEFAULT_SET)
     }
+
+    /// The same, with the designs of this set and the ones before it. A text always gives the same
+    /// Peek for the same set. `None` if there is no such set.
+    pub fn of_set(input: &str, set: u32) -> Option<Self> {
+        sets::exists(set).then(|| choose(input, set))
+    }
+}
+
+fn choose(input: &str, set: u32) -> Peek {
+    // The spaces that JavaScript trims. Rust's list has U+0085 where that one has U+FEFF.
+    let space = |c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}');
+    let mut roll = Roller::new(&input.trim_matches(space).to_lowercase());
+    let [pose, wear, mut head, mut eyes] =
+        CHANCES[set as usize - 1].map(|chances| roll.choose(chances.iter().copied()));
+    if wear == 1 {
+        head = 0; // small things need flat hair
+    }
+    if wear == 0 && (pose == 1 || pose == 2) {
+        head = 1; // something has to show which way is up
+    }
+    if eyes == 2 && (head == 1 || pose == 3) {
+        eyes = 0; // Boom needs flat hair and room
+    }
+    if wear == 2 && head == 1 {
+        eyes = 0; // only glasses go with ears, and they hide the eyes
+    }
+    // They are in the order of their sets, and then of their parts.
+    let parts = [pose, wear, head, eyes];
+    let fits = (1..=set).flat_map(|set| {
+        let first = BLOCKS.partition_point(|b| (b.set, b.parts) < (set, parts));
+        let rest = BLOCKS[first..].iter();
+        rest.take_while(move |b| (b.set, b.parts) == (set, parts))
+    });
+    let i = roll.choose(fits.clone().map(|b| b.weight));
+    let block = { fits }.nth(i).expect("some block has these parts");
+    // 53 bits, far more than there are Peeks.
+    let high = u64::from(roll.next(0x20_0000)) << 32;
+    let i = (high + u64::from(roll.next(u32::MAX))) % u64::from(block.faces * block.named);
+    Peek(block.start + i as u32)
 }
 
 /// Rolls numbers from a text. All arithmetic is on 32 bits: a byte-wise hash into four words, then
@@ -82,5 +86,15 @@ impl Roller {
             d.wrapping_add(1),
         ];
         t % count
+    }
+    /// The position of the first item that is more than what is left of a roll.
+    fn choose(&mut self, chances: impl Iterator<Item = u32> + Clone) -> usize {
+        let mut left = self.next(chances.clone().sum());
+        let mut passed = |&chance: &u32| {
+            let passed = left >= chance;
+            left = left.wrapping_sub(chance);
+            passed
+        };
+        chances.take_while(|chance| passed(chance)).count()
     }
 }

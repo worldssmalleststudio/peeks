@@ -1,8 +1,8 @@
-import { kindOf } from './kinds.js';
+import { blockOf } from './blocks.js';
 import { colourOf, pairOf } from './pairs.js';
 import {
-  ACCESSORIES, COLOURS, CUTS, FACES, FIRST_GLASSES, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA,
-  STEP_SHAPES, TRACKS,
+  ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, GLASSES, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
+  TRACKS,
 } from './tables.js';
 
 export const GRID = 12;
@@ -36,11 +36,11 @@ const NINJA_LOOKS = /* @__PURE__ */ ALL_LOOKS[1]!.filter(([, , cheeks, mouth]) =
 /** Draws a Peek as cells. */
 export function draw(n: number): Drawing {
   const pair = pairOf(n);
-  const { pose, head, eyes: sort, accessory, start } = kindOf(n);
+  const { pose, head, eyes: sort, accessory, start, faces } = blockOf(n);
   const stepping = pose === 3;
   const cells = new Uint8Array(GRID * GRID);
 
-  n = (n % FACES) - start;
+  n = (n - start) % faces;
   /** Takes the lowest digit off the number. */
   const next = (count: number) => {
     const digit = n % count;
@@ -129,9 +129,9 @@ export function draw(n: number): Drawing {
   const side = pose === 1 ? next(2) : 0;
   const worn = ACCESSORIES[accessory];
   let variant = 0;
-  if (accessory >= FIRST_GLASSES) {
+  if (worn && accessory < GLASSES) {
     body(shape(pick((stepping ? STEP_SHAPES : HEAD_SHAPES)[head]!)));
-    put(stepping ? worn!.stepping! : worn!.picture);
+    put(stepping ? worn.stepping! : worn.picture);
     const mouth = next(9) + 1; // plus 5 with cheeks, and never neither
     if (stepping) lowerFace(2, 7, 9, +(mouth > 4), mouth % 5, true);
     else lowerFace(2, 9, 10, +(mouth > 4), mouth % 5, true);

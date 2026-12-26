@@ -1,7 +1,31 @@
-import { PAIRS, PEEK_COUNT, RANKS, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
+import { readFileSync } from 'node:fs';
+import { PEEK_COUNT, RANKS, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
 import { peekFrame } from '../dist/motion.js';
 
 export const EDGES = ['bottom', 'top', 'left', 'right'];
+
+/** Where the numbers of each design are, see spec/SPEC.md. */
+export const { blocks: BLOCKS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+
+/** The block of a number, and which face of that block it is. */
+export function placeOf(n) {
+  const block = BLOCKS.findLast((b) => b.start <= n);
+  return { block, face: (n - block.start) % block.faces };
+}
+
+/** Every face of a set, in the first pair it comes in. */
+export function facesOf(set) {
+  return BLOCKS.filter((b) => b.set === set).flatMap((b) => Array.from({ length: b.faces }, (_, i) => b.start + i));
+}
+
+/** Every face of a set once, and then a spread of its numbers over all the pairs. */
+export function sample(set) {
+  const mine = BLOCKS.filter((b) => b.set === set);
+  const out = facesOf(set);
+  const last = mine.at(-1);
+  for (let n = mine[0].start; n < last.start + last.faces * last.pairs; n += 1009) out.push(n);
+  return out;
+}
 
 /** FNV-1a, 64-bit, over any list of whole numbers below 2^32. */
 export function fnv(values) {
@@ -46,7 +70,7 @@ export function describe(n) {
 }
 
 /** Lets nextFree offer everything it has, and keeps the offers at some positions, which must go up. */
-export async function walk(nextFree, number, at) {
+export async function walk(nextFree, number, set, at) {
   const seen = new Uint8Array(PEEK_COUNT);
   const offers = [];
   let tried = 0;
@@ -58,21 +82,9 @@ export async function walk(nextFree, number, at) {
     tried++;
     last = n;
     return true;
-  });
+  }, set);
   if (end !== null) throw new Error('A taken Peek was given out');
   return { tried, last, offers };
-}
-
-/**
- * A picture is one face in one colour pair, so these cover everything: every face in the first pair, then every
- * pair with a spread of faces.
- */
-export function sample() {
-  const faces = PEEK_COUNT / PAIRS.length;
-  const out = [];
-  for (let face = 0; face < faces; face++) out.push(face);
-  for (let pair = 0; pair < PAIRS.length; pair++) for (let face = pair; face < faces; face += 421) out.push(pair * faces + face);
-  return out;
 }
 
 /** One digest over the digest of each list. */
@@ -84,8 +96,6 @@ function digestOf(lists) {
     }),
   );
 }
-
-export const sampleDigest = () => digestOf(sample().map((n) => colours(n)));
 
 /** These Peeks at every offset, and at some that are further away than there is to go. */
 export function framesDigest(numbers) {

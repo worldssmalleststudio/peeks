@@ -1,0 +1,96 @@
+"""Where the numbers of each design are."""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+from collections.abc import Sequence
+from functools import cache
+from itertools import accumulate
+from typing import NamedTuple
+
+from . import _tables as _t
+
+NOTHING = -1
+
+
+class Block(NamedTuple):
+    """One drawing in a range of colour pairs. A number in it is `start + (pair - first_pair) * faces + face`."""
+
+    set: int
+    """The release of designs that it came with."""
+    pose: int
+    wear: int
+    head: int
+    eyes: int
+    accessory: int
+    """Position in `ACCESSORIES`, or `NOTHING`."""
+    weight: int
+    """When blocks have the same parts, one with twice the weight comes up twice as often."""
+    stars: int
+    start: int
+    """The first number of this block."""
+    faces: int
+    first_pair: int
+    pairs: int
+    named: int
+    """How many of the pairs can be given by name. They come first."""
+
+    @property
+    def parts(self) -> tuple[int, int, int, int]:
+        return self.pose, self.wear, self.head, self.eyes
+
+    @property
+    def rank(self) -> int:
+        return 4 if self.stars > 4 else 3 if self.stars > 2 else self.stars
+
+
+class Walk(NamedTuple):
+    """A way over all Peeks of one set, rank and range of colours. Every step changes the face and the hair."""
+
+    set: int
+    rank: int
+    first_pair: int
+    pairs: int
+    pair_step: int
+    faces: int
+    face_step: int
+
+
+BLOCKS = tuple(Block(*row) for row in _t.BLOCKS)
+WALKS = tuple(Walk(*row) for row in _t.WALKS)
+_STARTS = [block.start for block in BLOCKS]
+
+BY_PARTS: dict[tuple[int, int, int, int], list[Block]] = {}
+"""The blocks with the same parts, in the order of their sets."""
+for _block in BLOCKS:
+    BY_PARTS.setdefault(_block.parts, []).append(_block)
+
+
+def block_of(number: int) -> Block:
+    """The block that a number belongs to."""
+    return BLOCKS[bisect_right(_STARTS, number) - 1]
+
+
+def same_drawing(own: Block) -> list[Block]:
+    """The blocks with the same drawing. New colours for an old drawing are a block of their own."""
+    return [block for block in BY_PARTS[own.parts] if block.accessory == own.accessory]
+
+
+@cache
+def _lined_up(walk: Walk) -> tuple[Sequence[Block], Sequence[int]]:
+    """The blocks a walk goes over, and how many faces come before each of them."""
+    blocks = [b for b in BLOCKS if (b.set, b.rank, b.first_pair, b.named) == walk[:4]]
+    return blocks, [0, *accumulate(block.faces for block in blocks)]
+
+
+def position_of(walk: Walk, block: Block, face: int) -> int:
+    """Where a face is among all the faces of a walk."""
+    blocks, before = _lined_up(walk)
+    return before[blocks.index(block)] + face
+
+
+def number_at(walk: Walk, position: int, pair: int) -> int:
+    """The number at a position among the faces of a walk, in one of its pairs."""
+    blocks, before = _lined_up(walk)
+    i = bisect_right(before, position) - 1
+    return blocks[i].start + pair * blocks[i].faces + position - before[i]

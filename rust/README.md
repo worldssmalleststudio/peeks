@@ -7,7 +7,7 @@ A little pixel face for every person, made from their email or user id. There ar
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 5392756);
+assert_eq!(peek.number(), 599404);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -22,13 +22,14 @@ No dependencies and no `std`, only `alloc`. The optional `png` feature adds `Pee
 
 ## Letting people choose colours
 
-`pairs()` lists the 127 colour pairs, and `with_pair` gives the same face, and the same rank, in another one.
+`pairs()` lists the 127 colour pairs, `Peek::pairs` the ones that a face comes in, and `with_pair` gives the same face, and
+the same rank, in another one.
 
 ```rust
-use peeks::{pairs, Peek};
+use peeks::Peek;
 
 let peek = Peek::of("mia@example.com");
-let choices: Vec<Peek> = (0..pairs().len() as u32).filter_map(|i| peek.with_pair(i)).collect();
+let choices: Vec<Peek> = peek.pairs().filter_map(|pair| peek.with_pair(pair)).collect();
 assert_eq!(choices.len(), 127);
 ```
 

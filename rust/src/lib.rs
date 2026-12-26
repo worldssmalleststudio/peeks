@@ -11,55 +11,82 @@ mod ids;
 pub mod motion;
 #[cfg(feature = "png")]
 mod png;
+mod sets;
 mod svg;
 #[rustfmt::skip]
 mod tables;
 mod text;
 
 pub use motion::Edge;
+pub use sets::set_for;
 pub use svg::Svg;
-use tables::{ACCESSORIES, COLOURS, FACES, KINDS, LIGHT_PAIRS, PAIR_COUNT};
+use tables::{ACCESSORIES, BLOCKS, COLOURS};
 pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 
-/// The drawing scheme of this crate. Later ones will get new names.
-pub const SCHEME: &str = "v1";
+/// How many sets of designs there are. Every release of new designs adds one.
+pub const NEWEST_SET: u32 = tables::NEWEST_SET;
+
+/// The set of designs that [`Peek::of`] uses. It stays the same until a new major version.
+pub const DEFAULT_SET: u32 = 1;
 
 /// How many different Peeks there are. Valid numbers are `0..COUNT`.
-pub const COUNT: u32 = PAIR_COUNT * FACES;
+pub const COUNT: u32 = tables::COUNT;
 
-/// Every face with the same parts and the same accessory.
-struct Kind {
+/// One drawing in a range of colour pairs. A number in it is
+/// `start + (pair - first_pair) * faces + face`.
+struct Block {
+    /// The release of designs that it came with.
+    set: u32,
     /// Positions in [`POSES`], [`WEAR`], [`HEADS`] and [`EYES`].
     parts: [usize; 4],
-    /// Position in [`ACCESSORIES`].
-    accessory: Option<usize>,
-    /// The first face of this kind, and how many it has.
+    extra: Extra,
+    /// When blocks have the same parts, one with twice the weight comes up twice as often.
+    weight: u32,
+    stars: u32,
+    /// The first number of this block, and how many faces it has.
     start: u32,
-    size: u32,
+    faces: u32,
+    /// The first colour pair, how many there are, and how many of those can be given by name.
+    first_pair: u32,
+    pairs: u32,
+    named: u32,
 }
 
-impl Kind {
-    const fn new(parts: [usize; 4], accessory: Option<usize>, start: u32, size: u32) -> Self {
-        Self {
-            parts,
-            accessory,
-            start,
-            size,
-        }
-    }
+/// What else there is to see besides the parts.
+#[derive(Clone, Copy, PartialEq)]
+enum Extra {
+    Nothing,
+    /// Position in [`ACCESSORIES`].
+    Accessory(usize),
+}
 
-    fn stars(&self) -> u32 {
-        let [pose, wear, head, eyes] = self.parts;
-        POSES[pose].stars + WEAR[wear].stars + HEADS[head].stars + EYES[eyes].stars
-    }
-
+impl Block {
     fn rank(&self) -> usize {
-        match self.stars() {
+        match self.stars {
             stars @ 0..=2 => stars as usize,
             3 | 4 => 3,
             _ => 4,
         }
     }
+
+    /// The blocks with the same drawing. New colours for an old drawing are a block of their own.
+    fn same_drawing(&self) -> impl Iterator<Item = &'static Block> {
+        let (parts, extra) = (self.parts, self.extra);
+        let same = move |b: &&Block| b.parts == parts && b.extra == extra;
+        BLOCKS.iter().filter(same)
+    }
+}
+
+/// A way over all Peeks of one set, rank and range of colours, in which every step changes the
+/// face and the hair.
+struct Walk {
+    set: u32,
+    rank: usize,
+    first_pair: u32,
+    pairs: u32,
+    pair_step: u32,
+    faces: u32,
+    face_step: u32,
 }
 
 /// Something a Peek can wear.
@@ -132,10 +159,11 @@ pub struct Pair {
 
 /// Every colour pair a person can choose from. The position in this list is the pair's index.
 pub fn pairs() -> impl ExactSizeIterator<Item = Pair> {
-    COLOURS.iter().enumerate().map(|(i, c)| Pair {
-        hair: rgb(c[0]),
-        face: rgb(c[1]),
-        dark: i >= LIGHT_PAIRS as usize,
+    COLOURS.iter().map(|&[hair, face, ink, ..]| Pair {
+        hair: rgb(hair),
+        face: rgb(face),
+        // A dark face has ink in the colour of its hair.
+        dark: ink == hair,
     })
 }
 
@@ -158,19 +186,32 @@ impl Peek {
         self.0
     }
 
-    /// Which colour pair this Peek has, as a position in [`pairs`].
-    pub const fn pair(self) -> u32 {
-        self.0 / FACES
+    fn block(self) -> &'static Block {
+        &BLOCKS[BLOCKS.partition_point(|block| block.start <= self.0) - 1]
     }
 
-    fn kind(self) -> &'static Kind {
-        let face = self.0 % FACES;
-        &KINDS[KINDS.partition_point(|kind| kind.start <= face) - 1]
+    /// The block, the position of the pair in it, and the position of the face in it.
+    fn place(self) -> (&'static Block, u32, u32) {
+        let block = self.block();
+        let i = self.0 - block.start;
+        (block, i / block.faces, i % block.faces)
+    }
+
+    /// Which colour pair this Peek has, as a position in [`pairs`].
+    pub fn pair(self) -> u32 {
+        let (block, pair, _) = self.place();
+        block.first_pair + pair
+    }
+
+    /// All the colour pairs this face comes in, as positions in [`pairs`].
+    pub fn pairs(self) -> impl Iterator<Item = u32> {
+        let blocks = self.block().same_drawing();
+        blocks.flat_map(|b| b.first_pair..b.first_pair + b.pairs)
     }
 
     /// The four parts this Peek is made of. Colours do not matter.
     pub fn parts(self) -> Parts {
-        let [pose, wear, head, eyes] = self.kind().parts;
+        let [pose, wear, head, eyes] = self.block().parts;
         Parts {
             pose: &POSES[pose],
             wear: &WEAR[wear],
@@ -181,27 +222,32 @@ impl Peek {
 
     /// What this Peek wears, for example `"crown"`. Colours do not matter.
     pub fn wears(self) -> Option<&'static str> {
-        self.kind().accessory.map(|i| ACCESSORIES[i].name)
+        match self.block().extra {
+            Extra::Accessory(i) => Some(ACCESSORIES[i].name),
+            _ => None,
+        }
     }
 
-    /// How many stars this Peek has: those of its four parts together. Colours do not matter.
+    /// How many stars this Peek has. Colours do not matter.
     pub fn stars(self) -> u32 {
-        self.kind().stars()
+        self.block().stars
     }
 
     /// Which rank this Peek has, as a position in [`RANKS`]. It follows from the stars.
     pub fn rank(self) -> usize {
-        self.kind().rank()
+        self.block().rank()
     }
 
-    /// The same face, and so the same rank, in another colour pair, or `None` if there is no such
-    /// pair. Somebody else can have it already, so check that first if nobody may share.
-    pub const fn with_pair(self, pair: u32) -> Option<Self> {
-        if pair < PAIR_COUNT {
-            Some(Self(pair * FACES + self.0 % FACES))
-        } else {
-            None
-        }
+    /// The same face, and so the same rank, in another colour pair, or `None` if it is not one of
+    /// [`Peek::pairs`]. Somebody else can have it already, so check that first if nobody may share.
+    pub fn with_pair(self, pair: u32) -> Option<Self> {
+        let (own, _, face) = self.place();
+        let block = own
+            .same_drawing()
+            .find(|b| (b.first_pair..b.first_pair + b.pairs).contains(&pair))?;
+        Some(Self(
+            block.start + (pair - block.first_pair) * block.faces + face,
+        ))
     }
 }
 

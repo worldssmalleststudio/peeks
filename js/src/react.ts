@@ -5,9 +5,14 @@ import { svgOf, type SvgPeekProps } from './react-svg.js';
 
 type Who =
   /** An email, user id or any other text. */
-  | { name: string; number?: never }
+  | {
+      name: string;
+      /** Which designs the name may get, as for `peekNumber`. */
+      set?: number;
+      number?: never;
+    }
   /** A Peek number you have stored. */
-  | { number: number; name?: never };
+  | { number: number; name?: never; set?: never };
 
 export type PeekProps = Who &
   SvgPeekProps & {
@@ -26,8 +31,8 @@ const Moving = /* @__PURE__ */ lazy(() =>
 );
 
 /** A Peek as an inline SVG. Has no state of its own, so it works in server components too. */
-export function Peek({ name, number, motion, ...rest }: PeekProps): ReactElement {
-  const peek = number ?? peekNumber(name as string);
+export function Peek({ name, set, number, motion, ...rest }: PeekProps): ReactElement {
+  const peek = number ?? peekNumber(name as string, set);
   const drawing = draw(peek);
   if (!motion) return svgOf(drawing, rest);
   // While the code loads, a browser shows only the hair, because the face is about to slide in.

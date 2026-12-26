@@ -2,16 +2,49 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PAIRS, PEEK_COUNT, RANKS, pairOf, nextFree, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, withPair } from '../dist/index.js';
+import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
+import { BLOCKS, placeOf } from './helpers.js';
 
 test('numbers outside the range are refused', () => {
   for (const n of [-1, PEEK_COUNT, 1.5, NaN, '5']) assert.throws(() => peekSvg(n), RangeError);
   assert.throws(() => withPair(0, PAIRS.length), RangeError);
+  assert.throws(() => withPair(0, 0.5), RangeError);
   assert.throws(() => peekPixels(0, 0), RangeError);
   assert.throws(() => peekNumber(undefined), TypeError);
   assert.throws(() => peekNumber(42), TypeError);
   for (const id of [-1, 0.5, 2 ** 53, '7', undefined]) assert.throws(() => peekNumberFromId(id), RangeError);
+});
+
+test('sets that do not exist are refused', async () => {
+  for (const set of [0, NEWEST_SET + 1, 1.5, '1', null]) {
+    assert.throws(() => peekNumber('mia', set), RangeError);
+    assert.throws(() => peekNumberFromId(7, set), RangeError);
+    await assert.rejects(nextFree(7, () => false, set), RangeError);
+  }
+});
+
+test('setFor gives the set an app had when somebody joined', () => {
+  const upgrades = ['2027-03-01', new Date('2028-01-01T12:00:00Z')];
+  assert.equal(setFor('2026-12-31', []), 1);
+  assert.equal(setFor('2027-02-28T23:59:59Z', upgrades), 1);
+  assert.equal(setFor('2027-03-01', upgrades), 2);
+  assert.equal(setFor(Date.parse('2028-01-01T12:00:00Z'), upgrades), 3);
+  assert.throws(() => setFor('yesterday', upgrades), RangeError);
+});
+
+test('every number is a Peek: there are no holes', () => {
+  let end = 0;
+  for (const { start, faces, pairs, firstPair, named } of BLOCKS) {
+    assert.equal(start, end);
+    assert.ok(faces > 0 && named > 0 && named <= pairs && firstPair + pairs <= PAIRS.length);
+    end += faces * pairs;
+    assert.deepEqual([pairOf(start), pairOf(end - 1)], [firstPair, firstPair + pairs - 1]);
+    assert.ok(pairsOf(start).includes(firstPair));
+    assert.equal(peekPixels(end - 1).length, 576);
+  }
+  assert.equal(end, PEEK_COUNT);
+  assert.ok(end <= 2 ** 31, 'it fits in a 32-bit column of a database');
 });
 
 test('half an emoji is read as U+FFFD', () => {
@@ -27,36 +60,37 @@ test('data URL holds the SVG and is safe in CSS', () => {
 
 test('nextFree stays in the rank and always changes the face and the hair, then moves up', async () => {
   const own = peekNumber('mia@example.com');
-  const faces = PEEK_COUNT / PAIRS.length;
   assert.equal(await nextFree(own, () => false), own);
   assert.notEqual(await nextFree(own, async (n) => n === own), own);
-  const ranks = Uint8Array.from({ length: faces }, (_, face) => rankOf(face));
+  const ranks = new Uint8Array(PEEK_COUNT);
+  for (const { start, faces, pairs } of BLOCKS) ranks.fill(rankOf(start), start, start + faces * pairs);
+  const face = (n) => JSON.stringify([placeOf(n).block.start, placeOf(n).face]);
   for (const rank of RANKS.keys()) {
     const n = ranks.indexOf(rank);
     let before;
     let tried = 0;
     await nextFree(n, (m) => {
-      assert.equal(ranks[m % faces], rank);
+      assert.equal(ranks[m], rank);
       if (before !== undefined) {
-        assert.notEqual(m % faces, before % faces);
+        assert.notEqual(face(m), face(before));
         assert.notEqual(PAIRS[pairOf(m)].hair, PAIRS[pairOf(before)].hair);
       }
       before = m;
       return ++tried < 10_000;
     });
-    // A full rank moves up. When everything above is full too, it takes what is nearest below.
-    const next = async (full) => rankOf(await nextFree(n, (m) => full.includes(ranks[m % faces])));
-    assert.equal(await next([rank]), rank < 4 ? rank + 1 : 3);
-    if (rank > 2) assert.equal(await next([0, 1, 2, 3, 4].slice(rank)), rank - 1);
+  }
+  // A full rank moves up. When everything above is full too, it takes what is nearest below. The Rust tests try them all.
+  for (const [rank, next] of [[0, 1], [4, 3]]) {
+    assert.equal(ranks[await nextFree(ranks.indexOf(rank), (m) => ranks[m] === rank)], next);
   }
   // A dark pair somebody chose is fine if it is free, but it is never offered.
-  const dark = withPair(own, PAIRS.length - 1);
+  const dark = withPair(own, pairsOf(own).findLast((i) => PAIRS[i].dark));
   assert.equal(await nextFree(dark, () => false), dark);
-  for (let pair = PAIRS.findIndex((p) => p.dark); pair < PAIRS.length; pair++) {
+  for (const pair of pairsOf(own).filter((i) => PAIRS[i].dark)) {
     const taken = withPair(own, pair);
     const next = await nextFree(taken, (n) => n === taken);
     assert.equal(PAIRS[pairOf(next)].dark, false);
-    assert.notEqual(next % faces, own % faces);
+    assert.notEqual(face(next), face(own));
     assert.notEqual(PAIRS[pairOf(next)].hair, PAIRS[pair].hair);
   }
   await assert.rejects(nextFree(-1, () => false), RangeError);

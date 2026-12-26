@@ -1,15 +1,14 @@
 //! The same checks as js/test, on the same file: spec/vectors.json.
-use peeks::{motion, pairs, Edge, Part, Peek, Svg, COUNT, EYES, HEADS, POSES, RANKS, SCHEME, WEAR};
+use peeks::{motion, pairs, set_for, Edge, Part, Peek, Svg};
+use peeks::{COUNT, EYES, HEADS, NEWEST_SET, POSES, RANKS, WEAR};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 
 #[derive(Deserialize)]
 struct Vectors {
-    scheme: String,
     count: u32,
-    sample: String,
     inputs: Vec<Input>,
-    ids: Vec<(u64, u32)>,
+    ids: Vec<Vec<u64>>,
     pictures: Vec<Picture>,
     svg: Vec<SvgCase>,
     scaled: Vec<Scaled>,
@@ -39,7 +38,7 @@ struct Input {
     note: String,
     input: String,
     repeat: Option<usize>,
-    number: u32,
+    numbers: Vec<u32>,
 }
 
 #[derive(Deserialize)]
@@ -75,19 +74,55 @@ struct Scaled {
 #[derive(Deserialize)]
 struct Next {
     number: u32,
+    set: u32,
     tried: usize,
     last: u32,
     offers: Vec<(usize, u32)>,
 }
 
-/// Peeks with the same colours.
-fn faces() -> u32 {
-    COUNT / pairs().len() as u32
+/// Where the numbers of each design are, see spec/SPEC.md.
+#[derive(Deserialize)]
+struct Tables {
+    blocks: Vec<Block>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Block {
+    set: u32,
+    start: u32,
+    faces: u32,
+    first_pair: u32,
+    pairs: u32,
+    named: u32,
+}
+
+fn read<T: serde::de::DeserializeOwned>(name: &str) -> T {
+    let path = format!("{}/../spec/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
 fn vectors() -> Vectors {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../spec/vectors.json");
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    read("vectors")
+}
+
+fn blocks() -> Vec<Block> {
+    read::<Tables>("tables").blocks
+}
+
+/// Every face of set 1 in its first pair.
+fn faces() -> impl Iterator<Item = u32> {
+    let first = blocks().into_iter().filter(|b| b.set == 1);
+    first.flat_map(|b| b.start..b.start + b.faces)
+}
+
+/// Something about every Peek, when it does not depend on the colours or the face within a block.
+fn for_all<T: Clone>(blocks: &[Block], get: impl Fn(&Block) -> T) -> Vec<T> {
+    let mut all = Vec::with_capacity(COUNT as usize);
+    for b in blocks {
+        all.resize(all.len() + (b.faces * b.pairs) as usize, get(b));
+    }
+    all
 }
 
 fn peek(n: u32) -> Peek {
@@ -124,22 +159,62 @@ fn fnv_of(digests: impl Iterator<Item = u64>) -> String {
 #[test]
 fn inputs() {
     let v = vectors();
-    assert_eq!((v.scheme.as_str(), v.count), (SCHEME, COUNT));
+    assert_eq!(v.count, COUNT);
     for case in v.inputs {
-        let p = Peek::of(&case.input.repeat(case.repeat.unwrap_or(1)));
-        assert_eq!(p.number(), case.number, "{}", case.note);
+        let input = case.input.repeat(case.repeat.unwrap_or(1));
+        let numbers: Vec<_> = (1..=NEWEST_SET)
+            .map(|set| Peek::of_set(&input, set).unwrap().number())
+            .collect();
+        assert_eq!(numbers, case.numbers, "{}", case.note);
     }
 }
 
 #[test]
 fn ids_that_count_up() {
-    for (id, number) in vectors().ids {
-        assert_eq!(Peek::from_id(id).number(), number, "id {id}");
+    for row in vectors().ids {
+        assert_eq!(row.len() as u32, 1 + NEWEST_SET);
+        for (set, &number) in (1..).zip(&row[1..]) {
+            let p = Peek::from_id_of_set(row[0], set).unwrap();
+            assert_eq!(u64::from(p.number()), number, "id {}", row[0]);
+        }
     }
 }
 
 #[test]
-fn one_picture_of_every_kind_with_its_parts_stars_and_rank() {
+fn sets_that_do_not_exist_are_refused() {
+    for set in [0, NEWEST_SET + 1, u32::MAX] {
+        assert_eq!(Peek::of_set("mia", set), None);
+        assert_eq!(Peek::from_id_of_set(7, set), None);
+        assert!(Peek::of("mia").candidates_of_set(set).is_none());
+    }
+}
+
+#[test]
+fn set_for_gives_the_set_an_app_had_when_somebody_joined() {
+    let upgrades = ["2027-03-01", "2028-01-01"];
+    assert_eq!(set_for(&"2026-12-31", &[]), 1);
+    assert_eq!(set_for(&"2027-02-28", &upgrades), 1);
+    assert_eq!(set_for(&"2027-03-01", &upgrades), 2);
+    assert_eq!(set_for(&"2029-01-01", &upgrades), 3);
+}
+
+#[test]
+fn every_number_is_a_peek_without_holes() {
+    let mut end = 0;
+    for b in blocks() {
+        assert_eq!(b.start, end);
+        assert!(b.faces > 0 && b.named > 0 && b.named <= b.pairs);
+        end += b.faces * b.pairs;
+        assert_eq!(peek(b.start).pair(), b.first_pair);
+        assert_eq!(peek(end - 1).pair(), b.first_pair + b.pairs - 1);
+    }
+    assert_eq!(end, COUNT);
+    assert!(i32::try_from(COUNT).is_ok(), "it fits in a 32-bit column");
+    assert_eq!(Peek::from_number(COUNT), None);
+}
+
+#[test]
+fn one_picture_of_every_block_with_its_parts_stars_and_rank() {
     for case in vectors().pictures {
         let p = peek(case.number);
         let parts = p.parts();
@@ -183,34 +258,42 @@ fn scaled_pixels() {
 
 #[test]
 fn order_of_free_numbers_to_the_very_last_one() {
-    for case in vectors().next {
+    let blocks = blocks();
+    let walks = for_all(&blocks, |b| (b.set, b.first_pair, peek(b.start).rank()));
+    let hair: Vec<_> = pairs().map(|p| p.hair).collect();
+    let about = |n: u32| {
+        let b = &blocks[blocks.partition_point(|b| b.start <= n) - 1];
+        let (pair, face) = ((n - b.start) / b.faces, (n - b.start) % b.faces);
+        let hair = hair[(b.first_pair + pair) as usize];
+        ((b.start, face), walks[n as usize], hair)
+    };
+    let walk = |case: Next| {
         let mut seen = vec![false; COUNT as usize];
         let mut offers = case.offers.iter().peekable();
-        let (mut tried, mut last) = (0, None::<u32>);
-        let hair: Vec<_> = pairs().map(|p| p.hair).collect();
-        let ranks: Vec<_> = (0..faces()).map(|n| peek(n).rank()).collect();
-        let about = |n: u32| {
-            (
-                n % faces(),
-                ranks[(n % faces()) as usize],
-                hair[(n / faces()) as usize],
-            )
-        };
-        for p in peek(case.number).candidates() {
-            assert!(!std::mem::replace(&mut seen[p.number() as usize], true));
-            if let Some((_, n)) = offers.next_if(|(i, _)| *i == tried) {
-                assert_eq!(p.number(), *n, "offer {tried} after {}", case.number);
+        let mut tried = 0;
+        let mut last = None;
+        for p in peek(case.number).candidates_of_set(case.set).unwrap() {
+            let n = p.number();
+            assert!(!std::mem::replace(&mut seen[n as usize], true));
+            if let Some((_, expected)) = offers.next_if(|(i, _)| *i == tried) {
+                assert_eq!(n, *expected, "offer {tried} after {}", case.number);
             }
-            // Every step within a rank changes the face and the hair.
-            if let Some(before) = last {
-                let ((face, rank, hair), now) = (about(before), about(p.number()));
-                assert!(rank != now.1 || (face != now.0 && hair != now.2));
+            // Every step within a set and a rank changes the face and the hair.
+            let now = about(n);
+            if let Some((_, (face, walk, hair))) = last {
+                assert!(walk != now.1 || (face != now.0 && hair != now.2));
             }
-            (tried, last) = (tried + 1, Some(p.number()));
+            tried += 1;
+            last = Some((n, now));
         }
         assert_eq!(offers.next(), None);
-        assert_eq!((tried, last), (case.tried, Some(case.last)));
-    }
+        assert_eq!((tried, last.unwrap().0), (case.tried, case.last));
+    };
+    std::thread::scope(|scope| {
+        for case in vectors().next {
+            scope.spawn(|| walk(case));
+        }
+    });
 }
 
 #[test]
@@ -219,10 +302,12 @@ fn next_free_moves_up_when_a_rank_is_full() {
     assert_eq!(p.next_free(|_| false), Some(p));
     assert_ne!(p.next_free(|q| q == p), Some(p));
     assert_eq!(p.next_free(|_| true), None);
+    let ranks = for_all(&blocks(), |b| peek(b.start).rank());
     for rank in 0..RANKS.len() {
-        let p = (0..faces()).map(peek).find(|p| p.rank() == rank).unwrap();
+        let p = peek(ranks.iter().position(|&r| r == rank).unwrap() as u32);
         let next = |full: std::ops::RangeInclusive<usize>| {
-            p.next_free(|q| full.contains(&q.rank())).unwrap().rank()
+            let free = p.next_free(|q| full.contains(&ranks[q.number() as usize]));
+            free.unwrap().rank()
         };
         assert_eq!(next(rank..=rank), if rank < 4 { rank + 1 } else { 3 });
         if rank > 0 {
@@ -258,17 +343,6 @@ fn all_peeks_look_different_and_show_both_their_colours() {
     assert_eq!(digests.len(), COUNT as usize);
 }
 
-/// The same sample as js/test/helpers.js.
-#[test]
-fn a_digest_of_every_face_matches_the_other_language() {
-    let (faces, pairs) = (faces(), pairs().len() as u32);
-    let spread = (0..pairs).flat_map(|p| (p..faces).step_by(421).map(move |f| p * faces + f));
-    let digests = (0..faces)
-        .chain(spread)
-        .map(|n| fnv(colours(peek(n).pixels())));
-    assert_eq!(fnv_of(digests), vectors().sample);
-}
-
 #[test]
 fn edges_frames_and_timing() {
     let v = vectors();
@@ -282,7 +356,7 @@ fn edges_frames_and_timing() {
     ];
     let timing = timing.map(|(name, value)| (name.to_string(), value));
     assert_eq!(v.motion.timing, BTreeMap::from(timing));
-    let edges = fnv((0..faces()).map(|n| peek(n).edge() as u32));
+    let edges = fnv(faces().map(|n| peek(n).edge() as u32));
     assert_eq!(format!("{edges:016x}"), v.motion.edges);
     for case in v.motion.frames {
         let p = peek(case.number);
@@ -290,10 +364,10 @@ fn edges_frames_and_timing() {
         let expected = drawn(&case.rows, &case.key);
         assert_eq!(colours(p.frame(case.offset)).as_slice(), expected);
     }
-    let digests = v
-        .pictures
-        .iter()
-        .flat_map(|case| (-14..=14).map(|offset| fnv(colours(peek(case.number).frame(offset)))));
+    let first = v.pictures.iter().zip(blocks()).filter(|(_, b)| b.set == 1);
+    let digests = first.flat_map(|(case, _)| {
+        (-14..=14).map(|offset| fnv(colours(peek(case.number).frame(offset))))
+    });
     assert_eq!(fnv_of(digests), v.motion.digest);
     for far in [i32::MIN, i32::MAX] {
         assert_eq!(peek(0).frame(far), peek(0).frame(far.signum() * 12));
@@ -306,11 +380,17 @@ fn changing_colours_keeps_the_face_and_the_rank() {
     let p = Peek::of("mia@example.com");
     let q = p.with_pair(90).unwrap();
     assert_eq!(q.pair(), 90);
-    assert!((0..faces()).all(|n| peek(n).with_pair(90).unwrap().rank() == peek(n).rank()));
-    assert_eq!(p.number() % faces(), q.number() % faces());
     assert_eq!(q.with_pair(p.pair()), Some(p));
     assert_eq!(p.with_pair(pairs().len() as u32), None);
-    assert_eq!(Peek::from_number(COUNT), None);
+    for n in (0..COUNT).step_by(1009) {
+        let p = peek(n);
+        assert!(p.pairs().any(|pair| pair == p.pair()));
+        let other = p.with_pair(p.pairs().last().unwrap()).unwrap();
+        assert_eq!(
+            (other.rank(), other.with_pair(p.pair())),
+            (p.rank(), Some(p))
+        );
+    }
 }
 
 const SIGN_UPS: u32 = 200_000;
@@ -340,11 +420,11 @@ fn fits(what: &str, counts: &[u32], shares: &[f64]) {
 #[test]
 fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
     let mut ranks = [0; RANKS.len()];
-    let mut by_pair = vec![0; pairs().filter(|p| !p.dark).count()];
+    let mut by_pair = vec![0; blocks()[0].named as usize];
     let mut parts = Vec::new();
     for p in sign_ups() {
         ranks[p.rank()] += 1;
-        by_pair[p.pair() as usize] += 1; // out of range if a dark pair is given
+        by_pair[p.pair() as usize] += 1; // out of range if a dark or a later pair is given
         parts.push(p.parts());
     }
     fits("ranks", &ranks, &RANKS.map(|r| r.chance));

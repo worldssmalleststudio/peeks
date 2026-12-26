@@ -1,10 +1,12 @@
-# Peeks v1
+# How to draw Peeks
 
 This is all you need to draw the same Peeks in another language. The tables are in [`tables.json`](tables.json), and names
 `like this` below are keys in it. Check your work against [`vectors.json`](vectors.json).
 
-**v1 is not final yet, and numbers may still change.** Once it is released, nothing here will change, so nobody's face
-changes when they update. A later design will be v2, with its own names in the code.
+**Nothing is released yet, and numbers may still change.** After that, designs come in sets. A **block** is one drawing in a
+range of colour pairs, and it has a range of numbers of its own. A block of a released set never moves and never looks
+different, and the chances of the set stay the same. New designs, and new colours for old ones, are blocks of a new set, with
+numbers after all the others. So everybody keeps their face.
 
 All arithmetic is on whole numbers. `/` rounds down and `%` is the remainder. Lists count from 0.
 
@@ -43,37 +45,43 @@ the number is t
 
 From here on, `roll(m)` is the next number, `% m`.
 
-**Choose the parts.** For pose, wear, head and eyes, in that order, take `roll(1000)`. Go through that list in `parts`,
-taking each `chance` off the roll, and stop at the first that is more than what is left. After all four rolls, change what
-does not go together, in this order:
+**Choose the parts.** For pose, wear, head and eyes, in that order, go through their list in `sets`, for the
+set you want. Take `roll(1000)`, take each `chance` off it, and stop at the first that is more than what is left. After all
+four rolls, change what does not go together, in this order:
 
 1. Wear 1 makes head 0.
 2. Wear 0 with pose 1 or 2 makes head 1.
 3. Eyes 2 become 0 with head 1 or pose 3.
 4. Wear 2 with head 1 makes eyes 0.
 
-**Choose the Peek.** Of the `kinds` with these four `parts`, take the one at position `roll(how many there are)`. Then, with
-64-bit numbers and the first roll first:
+**Choose the Peek.** Take the `blocks` with these four `parts`, from this set and the ones before it, in order. Roll below the
+sum of their weights, and choose one in the same way by its `weight`. Then, with 64-bit numbers and the first roll first:
 
-`i = (roll(2097152) * 4294967296 + roll(4294967295)) % (faces * lightPairs)`
+`i = (roll(2097152) * 4294967296 + roll(4294967295)) % (faces * named)`
 
-The pair is `i % lightPairs`, the face is `start + i / lightPairs`, and the number is `pair * F + face`. `F` is the number of
-faces of all kinds together, 224481.
+The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 28,509,087 Peeks, numbered from 0. `number / F` is the colour pair and `number % F` is the face. To change
-somebody's colours, change the pair. Pairs from `lightPairs` on have a dark face. They are never given by name.
+There are 28,509,087 Peeks, numbered from 0. All faces of all blocks together, there are 224481. A signed 32-bit number is
+enough to store one.
 
-A face belongs to the last kind whose `start` is not above it. The kind has the four parts, the `accessory` as a position in
-`accessories`, and the stars, which are those of its parts together. 0, 1 and 2 stars are the first three `ranks`, 3 and 4
-the next, 5 or more the last. The names of parts and ranks are only labels and may change.
+A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
+`i % faces` and the pair is at position `i / faces`. The colours are those at `firstPair` and that position. There are `pairs`
+of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
+
+To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
+later set: one with the same parts, and the same `accessory`.
+
+A block has the four parts, its stars, and the `accessory` as a position in `accessories`, if it has one. 0, 1 and 2 stars
+are the first three `ranks`, 3 and 4 the next, 5 or more the last. The names of parts and ranks are only labels and may
+change.
 
 ## 3. Drawing
 
 The picture is 12 by 12 cells, x to the right and y down. Start with every cell as hair.
 
-Subtract the `start` of the kind from the face to get `n`. Then take digits off `n`, lowest first: "a digit of 3" is `n % 3`,
+Let `n` be the face. Then take digits off `n`, lowest first: "a digit of 3" is `n % 3`,
 then `n = n / 3`. A digit "from" a list is a position in it. Take them in this order:
 
 1. With pose 1, the side: a digit of 2.
@@ -125,7 +133,7 @@ cheeks of 2, and a digit `d` of 2. Add `d` to every row of the shape. Then draw 
 
 An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a letter is a colour of its own.
 
-**Glasses** are those from position `glasses` on. Digits: a shape from the list in `heads` for the head part, then `k` of 9.
+**Glasses** are those before position `glasses`. Digits: a shape from the list in `heads` for the head part, then `k` of 9.
 Draw the shape, then the picture. Then draw only cheeks `(k+1) / 5` and mouth `(k+1) % 5`, with `a = 2`, `b = 9` and `m = 10`.
 With pose 3, the shape comes from `steps`, the picture is `stepping`, and `b = 7` and `m = 9`.
 
@@ -171,18 +179,21 @@ then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` with
 
 ## 5. The next free one
 
-Offer numbers in this order. For a dark pair, first the number itself. Then the Peeks of its own rank, of each rank above
-it, and of each rank below it, from near to far.
+This goes over the `walks`. Each has the blocks with its `set`, `rank` and `firstPair`, and with `named` equal to its `pairs`.
+Line up the faces of a walk: its blocks in order, each with all its faces. That makes `faces` of them.
 
-Line up the faces of a rank: its kinds in order, each with all its faces. Let `s` be how many there are, `p` the pair of the
-Peek, and `x` the position of its face in its own rank. For a dark pair, add `pairStep` to `p` and the `step` of its own rank
-to `x`. Every rank uses the same `x`. For every `k` from 0 up to `s * lightPairs`, with `q = k / lightPairs` and
-`r = k % lightPairs`, offer
+Offer numbers in this order. For a dark pair, first the number itself. Then its own walk, the other walks of its rank, those
+of each rank above it, and those of each rank below it, from near to far. Within a rank, keep the order of the list. Leave out
+walks from later sets than the one you want, or than the block of the Peek itself if that is later.
 
-- the pair `(p + r * pairStep) % lightPairs`
-- with the face at position `(x + (q + r) * step) % s`, where `step` is that of the rank.
+Let `p` be the position of the pair in its block, and `x` the position of the face in its own walk. For a dark pair, add the
+`pairStep` of its own walk to `p` and the `faceStep` to `x`. Every walk uses the same `p` and `x`. For every `k` from 0 up to
+`faces * pairs`, with `q = k / pairs` and `r = k % pairs`, offer
 
-No step shares a factor with what it goes around, so each Peek of the rank comes up exactly once.
+- the pair at position `(p + r * pairStep) % pairs`
+- with the face at position `(x + (faces - q + r) * faceStep) % faces`.
+
+No step shares a factor with what it goes around, so each Peek of a walk comes up exactly once.
 
 ## 6. From an id that counts up to a number
 
@@ -212,10 +223,12 @@ and put `x` back together. While it is not below `size`, do the same again.
 **The number.**
 
 1. `block = id / 10000`, and `place = shuffle(id % 10000, 10000, block * 8)`.
-2. Go through the ranks, taking each `quota` off `place`, and stop at the first that is more than what is left.
+2. Go through the `ranks` of the set you want, taking each `quota` off `place`, and stop at the first that is more than what is left.
 3. `count = block * quota + place`, with 64 bits.
 4. `i = shuffle(count % room, room, 0 - 8 * (rank + 1))`, with the `room` of the rank.
-5. The pair is `i % lightPairs`. The face is at position `i / lightPairs` of the rank, lined up as in section 5.
+5. Go through the walks of this rank from this set and the ones before it, taking `faces * pairs` off `i`, and stop at the
+   first that is more than what is left.
+6. In that walk, the pair is at position `i % pairs`, and the face at position `i / pairs`, lined up as in section 5.
 
 ## 7. Moving
 

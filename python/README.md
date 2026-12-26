@@ -7,7 +7,7 @@ A little pixel face for every person, made from their email or user id. There ar
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-peek.number  # 5392756
+peek.number  # 599404
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -21,13 +21,14 @@ No dependencies. Needs Python 3.11 or later.
 
 ## Letting people choose colours
 
-`PAIRS` lists the 127 colour pairs, and `with_pair` gives the same face, and the same rank, in another one.
+`PAIRS` lists the 127 colour pairs, `pairs` the ones that a face comes in, and `with_pair` gives the same face, and the same
+rank, in another one.
 
 ```python
-from peeks import PAIRS, Peek
+from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-choices = [peek.with_pair(i) for i in range(len(PAIRS))]
+choices = [peek.with_pair(pair) for pair in peek.pairs]
 ```
 
 ## Nobody shares a face

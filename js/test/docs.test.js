@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { BLOCKS } from './helpers.js';
 import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, peekNumber } from '../dist/index.js';
 
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const say = (n) => n.toLocaleString('en');
-const faces = PEEK_COUNT / PAIRS.length;
+const faces = BLOCKS.reduce((sum, b) => sum + b.faces, 0);
 
 test('the documents have the right numbers', () => {
   const expect = (path, ...facts) => {
@@ -22,5 +23,5 @@ test('the documents have the right numbers', () => {
     assert.ok(row?.endsWith(`| ${chance / 10} in 100 | ${stars} |`), name);
   }
   for (const { name, room } of RANKS) assert.match(read('README.md'), new RegExp(`\\| ${name} \\|.*\\| ${say(room)} \\|`));
-  expect('spec/SPEC.md', `There are ${say(PEEK_COUNT)} Peeks`, `together, ${faces}.`);
+  expect('spec/SPEC.md', `There are ${say(PEEK_COUNT)} Peeks`, `together, there are ${faces}.`);
 });

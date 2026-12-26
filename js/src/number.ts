@@ -1,5 +1,6 @@
-import { KINDS } from './kinds.js';
-import { EYES, FACES, HEADS, LIGHT_PAIRS, POSES, SALT, WEAR, type Part } from './tables.js';
+import { BLOCKS } from './blocks.js';
+import { DEFAULT_SET, checkSet } from './sets.js';
+import { CHANCES, SALT } from './tables.js';
 
 /**
  * Rolls numbers from a text. Each call gives one from 0 up to `count`, not including it.
@@ -37,26 +38,33 @@ function roller(text: string): (count: number) => number {
  * The Peek number for an email, user id or any other text.
  *
  * Spaces and line breaks at the ends are ignored, and so is the case of letters. Nothing else is changed.
+ *
+ * `set` says which designs it may use: those of that set and the ones before it. A text always gives the same number for
+ * the same set.
  */
-export function peekNumber(text: string): number {
+export function peekNumber(text: string, set: number = DEFAULT_SET): number {
   if (typeof text !== 'string') throw new TypeError('peekNumber needs a string');
+  checkSet(set);
   const roll = roller(SALT + text.trim().toLowerCase());
-  const choose = (list: readonly Part[]) => {
-    let left = roll(1000);
-    return list.findIndex(({ chance }) => (left -= chance) < 0);
+  const [poses, wearing, heads, eyeChances] = CHANCES[set - 1]!;
+  /** The first item that is more than what is left of a roll. */
+  const choose = (chances: readonly number[]) => {
+    let left = roll(chances.reduce((sum, chance) => sum + chance));
+    return chances.findIndex((chance) => (left -= chance) < 0);
   };
-  const pose = choose(POSES);
-  const wear = choose(WEAR);
-  let head = choose(HEADS);
-  let eyes = choose(EYES);
+  const pose = choose(poses!);
+  const wear = choose(wearing!);
+  let head = choose(heads!);
+  let eyes = choose(eyeChances!);
   if (wear === 1) head = 0; // small things need flat hair
   if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
-  const kinds = KINDS.filter((k) => k.pose === pose && k.wear === wear && k.head === head && k.eyes === eyes);
-  const { start, size } = kinds[roll(kinds.length)]!;
+  const blocks = BLOCKS.filter(
+    (b) => b.pose === pose && b.wear === wear && b.head === head && b.eyes === eyes && b.set <= set,
+  );
+  const { start, faces, named } = blocks[choose(blocks.map((b) => b.weight))]!;
   // 53 bits: exact in a double, and far more than there are Peeks.
   const high = roll(0x200000);
-  const i = (high * 0x100000000 + roll(0xffffffff)) % (size * LIGHT_PAIRS);
-  return (i % LIGHT_PAIRS) * FACES + start + Math.floor(i / LIGHT_PAIRS);
+  return start + ((high * 0x100000000 + roll(0xffffffff)) % (faces * named));
 }

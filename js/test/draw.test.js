@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PAIRS, PEEK_COUNT, pairOf, peekNumber, peekSvg, rankOf, withPair } from '../dist/index.js';
-import { colours, sample } from './helpers.js';
+import { NEWEST_SET, PAIRS, pairOf, pairsOf, peekNumber, peekSvg, rankOf, withPair } from '../dist/index.js';
+import { colours, facesOf, sample } from './helpers.js';
 
-const FACES = PEEK_COUNT / PAIRS.length;
-const numbers = sample();
+const sets = Array.from({ length: NEWEST_SET }, (_, i) => i + 1);
+const numbers = sets.flatMap(sample);
 const pictures = new Map(numbers.map((n) => [n, colours(n)]));
 const rgb = (css) => parseInt(css.slice(1), 16);
 
 // The Rust tests look at every face in every pair.
 test('all faces look different, and each shows both its colours', () => {
-  const seen = new Set();
   for (const [n, picture] of pictures) {
-    if (n < FACES) seen.add(Buffer.from(picture.buffer).toString('latin1'));
     const { hair, face } = PAIRS[pairOf(n)];
     if (!picture.includes(rgb(hair)) || !picture.includes(rgb(face))) assert.fail(`Peek ${n}`);
   }
-  assert.equal(seen.size, FACES);
+  const faces = sets.flatMap(facesOf);
+  const looks = new Set(faces.map((n) => Buffer.from(pictures.get(n).buffer).toString('latin1')));
+  assert.equal(looks.size, faces.length);
 });
 
 test('changing colours keeps the face and the rank', () => {
@@ -24,7 +24,11 @@ test('changing colours keeps the face and the rank', () => {
   const n = withPair(own, 90);
   assert.equal(pairOf(n), 90);
   assert.equal(withPair(n, pairOf(own)), own);
-  for (const n of numbers) if (rankOf(withPair(n, 90)) !== rankOf(n)) assert.fail(`Peek ${n}`);
+  for (const n of numbers) {
+    const pairs = pairsOf(n);
+    const other = withPair(n, pairs[n % pairs.length]);
+    if (rankOf(other) !== rankOf(n) || withPair(other, pairOf(n)) !== n) assert.fail(`Peek ${n}`);
+  }
 });
 
 test('the SVG draws the same picture as the pixels, without overlaps', () => {

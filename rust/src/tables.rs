@@ -1,15 +1,9 @@
 // Written by design/settle.mjs. Do not change it by hand.
 
-use crate::{Accessory, Kind, Part, Rank, Track};
+use crate::{Accessory, Block, Extra, Part, Rank, Track, Walk};
 
-/// Goes in front of every text before hashing.
+/// The starting number. It goes in front of every text before hashing.
 pub(crate) const SALT: &str = "v408931413:";
-
-/// How many colour pairs there are.
-pub(crate) const PAIR_COUNT: u32 = 127;
-
-/// Names only get the pairs before this one: a light face with darker hair. The rest are for choosing.
-pub(crate) const LIGHT_PAIRS: u32 = 115;
 
 /// Hair, face, ink, cheek and tongue of every pair.
 pub(crate) static COLOURS: [[u32; 5]; 127] = [
@@ -229,330 +223,6 @@ pub(crate) static LOOKS: [&[[u8; 4]]; 3] = [
 /// What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.
 pub(crate) static ACCESSORIES: [Accessory; 20] = [
     Accessory {
-        name: "bow",
-        picture: b"\
-            ............\
-            ......aa.aa.\
-            ......aabaa.\
-            ......ab.ba.\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[0, 1], &[2, 3], &[4, 5]],
-    },
-    Accessory {
-        name: "flower",
-        picture: b"\
-            ............\
-            ..a.........\
-            .aba........\
-            ..a.........\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[0, 6], &[2, 7], &[4, 8]],
-    },
-    Accessory {
-        name: "sprout",
-        picture: b"\
-            ............\
-            ...a...aa...\
-            ...aa.aa....\
-            .....b......\
-            .....b......\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[9, 10], &[11, 12], &[13, 14]],
-    },
-    Accessory {
-        name: "beanie",
-        picture: b"\
-            .....aa.....\
-            ...bbbbbb...\
-            ..bbbbbbbb..\
-            .bbbbbbbbbb.\
-            .cccccccccc.\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[15, 0, 16], &[15, 2, 17], &[15, 4, 18]],
-    },
-    Accessory {
-        name: "headband",
-        picture: b"\
-            ............\
-            ............\
-            aaaaaaaaaaaa\
-            bbbbbbbbbbbb\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[19, 0], &[20, 2], &[21, 4]],
-    },
-    Accessory {
-        name: "party",
-        picture: b"\
-            aaaaabbaaaaa\
-            aaaaaccaaaaa\
-            aaaacddcaaaa\
-            aaaaccccaaaa\
-            aaaddccddaaa\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[22, 23, 24, 15], &[22, 23, 25, 15], &[22, 23, 26, 15]],
-    },
-    Accessory {
-        name: "chick",
-        picture: b"\
-            aaaaabbbaaaa\
-            aaaaabcbdaaa\
-            aababbbbbaaa\
-            aabbeebbbaaa\
-            aaabbbbbaaaa\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[22, 23, 27, 28, 29]],
-    },
-    Accessory {
-        name: "star",
-        picture: b"\
-            aaaaaaaabaaa\
-            aaaaaaabbbaa\
-            aaaaaabbbbba\
-            aaaaaaabbbaa\
-            aaaaaaababaa\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[22, 23], &[30, 31], &[32, 33]],
-    },
-    Accessory {
-        name: "crown",
-        picture: b"\
-            ............\
-            ..a..aa..a..\
-            ..a..aa..a..\
-            ..aaabbaaa..\
-            ..cccccccc..\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[23, 0, 29], &[23, 2, 29], &[23, 4, 29]],
-    },
-    Accessory {
-        name: "wizard",
-        picture: b"\
-            aaaaaabbbaaa\
-            aaaabbcbbaaa\
-            aaabbbbbbaaa\
-            aacccddcccaa\
-            bbbbbbbbbbbb\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[34, 35, 23, 15], &[36, 37, 23, 15], &[38, 39, 23, 15]],
-    },
-    Accessory {
-        name: "halo",
-        picture: b"\
-            ....aaaa....\
-            ..aa....aa..\
-            ....aaaa....\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[23]],
-    },
-    Accessory {
-        name: "flames",
-        picture: b"\
-            .....a......\
-            ...a.ba.a...\
-            .a.babb.ba..\
-            .babbbbabba.\
-            acccccccccca\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[40, 28, 41], &[42, 33, 15]],
-    },
-    Accessory {
-        name: "frog",
-        picture: b"\
-            abbbaaaabbba\
-            abcdaaaadcba\
-            bbbbbbbbbbbb\
-            bbbbbbbbbbbb\
-            beeeeeeeeeeb\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[43, 44, 15, 27, 45]],
-    },
-    Accessory {
-        name: "flowers",
-        picture: b"\
-            aaaaaaaaaaaa\
-            aaaaaaaaaaaa\
-            abaaacaaadaa\
-            bebfcecfdedf\
-            fbfffcfffdff\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[43, 24, 15, 46, 23, 44], &[43, 15, 46, 24, 23, 44], &[43, 46, 24, 15, 23, 44]],
-    },
-    Accessory {
-        name: "propeller",
-        picture: b"\
-            aabbbccdddaa\
-            aaaaaccaaaaa\
-            aaaeeddbbaaa\
-            aaeeeddbbbaa\
-            aeeeeddbbbba\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[47, 48, 49, 23, 25]],
-    },
-    Accessory {
-        name: "cowboy",
-        picture: b"\
-            aaabbaabbaaa\
-            aaabbbbbbaaa\
-            aaabbbbbbaaa\
-            baaccccccaab\
-            bbbbbbbbbbbb\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[50, 51, 52], &[53, 54, 55]],
-    },
-    Accessory {
-        name: "tophat",
-        picture: b"\
-            aaabbbbbbaaa\
-            aaabbbbbbaaa\
-            aaabbbbbbaaa\
-            aaaccccccaaa\
-            abbbbbbbbbba\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............\
-            ............",
-        stepping: None,
-        variants: &[&[56, 27, 48], &[56, 27, 25], &[56, 27, 23]],
-    },
-    Accessory {
-        name: "ninja",
-        picture: b"\
-            ............\
-            aaaaaaaaaaaa\
-            aaaaaaaaaaaa\
-            bbbbbbbbbbbb\
-            bbbbbbbbbbbb\
-            aaaaaaaaaaaa\
-            a..........a\
-            a..........a\
-            a..........a\
-            aaaaaaaaaaaa\
-            aaaaaaaaaaaa\
-            aaaaaaaaaaaa",
-        stepping: None,
-        variants: &[&[57, 0], &[57, 2], &[57, 4]],
-    },
-    Accessory {
         name: "shades",
         picture: b"\
             ............\
@@ -580,7 +250,7 @@ pub(crate) static ACCESSORIES: [Accessory; 20] = [
             ............\
             ............\
             ............"),
-        variants: &[&[27, 15, 58]],
+        variants: &[&[0, 1, 2]],
     },
     Accessory {
         name: "glasses3d",
@@ -598,15 +268,339 @@ pub(crate) static ACCESSORIES: [Accessory; 20] = [
             ............\
             ............",
         stepping: None,
-        variants: &[&[15, 59, 60]],
+        variants: &[&[1, 3, 4]],
+    },
+    Accessory {
+        name: "ninja",
+        picture: b"\
+            ............\
+            aaaaaaaaaaaa\
+            aaaaaaaaaaaa\
+            bbbbbbbbbbbb\
+            bbbbbbbbbbbb\
+            aaaaaaaaaaaa\
+            a..........a\
+            a..........a\
+            a..........a\
+            aaaaaaaaaaaa\
+            aaaaaaaaaaaa\
+            aaaaaaaaaaaa",
+        stepping: None,
+        variants: &[&[5, 6], &[5, 7], &[5, 8]],
+    },
+    Accessory {
+        name: "bow",
+        picture: b"\
+            ............\
+            ......aa.aa.\
+            ......aabaa.\
+            ......ab.ba.\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[6, 9], &[7, 10], &[8, 11]],
+    },
+    Accessory {
+        name: "flower",
+        picture: b"\
+            ............\
+            ..a.........\
+            .aba........\
+            ..a.........\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[6, 12], &[7, 13], &[8, 14]],
+    },
+    Accessory {
+        name: "sprout",
+        picture: b"\
+            ............\
+            ...a...aa...\
+            ...aa.aa....\
+            .....b......\
+            .....b......\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[15, 16], &[17, 18], &[19, 20]],
+    },
+    Accessory {
+        name: "beanie",
+        picture: b"\
+            .....aa.....\
+            ...bbbbbb...\
+            ..bbbbbbbb..\
+            .bbbbbbbbbb.\
+            .cccccccccc.\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[1, 6, 21], &[1, 7, 22], &[1, 8, 23]],
+    },
+    Accessory {
+        name: "headband",
+        picture: b"\
+            ............\
+            ............\
+            aaaaaaaaaaaa\
+            bbbbbbbbbbbb\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[24, 6], &[25, 7], &[26, 8]],
+    },
+    Accessory {
+        name: "party",
+        picture: b"\
+            aaaaabbaaaaa\
+            aaaaaccaaaaa\
+            aaaacddcaaaa\
+            aaaaccccaaaa\
+            aaaddccddaaa\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[27, 28, 29, 1], &[27, 28, 30, 1], &[27, 28, 31, 1]],
+    },
+    Accessory {
+        name: "chick",
+        picture: b"\
+            aaaaabbbaaaa\
+            aaaaabcbdaaa\
+            aababbbbbaaa\
+            aabbeebbbaaa\
+            aaabbbbbaaaa\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[27, 28, 0, 32, 33]],
+    },
+    Accessory {
+        name: "star",
+        picture: b"\
+            aaaaaaaabaaa\
+            aaaaaaabbbaa\
+            aaaaaabbbbba\
+            aaaaaaabbbaa\
+            aaaaaaababaa\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[27, 28], &[34, 35], &[36, 37]],
+    },
+    Accessory {
+        name: "crown",
+        picture: b"\
+            ............\
+            ..a..aa..a..\
+            ..a..aa..a..\
+            ..aaabbaaa..\
+            ..cccccccc..\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[28, 6, 33], &[28, 7, 33], &[28, 8, 33]],
+    },
+    Accessory {
+        name: "wizard",
+        picture: b"\
+            aaaaaabbbaaa\
+            aaaabbcbbaaa\
+            aaabbbbbbaaa\
+            aacccddcccaa\
+            bbbbbbbbbbbb\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[38, 39, 28, 1], &[40, 41, 28, 1], &[42, 43, 28, 1]],
+    },
+    Accessory {
+        name: "halo",
+        picture: b"\
+            ....aaaa....\
+            ..aa....aa..\
+            ....aaaa....\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[28]],
+    },
+    Accessory {
+        name: "flames",
+        picture: b"\
+            .....a......\
+            ...a.ba.a...\
+            .a.babb.ba..\
+            .babbbbabba.\
+            acccccccccca\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[44, 32, 45], &[46, 37, 1]],
+    },
+    Accessory {
+        name: "frog",
+        picture: b"\
+            abbbaaaabbba\
+            abcdaaaadcba\
+            bbbbbbbbbbbb\
+            bbbbbbbbbbbb\
+            beeeeeeeeeeb\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[47, 48, 1, 0, 49]],
+    },
+    Accessory {
+        name: "flowers",
+        picture: b"\
+            aaaaaaaaaaaa\
+            aaaaaaaaaaaa\
+            abaaacaaadaa\
+            bebfcecfdedf\
+            fbfffcfffdff\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[47, 29, 1, 50, 28, 48], &[47, 1, 50, 29, 28, 48], &[47, 50, 29, 1, 28, 48]],
+    },
+    Accessory {
+        name: "propeller",
+        picture: b"\
+            aabbbccdddaa\
+            aaaaaccaaaaa\
+            aaaeeddbbaaa\
+            aaeeeddbbbaa\
+            aeeeeddbbbba\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[51, 52, 53, 28, 30]],
+    },
+    Accessory {
+        name: "cowboy",
+        picture: b"\
+            aaabbaabbaaa\
+            aaabbbbbbaaa\
+            aaabbbbbbaaa\
+            baaccccccaab\
+            bbbbbbbbbbbb\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[54, 55, 56], &[57, 58, 59]],
+    },
+    Accessory {
+        name: "tophat",
+        picture: b"\
+            aaabbbbbbaaa\
+            aaabbbbbbaaa\
+            aaabbbbbbaaa\
+            aaaccccccaaa\
+            abbbbbbbbbba\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............\
+            ............",
+        stepping: None,
+        variants: &[&[60, 0, 52], &[60, 0, 30], &[60, 0, 28]],
     },
 ];
 
 /// The one that covers all but the eyes.
-pub(crate) const NINJA: usize = 17;
+pub(crate) const NINJA: usize = 2;
 
-/// From this one on they are glasses, which go on any head and hide the eyes.
-pub(crate) const FIRST_GLASSES: usize = 18;
+/// The ones before this are glasses, which go on any head and hide the eyes.
+pub(crate) const GLASSES: usize = 2;
 
 /// The most colours one picture can have.
 pub(crate) const MAX_COLOURS: usize = 11;
@@ -614,11 +608,31 @@ pub(crate) const MAX_COLOURS: usize = 11;
 /// The colours of accessories.
 pub(crate) static TRACKS: [Track; 61] = [
     Track {
-        colours: &[0x2f62d6, 0x2fb887, 0x8b6bf0, 0xf0588e, 0xff9a2e, 0xe5492f],
-        pairs: b"0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224",
+        colours: &[0x1b1726],
+        pairs: b"",
     },
     Track {
-        colours: &[0x284798, 0x287f65, 0x634da9, 0xa54169, 0xaf6c2b, 0x9e372b],
+        colours: &[0xffffff],
+        pairs: b"",
+    },
+    Track {
+        colours: &[0x8da2c8],
+        pairs: b"",
+    },
+    Track {
+        colours: &[0xff3b3b],
+        pairs: b"",
+    },
+    Track {
+        colours: &[0x2fa8ff],
+        pairs: b"",
+    },
+    Track {
+        colours: &[0x5a3538, 0x532528, 0x4b2728, 0x362426, 0x2d1f25, 0x50371b, 0x2b3123, 0x1c2a2f, 0x1c3335, 0x17333c, 0x202c57, 0x252f5c, 0x1c1c31, 0x1f253e, 0x312354, 0x281d3a, 0x50223a, 0x1f1d2b, 0x562943, 0x3a1d30, 0x412146, 0x23224a, 0x1b384a, 0x24382d, 0x2c2c3b, 0x461e39, 0x192635, 0x4a4e62, 0x5a4b5a, 0x4a5357, 0x514b62, 0x5a4d52, 0x5a514a, 0x48535c, 0x5a4b35, 0x5a3f53, 0x5a492f, 0x4c4462],
+        pairs: b"001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU",
+    },
+    Track {
+        colours: &[0x2f62d6, 0x2fb887, 0x8b6bf0, 0xf0588e, 0xff9a2e, 0xe5492f],
         pairs: b"0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224",
     },
     Track {
@@ -626,12 +640,16 @@ pub(crate) static TRACKS: [Track; 61] = [
         pairs: b"0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004",
     },
     Track {
-        colours: &[0x287f65, 0x634da9, 0x284798, 0xaf6c2b, 0xa54169, 0x9e372b],
-        pairs: b"0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004",
-    },
-    Track {
         colours: &[0x8b6bf0, 0x2fb887, 0x2f62d6, 0xff9a2e, 0xe5492f, 0xf0588e],
         pairs: b"0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224",
+    },
+    Track {
+        colours: &[0x284798, 0x287f65, 0x634da9, 0xa54169, 0xaf6c2b, 0x9e372b],
+        pairs: b"0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224",
+    },
+    Track {
+        colours: &[0x287f65, 0x634da9, 0x284798, 0xaf6c2b, 0xa54169, 0x9e372b],
+        pairs: b"0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004",
     },
     Track {
         colours: &[0x634da9, 0x287f65, 0x284798, 0xaf6c2b, 0x9e372b, 0xa54169],
@@ -672,10 +690,6 @@ pub(crate) static TRACKS: [Track; 61] = [
     Track {
         colours: &[0xc9d2e3, 0xd65a8a],
         pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111100100001",
-    },
-    Track {
-        colours: &[0xffffff],
-        pairs: b"",
     },
     Track {
         colours: &[0x294da4, 0x298a6b, 0x6b53b7, 0xb44570, 0xbf752b, 0xac3b2c],
@@ -719,10 +733,6 @@ pub(crate) static TRACKS: [Track; 61] = [
     },
     Track {
         colours: &[0x2fb887],
-        pairs: b"",
-    },
-    Track {
-        colours: &[0x1b1726],
         pairs: b"",
     },
     Track {
@@ -841,139 +851,240 @@ pub(crate) static TRACKS: [Track; 61] = [
         colours: &[0xff8468, 0xe5492f, 0xc9522f, 0x7e4828, 0xa68f86, 0xd98a00, 0x55751c, 0x83a49a, 0x1f7d5c, 0x0f7c78, 0x2f62d6, 0x3f6fe8, 0x848a9e, 0x2c4a7c, 0x6c44cc, 0x4c2f70, 0xdb3f6e, 0x8a8c92, 0xf0588e, 0x8c2f4b, 0xa63d9b, 0x3b3fa8, 0x1b8fa8, 0x3e8e41, 0x5a6472, 0xb8336a, 0x14505c, 0xc3ddff, 0xffd3e0, 0xc4f0d6, 0xded3ff, 0xffdac6, 0xffe9a8, 0xbdefea, 0xffd25e, 0xffa6c9, 0xffcb47, 0xcdbbff],
         pairs: b"001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU",
     },
-    Track {
-        colours: &[0x5a3538, 0x532528, 0x4b2728, 0x362426, 0x2d1f25, 0x50371b, 0x2b3123, 0x1c2a2f, 0x1c3335, 0x17333c, 0x202c57, 0x252f5c, 0x1c1c31, 0x1f253e, 0x312354, 0x281d3a, 0x50223a, 0x1f1d2b, 0x562943, 0x3a1d30, 0x412146, 0x23224a, 0x1b384a, 0x24382d, 0x2c2c3b, 0x461e39, 0x192635, 0x4a4e62, 0x5a4b5a, 0x4a5357, 0x514b62, 0x5a4d52, 0x5a514a, 0x48535c, 0x5a4b35, 0x5a3f53, 0x5a492f, 0x4c4462],
-        pairs: b"001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU",
-    },
-    Track {
-        colours: &[0x8da2c8],
-        pairs: b"",
-    },
-    Track {
-        colours: &[0xff3b3b],
-        pairs: b"",
-    },
-    Track {
-        colours: &[0x2fa8ff],
-        pairs: b"",
-    },
 ];
 
-/// Every face with the same parts and accessory is one kind. They are in the order of their faces.
-pub(crate) static KINDS: [Kind; 218] = [
-    Kind::new([0, 0, 0, 0], None, 0, 11193), Kind::new([0, 0, 0, 1], None, 11193, 2952),
-    Kind::new([0, 0, 0, 2], None, 14145, 96), Kind::new([0, 0, 1, 0], None, 14241, 3822),
-    Kind::new([0, 0, 1, 1], None, 18063, 1008), Kind::new([0, 1, 0, 0], Some(0), 19071, 1638),
-    Kind::new([0, 1, 0, 0], Some(1), 20709, 1638), Kind::new([0, 1, 0, 0], Some(2), 22347, 1638),
-    Kind::new([0, 1, 0, 0], Some(3), 23985, 1638), Kind::new([0, 1, 0, 0], Some(4), 25623, 1638),
-    Kind::new([0, 1, 0, 0], Some(5), 27261, 1638), Kind::new([0, 1, 0, 0], Some(6), 28899, 546),
-    Kind::new([0, 1, 0, 0], Some(7), 29445, 1638), Kind::new([0, 1, 0, 1], Some(0), 31083, 432),
-    Kind::new([0, 1, 0, 1], Some(1), 31515, 432), Kind::new([0, 1, 0, 1], Some(2), 31947, 432),
-    Kind::new([0, 1, 0, 1], Some(3), 32379, 432), Kind::new([0, 1, 0, 1], Some(4), 32811, 432),
-    Kind::new([0, 1, 0, 1], Some(5), 33243, 432), Kind::new([0, 1, 0, 1], Some(6), 33675, 144),
-    Kind::new([0, 1, 0, 1], Some(7), 33819, 432), Kind::new([0, 1, 0, 2], Some(0), 34251, 18),
-    Kind::new([0, 1, 0, 2], Some(1), 34269, 18), Kind::new([0, 1, 0, 2], Some(2), 34287, 18),
-    Kind::new([0, 1, 0, 2], Some(3), 34305, 18), Kind::new([0, 1, 0, 2], Some(4), 34323, 18),
-    Kind::new([0, 1, 0, 2], Some(5), 34341, 18), Kind::new([0, 1, 0, 2], Some(6), 34359, 6),
-    Kind::new([0, 1, 0, 2], Some(7), 34365, 18), Kind::new([0, 2, 0, 0], Some(8), 34383, 1638),
-    Kind::new([0, 2, 0, 0], Some(9), 36021, 1638), Kind::new([0, 2, 0, 0], Some(10), 37659, 546),
-    Kind::new([0, 2, 0, 0], Some(11), 38205, 1092), Kind::new([0, 2, 0, 0], Some(12), 39297, 546),
-    Kind::new([0, 2, 0, 0], Some(13), 39843, 1638), Kind::new([0, 2, 0, 0], Some(14), 41481, 546),
-    Kind::new([0, 2, 0, 0], Some(15), 42027, 1092), Kind::new([0, 2, 0, 0], Some(16), 43119, 1638),
-    Kind::new([0, 2, 0, 0], Some(18), 44757, 135), Kind::new([0, 2, 0, 0], Some(19), 44892, 135),
-    Kind::new([0, 2, 0, 1], Some(8), 45027, 432), Kind::new([0, 2, 0, 1], Some(9), 45459, 432),
-    Kind::new([0, 2, 0, 1], Some(10), 45891, 144), Kind::new([0, 2, 0, 1], Some(11), 46035, 288),
-    Kind::new([0, 2, 0, 1], Some(12), 46323, 144), Kind::new([0, 2, 0, 1], Some(13), 46467, 432),
-    Kind::new([0, 2, 0, 1], Some(14), 46899, 144), Kind::new([0, 2, 0, 1], Some(15), 47043, 288),
-    Kind::new([0, 2, 0, 1], Some(16), 47331, 432), Kind::new([0, 2, 0, 1], Some(17), 47763, 12),
-    Kind::new([0, 2, 0, 2], Some(8), 47775, 18), Kind::new([0, 2, 0, 2], Some(9), 47793, 18),
-    Kind::new([0, 2, 0, 2], Some(10), 47811, 6), Kind::new([0, 2, 0, 2], Some(11), 47817, 12),
-    Kind::new([0, 2, 0, 2], Some(12), 47829, 6), Kind::new([0, 2, 0, 2], Some(13), 47835, 18),
-    Kind::new([0, 2, 0, 2], Some(14), 47853, 6), Kind::new([0, 2, 0, 2], Some(15), 47859, 12),
-    Kind::new([0, 2, 0, 2], Some(16), 47871, 18), Kind::new([0, 2, 1, 0], Some(18), 47889, 126),
-    Kind::new([0, 2, 1, 0], Some(19), 48015, 126), Kind::new([1, 0, 1, 0], None, 48141, 7644),
-    Kind::new([1, 0, 1, 1], None, 55785, 2016), Kind::new([1, 1, 0, 0], Some(0), 57801, 3276),
-    Kind::new([1, 1, 0, 0], Some(1), 61077, 3276), Kind::new([1, 1, 0, 0], Some(2), 64353, 3276),
-    Kind::new([1, 1, 0, 0], Some(3), 67629, 3276), Kind::new([1, 1, 0, 0], Some(4), 70905, 3276),
-    Kind::new([1, 1, 0, 0], Some(5), 74181, 3276), Kind::new([1, 1, 0, 0], Some(6), 77457, 1092),
-    Kind::new([1, 1, 0, 0], Some(7), 78549, 3276), Kind::new([1, 1, 0, 1], Some(0), 81825, 864),
-    Kind::new([1, 1, 0, 1], Some(1), 82689, 864), Kind::new([1, 1, 0, 1], Some(2), 83553, 864),
-    Kind::new([1, 1, 0, 1], Some(3), 84417, 864), Kind::new([1, 1, 0, 1], Some(4), 85281, 864),
-    Kind::new([1, 1, 0, 1], Some(5), 86145, 864), Kind::new([1, 1, 0, 1], Some(6), 87009, 288),
-    Kind::new([1, 1, 0, 1], Some(7), 87297, 864), Kind::new([1, 1, 0, 2], Some(0), 88161, 36),
-    Kind::new([1, 1, 0, 2], Some(1), 88197, 36), Kind::new([1, 1, 0, 2], Some(2), 88233, 36),
-    Kind::new([1, 1, 0, 2], Some(3), 88269, 36), Kind::new([1, 1, 0, 2], Some(4), 88305, 36),
-    Kind::new([1, 1, 0, 2], Some(5), 88341, 36), Kind::new([1, 1, 0, 2], Some(6), 88377, 12),
-    Kind::new([1, 1, 0, 2], Some(7), 88389, 36), Kind::new([1, 2, 0, 0], Some(8), 88425, 3276),
-    Kind::new([1, 2, 0, 0], Some(9), 91701, 3276), Kind::new([1, 2, 0, 0], Some(10), 94977, 1092),
-    Kind::new([1, 2, 0, 0], Some(11), 96069, 2184), Kind::new([1, 2, 0, 0], Some(12), 98253, 1092),
-    Kind::new([1, 2, 0, 0], Some(13), 99345, 3276), Kind::new([1, 2, 0, 0], Some(14), 102621, 1092),
-    Kind::new([1, 2, 0, 0], Some(15), 103713, 2184), Kind::new([1, 2, 0, 0], Some(16), 105897, 3276),
-    Kind::new([1, 2, 0, 0], Some(18), 109173, 270), Kind::new([1, 2, 0, 0], Some(19), 109443, 270),
-    Kind::new([1, 2, 0, 1], Some(8), 109713, 864), Kind::new([1, 2, 0, 1], Some(9), 110577, 864),
-    Kind::new([1, 2, 0, 1], Some(10), 111441, 288), Kind::new([1, 2, 0, 1], Some(11), 111729, 576),
-    Kind::new([1, 2, 0, 1], Some(12), 112305, 288), Kind::new([1, 2, 0, 1], Some(13), 112593, 864),
-    Kind::new([1, 2, 0, 1], Some(14), 113457, 288), Kind::new([1, 2, 0, 1], Some(15), 113745, 576),
-    Kind::new([1, 2, 0, 1], Some(16), 114321, 864), Kind::new([1, 2, 0, 1], Some(17), 115185, 24),
-    Kind::new([1, 2, 0, 2], Some(8), 115209, 36), Kind::new([1, 2, 0, 2], Some(9), 115245, 36),
-    Kind::new([1, 2, 0, 2], Some(10), 115281, 12), Kind::new([1, 2, 0, 2], Some(11), 115293, 24),
-    Kind::new([1, 2, 0, 2], Some(12), 115317, 12), Kind::new([1, 2, 0, 2], Some(13), 115329, 36),
-    Kind::new([1, 2, 0, 2], Some(14), 115365, 12), Kind::new([1, 2, 0, 2], Some(15), 115377, 24),
-    Kind::new([1, 2, 0, 2], Some(16), 115401, 36), Kind::new([1, 2, 1, 0], Some(18), 115437, 252),
-    Kind::new([1, 2, 1, 0], Some(19), 115689, 252), Kind::new([2, 0, 1, 0], None, 115941, 3822),
-    Kind::new([2, 0, 1, 1], None, 119763, 1008), Kind::new([2, 1, 0, 0], Some(0), 120771, 1638),
-    Kind::new([2, 1, 0, 0], Some(1), 122409, 1638), Kind::new([2, 1, 0, 0], Some(2), 124047, 1638),
-    Kind::new([2, 1, 0, 0], Some(3), 125685, 1638), Kind::new([2, 1, 0, 0], Some(4), 127323, 1638),
-    Kind::new([2, 1, 0, 0], Some(5), 128961, 1638), Kind::new([2, 1, 0, 0], Some(6), 130599, 546),
-    Kind::new([2, 1, 0, 0], Some(7), 131145, 1638), Kind::new([2, 1, 0, 1], Some(0), 132783, 432),
-    Kind::new([2, 1, 0, 1], Some(1), 133215, 432), Kind::new([2, 1, 0, 1], Some(2), 133647, 432),
-    Kind::new([2, 1, 0, 1], Some(3), 134079, 432), Kind::new([2, 1, 0, 1], Some(4), 134511, 432),
-    Kind::new([2, 1, 0, 1], Some(5), 134943, 432), Kind::new([2, 1, 0, 1], Some(6), 135375, 144),
-    Kind::new([2, 1, 0, 1], Some(7), 135519, 432), Kind::new([2, 1, 0, 2], Some(0), 135951, 18),
-    Kind::new([2, 1, 0, 2], Some(1), 135969, 18), Kind::new([2, 1, 0, 2], Some(2), 135987, 18),
-    Kind::new([2, 1, 0, 2], Some(3), 136005, 18), Kind::new([2, 1, 0, 2], Some(4), 136023, 18),
-    Kind::new([2, 1, 0, 2], Some(5), 136041, 18), Kind::new([2, 1, 0, 2], Some(6), 136059, 6),
-    Kind::new([2, 1, 0, 2], Some(7), 136065, 18), Kind::new([2, 2, 0, 0], Some(8), 136083, 1638),
-    Kind::new([2, 2, 0, 0], Some(9), 137721, 1638), Kind::new([2, 2, 0, 0], Some(10), 139359, 546),
-    Kind::new([2, 2, 0, 0], Some(11), 139905, 1092), Kind::new([2, 2, 0, 0], Some(12), 140997, 546),
-    Kind::new([2, 2, 0, 0], Some(13), 141543, 1638), Kind::new([2, 2, 0, 0], Some(14), 143181, 546),
-    Kind::new([2, 2, 0, 0], Some(15), 143727, 1092), Kind::new([2, 2, 0, 0], Some(16), 144819, 1638),
-    Kind::new([2, 2, 0, 0], Some(18), 146457, 135), Kind::new([2, 2, 0, 0], Some(19), 146592, 135),
-    Kind::new([2, 2, 0, 1], Some(8), 146727, 432), Kind::new([2, 2, 0, 1], Some(9), 147159, 432),
-    Kind::new([2, 2, 0, 1], Some(10), 147591, 144), Kind::new([2, 2, 0, 1], Some(11), 147735, 288),
-    Kind::new([2, 2, 0, 1], Some(12), 148023, 144), Kind::new([2, 2, 0, 1], Some(13), 148167, 432),
-    Kind::new([2, 2, 0, 1], Some(14), 148599, 144), Kind::new([2, 2, 0, 1], Some(15), 148743, 288),
-    Kind::new([2, 2, 0, 1], Some(16), 149031, 432), Kind::new([2, 2, 0, 1], Some(17), 149463, 12),
-    Kind::new([2, 2, 0, 2], Some(8), 149475, 18), Kind::new([2, 2, 0, 2], Some(9), 149493, 18),
-    Kind::new([2, 2, 0, 2], Some(10), 149511, 6), Kind::new([2, 2, 0, 2], Some(11), 149517, 12),
-    Kind::new([2, 2, 0, 2], Some(12), 149529, 6), Kind::new([2, 2, 0, 2], Some(13), 149535, 18),
-    Kind::new([2, 2, 0, 2], Some(14), 149553, 6), Kind::new([2, 2, 0, 2], Some(15), 149559, 12),
-    Kind::new([2, 2, 0, 2], Some(16), 149571, 18), Kind::new([2, 2, 1, 0], Some(18), 149589, 126),
-    Kind::new([2, 2, 1, 0], Some(19), 149715, 126), Kind::new([3, 0, 0, 0], None, 149841, 432),
-    Kind::new([3, 0, 0, 1], None, 150273, 288), Kind::new([3, 0, 1, 0], None, 150561, 1008),
-    Kind::new([3, 0, 1, 1], None, 151569, 672), Kind::new([3, 1, 0, 0], Some(0), 152241, 3528),
-    Kind::new([3, 1, 0, 0], Some(1), 155769, 3528), Kind::new([3, 1, 0, 0], Some(2), 159297, 3528),
-    Kind::new([3, 1, 0, 0], Some(3), 162825, 3528), Kind::new([3, 1, 0, 0], Some(4), 166353, 3528),
-    Kind::new([3, 1, 0, 0], Some(5), 169881, 3528), Kind::new([3, 1, 0, 0], Some(6), 173409, 1176),
-    Kind::new([3, 1, 0, 0], Some(7), 174585, 3528), Kind::new([3, 1, 0, 1], Some(0), 178113, 1728),
-    Kind::new([3, 1, 0, 1], Some(1), 179841, 1728), Kind::new([3, 1, 0, 1], Some(2), 181569, 1728),
-    Kind::new([3, 1, 0, 1], Some(3), 183297, 1728), Kind::new([3, 1, 0, 1], Some(4), 185025, 1728),
-    Kind::new([3, 1, 0, 1], Some(5), 186753, 1728), Kind::new([3, 1, 0, 1], Some(6), 188481, 576),
-    Kind::new([3, 1, 0, 1], Some(7), 189057, 1728), Kind::new([3, 2, 0, 0], Some(8), 190785, 3528),
-    Kind::new([3, 2, 0, 0], Some(9), 194313, 3528), Kind::new([3, 2, 0, 0], Some(10), 197841, 1176),
-    Kind::new([3, 2, 0, 0], Some(11), 199017, 2352), Kind::new([3, 2, 0, 0], Some(12), 201369, 1176),
-    Kind::new([3, 2, 0, 0], Some(13), 202545, 3528), Kind::new([3, 2, 0, 0], Some(14), 206073, 1176),
-    Kind::new([3, 2, 0, 0], Some(15), 207249, 2352), Kind::new([3, 2, 0, 0], Some(16), 209601, 3528),
-    Kind::new([3, 2, 0, 0], Some(18), 213129, 108), Kind::new([3, 2, 0, 1], Some(8), 213237, 1728),
-    Kind::new([3, 2, 0, 1], Some(9), 214965, 1728), Kind::new([3, 2, 0, 1], Some(10), 216693, 576),
-    Kind::new([3, 2, 0, 1], Some(11), 217269, 1152), Kind::new([3, 2, 0, 1], Some(12), 218421, 576),
-    Kind::new([3, 2, 0, 1], Some(13), 218997, 1728), Kind::new([3, 2, 0, 1], Some(14), 220725, 576),
-    Kind::new([3, 2, 0, 1], Some(15), 221301, 1152), Kind::new([3, 2, 0, 1], Some(16), 222453, 1728),
-    Kind::new([3, 2, 0, 1], Some(17), 224181, 48), Kind::new([3, 2, 1, 0], Some(18), 224229, 252),
+/// How many sets of designs there are.
+pub(crate) const NEWEST_SET: u32 = 1;
+
+/// How many different Peeks there are.
+pub(crate) const COUNT: u32 = 28509087;
+
+/// For each set, the chances of every pose, wear, head and eyes, out of 1,000.
+pub(crate) static CHANCES: [[&[u32]; 4]; 1] = [
+    [&[906, 45, 45, 4], &[845, 120, 35], &[840, 160], &[899, 100, 1]],
 ];
 
-/// The faces of all kinds. A number is `pair * FACES + face`.
-pub(crate) const FACES: u32 = 224481;
+/// A block is one drawing in a range of colour pairs. They are in the order of their numbers.
+pub(crate) static BLOCKS: [Block; 218] = [
+    Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::Nothing, weight: 1, stars: 0, start: 0, faces: 11193, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 0, 0, 1], extra: Extra::Nothing, weight: 1, stars: 1, start: 1421511, faces: 2952, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 0, 0, 2], extra: Extra::Nothing, weight: 1, stars: 5, start: 1796415, faces: 96, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 0, 1, 0], extra: Extra::Nothing, weight: 1, stars: 1, start: 1808607, faces: 3822, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 0, 1, 1], extra: Extra::Nothing, weight: 1, stars: 2, start: 2294001, faces: 1008, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(3), weight: 1, stars: 1, start: 2422017, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(4), weight: 1, stars: 1, start: 2630043, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(5), weight: 1, stars: 1, start: 2838069, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(6), weight: 1, stars: 1, start: 3046095, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(7), weight: 1, stars: 1, start: 3254121, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(8), weight: 1, stars: 1, start: 3462147, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(9), weight: 1, stars: 1, start: 3670173, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 0], extra: Extra::Accessory(10), weight: 1, stars: 1, start: 3739515, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(3), weight: 1, stars: 2, start: 3947541, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(4), weight: 1, stars: 2, start: 4002405, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(5), weight: 1, stars: 2, start: 4057269, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(6), weight: 1, stars: 2, start: 4112133, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(7), weight: 1, stars: 2, start: 4166997, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(8), weight: 1, stars: 2, start: 4221861, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(9), weight: 1, stars: 2, start: 4276725, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 1], extra: Extra::Accessory(10), weight: 1, stars: 2, start: 4295013, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(3), weight: 1, stars: 6, start: 4349877, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(4), weight: 1, stars: 6, start: 4352163, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(5), weight: 1, stars: 6, start: 4354449, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(6), weight: 1, stars: 6, start: 4356735, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(7), weight: 1, stars: 6, start: 4359021, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(8), weight: 1, stars: 6, start: 4361307, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(9), weight: 1, stars: 6, start: 4363593, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 1, 0, 2], extra: Extra::Accessory(10), weight: 1, stars: 6, start: 4364355, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(11), weight: 1, stars: 3, start: 4366641, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(12), weight: 1, stars: 3, start: 4574667, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(13), weight: 1, stars: 3, start: 4782693, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(14), weight: 1, stars: 3, start: 4852035, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(15), weight: 1, stars: 3, start: 4990719, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(16), weight: 1, stars: 3, start: 5060061, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(17), weight: 1, stars: 3, start: 5268087, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(18), weight: 1, stars: 3, start: 5337429, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(19), weight: 1, stars: 3, start: 5476113, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(0), weight: 1, stars: 3, start: 5684139, faces: 135, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 0], extra: Extra::Accessory(1), weight: 1, stars: 3, start: 5701284, faces: 135, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(11), weight: 1, stars: 4, start: 5718429, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(12), weight: 1, stars: 4, start: 5773293, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(13), weight: 1, stars: 4, start: 5828157, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(14), weight: 1, stars: 4, start: 5846445, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(15), weight: 1, stars: 4, start: 5883021, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(16), weight: 1, stars: 4, start: 5901309, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(17), weight: 1, stars: 4, start: 5956173, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(18), weight: 1, stars: 4, start: 5974461, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(19), weight: 1, stars: 4, start: 6011037, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 1], extra: Extra::Accessory(2), weight: 1, stars: 4, start: 6065901, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(11), weight: 1, stars: 8, start: 6067425, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(12), weight: 1, stars: 8, start: 6069711, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(13), weight: 1, stars: 8, start: 6071997, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(14), weight: 1, stars: 8, start: 6072759, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(15), weight: 1, stars: 8, start: 6074283, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(16), weight: 1, stars: 8, start: 6075045, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(17), weight: 1, stars: 8, start: 6077331, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(18), weight: 1, stars: 8, start: 6078093, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 0, 2], extra: Extra::Accessory(19), weight: 1, stars: 8, start: 6079617, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 1, 0], extra: Extra::Accessory(0), weight: 1, stars: 4, start: 6081903, faces: 126, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [0, 2, 1, 0], extra: Extra::Accessory(1), weight: 1, stars: 4, start: 6097905, faces: 126, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 0, 1, 0], extra: Extra::Nothing, weight: 1, stars: 2, start: 6113907, faces: 7644, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 0, 1, 1], extra: Extra::Nothing, weight: 1, stars: 3, start: 7084695, faces: 2016, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(3), weight: 1, stars: 2, start: 7340727, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(4), weight: 1, stars: 2, start: 7756779, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(5), weight: 1, stars: 2, start: 8172831, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(6), weight: 1, stars: 2, start: 8588883, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(7), weight: 1, stars: 2, start: 9004935, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(8), weight: 1, stars: 2, start: 9420987, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(9), weight: 1, stars: 2, start: 9837039, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 0], extra: Extra::Accessory(10), weight: 1, stars: 2, start: 9975723, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(3), weight: 1, stars: 3, start: 10391775, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(4), weight: 1, stars: 3, start: 10501503, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(5), weight: 1, stars: 3, start: 10611231, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(6), weight: 1, stars: 3, start: 10720959, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(7), weight: 1, stars: 3, start: 10830687, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(8), weight: 1, stars: 3, start: 10940415, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(9), weight: 1, stars: 3, start: 11050143, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 1], extra: Extra::Accessory(10), weight: 1, stars: 3, start: 11086719, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(3), weight: 1, stars: 7, start: 11196447, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(4), weight: 1, stars: 7, start: 11201019, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(5), weight: 1, stars: 7, start: 11205591, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(6), weight: 1, stars: 7, start: 11210163, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(7), weight: 1, stars: 7, start: 11214735, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(8), weight: 1, stars: 7, start: 11219307, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(9), weight: 1, stars: 7, start: 11223879, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 1, 0, 2], extra: Extra::Accessory(10), weight: 1, stars: 7, start: 11225403, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(11), weight: 1, stars: 4, start: 11229975, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(12), weight: 1, stars: 4, start: 11646027, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(13), weight: 1, stars: 4, start: 12062079, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(14), weight: 1, stars: 4, start: 12200763, faces: 2184, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(15), weight: 1, stars: 4, start: 12478131, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(16), weight: 1, stars: 4, start: 12616815, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(17), weight: 1, stars: 4, start: 13032867, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(18), weight: 1, stars: 4, start: 13171551, faces: 2184, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(19), weight: 1, stars: 4, start: 13448919, faces: 3276, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(0), weight: 1, stars: 4, start: 13864971, faces: 270, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 0], extra: Extra::Accessory(1), weight: 1, stars: 4, start: 13899261, faces: 270, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(11), weight: 1, stars: 5, start: 13933551, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(12), weight: 1, stars: 5, start: 14043279, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(13), weight: 1, stars: 5, start: 14153007, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(14), weight: 1, stars: 5, start: 14189583, faces: 576, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(15), weight: 1, stars: 5, start: 14262735, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(16), weight: 1, stars: 5, start: 14299311, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(17), weight: 1, stars: 5, start: 14409039, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(18), weight: 1, stars: 5, start: 14445615, faces: 576, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(19), weight: 1, stars: 5, start: 14518767, faces: 864, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 1], extra: Extra::Accessory(2), weight: 1, stars: 5, start: 14628495, faces: 24, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(11), weight: 1, stars: 9, start: 14631543, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(12), weight: 1, stars: 9, start: 14636115, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(13), weight: 1, stars: 9, start: 14640687, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(14), weight: 1, stars: 9, start: 14642211, faces: 24, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(15), weight: 1, stars: 9, start: 14645259, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(16), weight: 1, stars: 9, start: 14646783, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(17), weight: 1, stars: 9, start: 14651355, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(18), weight: 1, stars: 9, start: 14652879, faces: 24, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 0, 2], extra: Extra::Accessory(19), weight: 1, stars: 9, start: 14655927, faces: 36, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 1, 0], extra: Extra::Accessory(0), weight: 1, stars: 5, start: 14660499, faces: 252, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [1, 2, 1, 0], extra: Extra::Accessory(1), weight: 1, stars: 5, start: 14692503, faces: 252, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 0, 1, 0], extra: Extra::Nothing, weight: 1, stars: 2, start: 14724507, faces: 3822, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 0, 1, 1], extra: Extra::Nothing, weight: 1, stars: 3, start: 15209901, faces: 1008, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(3), weight: 1, stars: 2, start: 15337917, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(4), weight: 1, stars: 2, start: 15545943, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(5), weight: 1, stars: 2, start: 15753969, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(6), weight: 1, stars: 2, start: 15961995, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(7), weight: 1, stars: 2, start: 16170021, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(8), weight: 1, stars: 2, start: 16378047, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(9), weight: 1, stars: 2, start: 16586073, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 0], extra: Extra::Accessory(10), weight: 1, stars: 2, start: 16655415, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(3), weight: 1, stars: 3, start: 16863441, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(4), weight: 1, stars: 3, start: 16918305, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(5), weight: 1, stars: 3, start: 16973169, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(6), weight: 1, stars: 3, start: 17028033, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(7), weight: 1, stars: 3, start: 17082897, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(8), weight: 1, stars: 3, start: 17137761, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(9), weight: 1, stars: 3, start: 17192625, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 1], extra: Extra::Accessory(10), weight: 1, stars: 3, start: 17210913, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(3), weight: 1, stars: 7, start: 17265777, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(4), weight: 1, stars: 7, start: 17268063, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(5), weight: 1, stars: 7, start: 17270349, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(6), weight: 1, stars: 7, start: 17272635, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(7), weight: 1, stars: 7, start: 17274921, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(8), weight: 1, stars: 7, start: 17277207, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(9), weight: 1, stars: 7, start: 17279493, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 1, 0, 2], extra: Extra::Accessory(10), weight: 1, stars: 7, start: 17280255, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(11), weight: 1, stars: 4, start: 17282541, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(12), weight: 1, stars: 4, start: 17490567, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(13), weight: 1, stars: 4, start: 17698593, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(14), weight: 1, stars: 4, start: 17767935, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(15), weight: 1, stars: 4, start: 17906619, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(16), weight: 1, stars: 4, start: 17975961, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(17), weight: 1, stars: 4, start: 18183987, faces: 546, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(18), weight: 1, stars: 4, start: 18253329, faces: 1092, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(19), weight: 1, stars: 4, start: 18392013, faces: 1638, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(0), weight: 1, stars: 4, start: 18600039, faces: 135, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 0], extra: Extra::Accessory(1), weight: 1, stars: 4, start: 18617184, faces: 135, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(11), weight: 1, stars: 5, start: 18634329, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(12), weight: 1, stars: 5, start: 18689193, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(13), weight: 1, stars: 5, start: 18744057, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(14), weight: 1, stars: 5, start: 18762345, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(15), weight: 1, stars: 5, start: 18798921, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(16), weight: 1, stars: 5, start: 18817209, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(17), weight: 1, stars: 5, start: 18872073, faces: 144, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(18), weight: 1, stars: 5, start: 18890361, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(19), weight: 1, stars: 5, start: 18926937, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 1], extra: Extra::Accessory(2), weight: 1, stars: 5, start: 18981801, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(11), weight: 1, stars: 9, start: 18983325, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(12), weight: 1, stars: 9, start: 18985611, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(13), weight: 1, stars: 9, start: 18987897, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(14), weight: 1, stars: 9, start: 18988659, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(15), weight: 1, stars: 9, start: 18990183, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(16), weight: 1, stars: 9, start: 18990945, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(17), weight: 1, stars: 9, start: 18993231, faces: 6, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(18), weight: 1, stars: 9, start: 18993993, faces: 12, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 0, 2], extra: Extra::Accessory(19), weight: 1, stars: 9, start: 18995517, faces: 18, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 1, 0], extra: Extra::Accessory(0), weight: 1, stars: 5, start: 18997803, faces: 126, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [2, 2, 1, 0], extra: Extra::Accessory(1), weight: 1, stars: 5, start: 19013805, faces: 126, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 0, 0, 0], extra: Extra::Nothing, weight: 1, stars: 5, start: 19029807, faces: 432, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 0, 0, 1], extra: Extra::Nothing, weight: 1, stars: 6, start: 19084671, faces: 288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 0, 1, 0], extra: Extra::Nothing, weight: 1, stars: 6, start: 19121247, faces: 1008, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 0, 1, 1], extra: Extra::Nothing, weight: 1, stars: 7, start: 19249263, faces: 672, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(3), weight: 1, stars: 6, start: 19334607, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(4), weight: 1, stars: 6, start: 19782663, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(5), weight: 1, stars: 6, start: 20230719, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(6), weight: 1, stars: 6, start: 20678775, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(7), weight: 1, stars: 6, start: 21126831, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(8), weight: 1, stars: 6, start: 21574887, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(9), weight: 1, stars: 6, start: 22022943, faces: 1176, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 0], extra: Extra::Accessory(10), weight: 1, stars: 6, start: 22172295, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(3), weight: 1, stars: 7, start: 22620351, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(4), weight: 1, stars: 7, start: 22839807, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(5), weight: 1, stars: 7, start: 23059263, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(6), weight: 1, stars: 7, start: 23278719, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(7), weight: 1, stars: 7, start: 23498175, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(8), weight: 1, stars: 7, start: 23717631, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(9), weight: 1, stars: 7, start: 23937087, faces: 576, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 1, 0, 1], extra: Extra::Accessory(10), weight: 1, stars: 7, start: 24010239, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(11), weight: 1, stars: 8, start: 24229695, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(12), weight: 1, stars: 8, start: 24677751, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(13), weight: 1, stars: 8, start: 25125807, faces: 1176, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(14), weight: 1, stars: 8, start: 25275159, faces: 2352, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(15), weight: 1, stars: 8, start: 25573863, faces: 1176, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(16), weight: 1, stars: 8, start: 25723215, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(17), weight: 1, stars: 8, start: 26171271, faces: 1176, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(18), weight: 1, stars: 8, start: 26320623, faces: 2352, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(19), weight: 1, stars: 8, start: 26619327, faces: 3528, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 0], extra: Extra::Accessory(0), weight: 1, stars: 8, start: 27067383, faces: 108, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(11), weight: 1, stars: 9, start: 27081099, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(12), weight: 1, stars: 9, start: 27300555, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(13), weight: 1, stars: 9, start: 27520011, faces: 576, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(14), weight: 1, stars: 9, start: 27593163, faces: 1152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(15), weight: 1, stars: 9, start: 27739467, faces: 576, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(16), weight: 1, stars: 9, start: 27812619, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(17), weight: 1, stars: 9, start: 28032075, faces: 576, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(18), weight: 1, stars: 9, start: 28105227, faces: 1152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(19), weight: 1, stars: 9, start: 28251531, faces: 1728, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 0, 1], extra: Extra::Accessory(2), weight: 1, stars: 9, start: 28470987, faces: 48, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 1, parts: [3, 2, 1, 0], extra: Extra::Accessory(0), weight: 1, stars: 9, start: 28477083, faces: 252, first_pair: 0, pairs: 127, named: 115 },
+];
 
 /// Which way a Peek looks in.
 pub static POSES: [Part; 4] = [
@@ -1012,11 +1123,16 @@ pub static RANKS: [Rank; 5] = [
     Rank { name: "Mythic", chance: 5.5604812, room: 9742800 },
 ];
 
-/// How far to go over the light pairs for the next free Peek. The hair always gets another colour.
-pub(crate) const PAIR_STEP: u32 = 96;
+/// A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
+pub(crate) static WALKS: [Walk; 5] = [
+    Walk { set: 1, rank: 0, first_pair: 0, pairs: 115, pair_step: 96, faces: 11193, face_step: 6919 },
+    Walk { set: 1, rank: 1, first_pair: 0, pairs: 115, pair_step: 96, faces: 18786, face_step: 11611 },
+    Walk { set: 1, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 51678, face_step: 31939 },
+    Walk { set: 1, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 58104, face_step: 35911 },
+    Walk { set: 1, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 84720, face_step: 52361 },
+];
 
-/// How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.
-pub(crate) static FACE_STEPS: [u32; 5] = [6919, 11611, 31939, 35911, 52361];
-
-/// How many of every 10,000 ids that count up get each rank.
-pub(crate) static QUOTAS: [u32; 5] = [5781, 2723, 1013, 427, 56];
+/// For each set, how many of every 10,000 ids that count up get each rank.
+pub(crate) static QUOTAS: [[u32; 5]; 1] = [
+    [5781, 2723, 1013, 427, 56],
+];

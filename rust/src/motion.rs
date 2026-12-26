@@ -3,7 +3,7 @@
 //! The offset is the one [`Peek::frame`] takes. It only changes in whole pixels: round it, and draw
 //! again when it changes.
 use crate::draw::GRID;
-use crate::tables::{COLOURS, FACES};
+use crate::tables::COLOURS;
 use crate::{rgba, Peek};
 
 /// At this offset only hair is left.
@@ -35,14 +35,13 @@ pub enum Edge {
 impl Peek {
     /// Which edge this Peek comes in from. Colours do not matter.
     pub fn edge(self) -> Edge {
-        let kind = self.kind();
-        let digits = self.0 % FACES - kind.start;
+        let (block, _, digits) = self.place();
         // The side is the lowest digit of a turned face, and the mirror the highest of one stepping in.
-        match kind.parts[0] {
+        match block.parts[0] {
             0 => Edge::Bottom,
             1 => [Edge::Left, Edge::Right][digits as usize % 2],
             2 => Edge::Top,
-            _ if digits < kind.size / 2 => Edge::Left,
+            _ if digits < block.faces / 2 => Edge::Left,
             _ => Edge::Right,
         }
     }

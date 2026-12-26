@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from . import _tables as _t
+from ._blocks import Block
 
 GRID = 12
 
@@ -21,16 +22,17 @@ _PICTURES = tuple(
 )
 
 
-def draw(face: int, kind: tuple[int, int, int, int, int | None, int, int], pair: int) -> tuple[list[int], bytearray]:
-    """Draws a Peek as 144 cells, row by row.
+def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
+    """Draws a Peek as 144 cells, row by row. The pair and the face are positions in the block.
 
     Each is an index into the colours: 0 hair, 1 face, 2 ink, 3 cheek, 4 tongue, and from 5 on the colours of the
     accessory.
     """
-    pose, _, head, sort, accessory, start, _ = kind
+    pose, _, head, sort = block.parts
+    accessory = block.accessory
     stepping = pose == 3
     cells = bytearray(GRID * GRID)
-    n = face - start
+    n = face
 
     def digit(count: int) -> int:
         nonlocal n
@@ -39,7 +41,7 @@ def draw(face: int, kind: tuple[int, int, int, int, int | None, int, int], pair:
 
     side = digit(2) if pose == 1 else 0
     own: tuple[int, ...] = ()
-    if accessory is not None and accessory >= _t.FIRST_GLASSES:
+    if 0 <= accessory < _t.GLASSES:
         shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _t.HEAD_SHAPES)[head]
         _body(cells, shapes[digit(len(shapes))])
         own = _t.ACCESSORIES[accessory][3][0]
@@ -50,7 +52,7 @@ def draw(face: int, kind: tuple[int, int, int, int, int | None, int, int], pair:
             _lower_face(cells, 2, 7, 9, cheeks, mouth, crooked=True)
         else:
             _lower_face(cells, 2, 9, 10, cheeks, mouth, crooked=True)
-    elif accessory is not None:
+    elif accessory >= 0:
         ninja = accessory == _t.NINJA
         _body(cells, _t.CUTS[0 if ninja else digit(len(_t.CUTS))])
         variants = _t.ACCESSORIES[accessory][3]
@@ -109,6 +111,7 @@ def draw(face: int, kind: tuple[int, int, int, int, int | None, int, int], pair:
             for i in range(0, len(cells), GRID):
                 cells[i : i + GRID] = cells[i : i + GRID][::-1]
 
+    pair += block.first_pair
     colours = list(_t.COLOURS[pair])
     for track in own:
         # one colour for everyone, or one per pair

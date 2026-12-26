@@ -2,11 +2,8 @@
 # fmt: off
 from __future__ import annotations
 
-# Goes in front of every text before hashing.
+# The starting number. It goes in front of every text before hashing.
 SALT = "v408931413:"
-
-# Names only get the pairs before this one: a light face with darker hair. The rest are for choosing.
-LIGHT_PAIRS = 115
 
 # Hair, face, ink, cheek and tongue of every pair.
 COLOURS = (
@@ -222,348 +219,6 @@ LOOKS = (
 # The name, the picture, the one for stepping in, and for each variant the tracks of its letters.
 ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     (
-        "bow",
-        (
-            "............"
-            "......aa.aa."
-            "......aabaa."
-            "......ab.ba."
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((0, 1), (2, 3), (4, 5)),
-    ),
-    (
-        "flower",
-        (
-            "............"
-            "..a........."
-            ".aba........"
-            "..a........."
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((0, 6), (2, 7), (4, 8)),
-    ),
-    (
-        "sprout",
-        (
-            "............"
-            "...a...aa..."
-            "...aa.aa...."
-            ".....b......"
-            ".....b......"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((9, 10), (11, 12), (13, 14)),
-    ),
-    (
-        "beanie",
-        (
-            ".....aa....."
-            "...bbbbbb..."
-            "..bbbbbbbb.."
-            ".bbbbbbbbbb."
-            ".cccccccccc."
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((15, 0, 16), (15, 2, 17), (15, 4, 18)),
-    ),
-    (
-        "headband",
-        (
-            "............"
-            "............"
-            "aaaaaaaaaaaa"
-            "bbbbbbbbbbbb"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((19, 0), (20, 2), (21, 4)),
-    ),
-    (
-        "party",
-        (
-            "aaaaabbaaaaa"
-            "aaaaaccaaaaa"
-            "aaaacddcaaaa"
-            "aaaaccccaaaa"
-            "aaaddccddaaa"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((22, 23, 24, 15), (22, 23, 25, 15), (22, 23, 26, 15)),
-    ),
-    (
-        "chick",
-        (
-            "aaaaabbbaaaa"
-            "aaaaabcbdaaa"
-            "aababbbbbaaa"
-            "aabbeebbbaaa"
-            "aaabbbbbaaaa"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((22, 23, 27, 28, 29),),
-    ),
-    (
-        "star",
-        (
-            "aaaaaaaabaaa"
-            "aaaaaaabbbaa"
-            "aaaaaabbbbba"
-            "aaaaaaabbbaa"
-            "aaaaaaababaa"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((22, 23), (30, 31), (32, 33)),
-    ),
-    (
-        "crown",
-        (
-            "............"
-            "..a..aa..a.."
-            "..a..aa..a.."
-            "..aaabbaaa.."
-            "..cccccccc.."
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((23, 0, 29), (23, 2, 29), (23, 4, 29)),
-    ),
-    (
-        "wizard",
-        (
-            "aaaaaabbbaaa"
-            "aaaabbcbbaaa"
-            "aaabbbbbbaaa"
-            "aacccddcccaa"
-            "bbbbbbbbbbbb"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((34, 35, 23, 15), (36, 37, 23, 15), (38, 39, 23, 15)),
-    ),
-    (
-        "halo",
-        (
-            "....aaaa...."
-            "..aa....aa.."
-            "....aaaa...."
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((23,),),
-    ),
-    (
-        "flames",
-        (
-            ".....a......"
-            "...a.ba.a..."
-            ".a.babb.ba.."
-            ".babbbbabba."
-            "acccccccccca"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((40, 28, 41), (42, 33, 15)),
-    ),
-    (
-        "frog",
-        (
-            "abbbaaaabbba"
-            "abcdaaaadcba"
-            "bbbbbbbbbbbb"
-            "bbbbbbbbbbbb"
-            "beeeeeeeeeeb"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((43, 44, 15, 27, 45),),
-    ),
-    (
-        "flowers",
-        (
-            "aaaaaaaaaaaa"
-            "aaaaaaaaaaaa"
-            "abaaacaaadaa"
-            "bebfcecfdedf"
-            "fbfffcfffdff"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((43, 24, 15, 46, 23, 44), (43, 15, 46, 24, 23, 44), (43, 46, 24, 15, 23, 44)),
-    ),
-    (
-        "propeller",
-        (
-            "aabbbccdddaa"
-            "aaaaaccaaaaa"
-            "aaaeeddbbaaa"
-            "aaeeeddbbbaa"
-            "aeeeeddbbbba"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((47, 48, 49, 23, 25),),
-    ),
-    (
-        "cowboy",
-        (
-            "aaabbaabbaaa"
-            "aaabbbbbbaaa"
-            "aaabbbbbbaaa"
-            "baaccccccaab"
-            "bbbbbbbbbbbb"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((50, 51, 52), (53, 54, 55)),
-    ),
-    (
-        "tophat",
-        (
-            "aaabbbbbbaaa"
-            "aaabbbbbbaaa"
-            "aaabbbbbbaaa"
-            "aaaccccccaaa"
-            "abbbbbbbbbba"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-            "............"
-        ),
-        "",
-        ((56, 27, 48), (56, 27, 25), (56, 27, 23)),
-    ),
-    (
-        "ninja",
-        (
-            "............"
-            "aaaaaaaaaaaa"
-            "aaaaaaaaaaaa"
-            "bbbbbbbbbbbb"
-            "bbbbbbbbbbbb"
-            "aaaaaaaaaaaa"
-            "a..........a"
-            "a..........a"
-            "a..........a"
-            "aaaaaaaaaaaa"
-            "aaaaaaaaaaaa"
-            "aaaaaaaaaaaa"
-        ),
-        "",
-        ((57, 0), (57, 2), (57, 4)),
-    ),
-    (
         "shades",
         (
             "............"
@@ -593,7 +248,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
             "............"
             "............"
         ),
-        ((27, 15, 58),),
+        ((0, 1, 2),),
     ),
     (
         "glasses3d",
@@ -612,23 +267,371 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
             "............"
         ),
         "",
-        ((15, 59, 60),),
+        ((1, 3, 4),),
+    ),
+    (
+        "ninja",
+        (
+            "............"
+            "aaaaaaaaaaaa"
+            "aaaaaaaaaaaa"
+            "bbbbbbbbbbbb"
+            "bbbbbbbbbbbb"
+            "aaaaaaaaaaaa"
+            "a..........a"
+            "a..........a"
+            "a..........a"
+            "aaaaaaaaaaaa"
+            "aaaaaaaaaaaa"
+            "aaaaaaaaaaaa"
+        ),
+        "",
+        ((5, 6), (5, 7), (5, 8)),
+    ),
+    (
+        "bow",
+        (
+            "............"
+            "......aa.aa."
+            "......aabaa."
+            "......ab.ba."
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((6, 9), (7, 10), (8, 11)),
+    ),
+    (
+        "flower",
+        (
+            "............"
+            "..a........."
+            ".aba........"
+            "..a........."
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((6, 12), (7, 13), (8, 14)),
+    ),
+    (
+        "sprout",
+        (
+            "............"
+            "...a...aa..."
+            "...aa.aa...."
+            ".....b......"
+            ".....b......"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((15, 16), (17, 18), (19, 20)),
+    ),
+    (
+        "beanie",
+        (
+            ".....aa....."
+            "...bbbbbb..."
+            "..bbbbbbbb.."
+            ".bbbbbbbbbb."
+            ".cccccccccc."
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((1, 6, 21), (1, 7, 22), (1, 8, 23)),
+    ),
+    (
+        "headband",
+        (
+            "............"
+            "............"
+            "aaaaaaaaaaaa"
+            "bbbbbbbbbbbb"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((24, 6), (25, 7), (26, 8)),
+    ),
+    (
+        "party",
+        (
+            "aaaaabbaaaaa"
+            "aaaaaccaaaaa"
+            "aaaacddcaaaa"
+            "aaaaccccaaaa"
+            "aaaddccddaaa"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((27, 28, 29, 1), (27, 28, 30, 1), (27, 28, 31, 1)),
+    ),
+    (
+        "chick",
+        (
+            "aaaaabbbaaaa"
+            "aaaaabcbdaaa"
+            "aababbbbbaaa"
+            "aabbeebbbaaa"
+            "aaabbbbbaaaa"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((27, 28, 0, 32, 33),),
+    ),
+    (
+        "star",
+        (
+            "aaaaaaaabaaa"
+            "aaaaaaabbbaa"
+            "aaaaaabbbbba"
+            "aaaaaaabbbaa"
+            "aaaaaaababaa"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((27, 28), (34, 35), (36, 37)),
+    ),
+    (
+        "crown",
+        (
+            "............"
+            "..a..aa..a.."
+            "..a..aa..a.."
+            "..aaabbaaa.."
+            "..cccccccc.."
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((28, 6, 33), (28, 7, 33), (28, 8, 33)),
+    ),
+    (
+        "wizard",
+        (
+            "aaaaaabbbaaa"
+            "aaaabbcbbaaa"
+            "aaabbbbbbaaa"
+            "aacccddcccaa"
+            "bbbbbbbbbbbb"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((38, 39, 28, 1), (40, 41, 28, 1), (42, 43, 28, 1)),
+    ),
+    (
+        "halo",
+        (
+            "....aaaa...."
+            "..aa....aa.."
+            "....aaaa...."
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((28,),),
+    ),
+    (
+        "flames",
+        (
+            ".....a......"
+            "...a.ba.a..."
+            ".a.babb.ba.."
+            ".babbbbabba."
+            "acccccccccca"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((44, 32, 45), (46, 37, 1)),
+    ),
+    (
+        "frog",
+        (
+            "abbbaaaabbba"
+            "abcdaaaadcba"
+            "bbbbbbbbbbbb"
+            "bbbbbbbbbbbb"
+            "beeeeeeeeeeb"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((47, 48, 1, 0, 49),),
+    ),
+    (
+        "flowers",
+        (
+            "aaaaaaaaaaaa"
+            "aaaaaaaaaaaa"
+            "abaaacaaadaa"
+            "bebfcecfdedf"
+            "fbfffcfffdff"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((47, 29, 1, 50, 28, 48), (47, 1, 50, 29, 28, 48), (47, 50, 29, 1, 28, 48)),
+    ),
+    (
+        "propeller",
+        (
+            "aabbbccdddaa"
+            "aaaaaccaaaaa"
+            "aaaeeddbbaaa"
+            "aaeeeddbbbaa"
+            "aeeeeddbbbba"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((51, 52, 53, 28, 30),),
+    ),
+    (
+        "cowboy",
+        (
+            "aaabbaabbaaa"
+            "aaabbbbbbaaa"
+            "aaabbbbbbaaa"
+            "baaccccccaab"
+            "bbbbbbbbbbbb"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((54, 55, 56), (57, 58, 59)),
+    ),
+    (
+        "tophat",
+        (
+            "aaabbbbbbaaa"
+            "aaabbbbbbaaa"
+            "aaabbbbbbaaa"
+            "aaaccccccaaa"
+            "abbbbbbbbbba"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+            "............"
+        ),
+        "",
+        ((60, 0, 52), (60, 0, 30), (60, 0, 28)),
     ),
 )
 
 # The one that covers all but the eyes.
-NINJA = 17
+NINJA = 2
 
-# From this one on they are glasses, which go on any head and hide the eyes.
-FIRST_GLASSES = 18
+# The ones before this are glasses, which go on any head and hide the eyes.
+GLASSES = 2
 
 # The colours of accessories: one for everyone, or one per pair.
 TRACKS: tuple[tuple[int, ...], ...] = (
+    (0x1b1726,),
+    (0xffffff,),
+    (0x8da2c8,),
+    (0xff3b3b,),
+    (0x2fa8ff,),
+    (0x5a3538, 0x5a3538, 0x532528, 0x532528, 0x532528, 0x532528, 0x4b2728, 0x4b2728, 0x4b2728, 0x4b2728, 0x4b2728, 0x362426, 0x362426, 0x362426, 0x362426, 0x362426, 0x2d1f25, 0x2d1f25, 0x2d1f25, 0x2d1f25, 0x2d1f25, 0x50371b, 0x50371b, 0x2b3123, 0x2b3123, 0x2b3123, 0x2b3123, 0x1c2a2f, 0x1c2a2f, 0x1c2a2f, 0x1c2a2f, 0x1c2a2f, 0x1c3335, 0x1c3335, 0x1c3335, 0x1c3335, 0x1c3335, 0x17333c, 0x17333c, 0x17333c, 0x17333c, 0x17333c, 0x202c57, 0x202c57, 0x202c57, 0x202c57, 0x202c57, 0x252f5c, 0x252f5c, 0x252f5c, 0x252f5c, 0x1c1c31, 0x1c1c31, 0x1c1c31, 0x1c1c31, 0x1c1c31, 0x1f253e, 0x1f253e, 0x1f253e, 0x1f253e, 0x312354, 0x312354, 0x312354, 0x312354, 0x312354, 0x281d3a, 0x281d3a, 0x281d3a, 0x281d3a, 0x281d3a, 0x50223a, 0x50223a, 0x50223a, 0x50223a, 0x50223a, 0x1f1d2b, 0x1f1d2b, 0x1f1d2b, 0x1f1d2b, 0x1f1d2b, 0x562943, 0x562943, 0x562943, 0x3a1d30, 0x3a1d30, 0x3a1d30, 0x3a1d30, 0x412146, 0x412146, 0x412146, 0x412146, 0x23224a, 0x23224a, 0x23224a, 0x23224a, 0x1b384a, 0x1b384a, 0x1b384a, 0x1b384a, 0x24382d, 0x24382d, 0x24382d, 0x24382d, 0x2c2c3b, 0x2c2c3b, 0x2c2c3b, 0x2c2c3b, 0x461e39, 0x461e39, 0x461e39, 0x461e39, 0x192635, 0x192635, 0x192635, 0x192635, 0x4a4e62, 0x5a4b5a, 0x4a5357, 0x514b62, 0x5a4d52, 0x5a514a, 0x48535c, 0x5a4b35, 0x5a3f53, 0x5a3538, 0x5a492f, 0x4c4462),
     (0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2fb887, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2fb887, 0x2fb887, 0x2fb887, 0x2f62d6, 0x2fb887, 0x2fb887, 0x8b6bf0, 0x8b6bf0, 0x2fb887, 0xf0588e, 0x2f62d6, 0x2f62d6, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xff9a2e, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xff9a2e, 0x8b6bf0, 0x8b6bf0, 0xe5492f, 0xff9a2e, 0xff9a2e, 0xe5492f, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xe5492f, 0xe5492f, 0xe5492f, 0xff9a2e, 0xff9a2e, 0xe5492f, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0x2fb887, 0x2fb887, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0x8b6bf0, 0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0xff9a2e, 0xff9a2e, 0x2fb887, 0xe5492f, 0xff9a2e, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0xff9a2e, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xe5492f, 0x2fb887, 0xff9a2e, 0xff9a2e, 0x2f62d6, 0x2fb887, 0xff9a2e, 0x8b6bf0, 0xe5492f, 0x8b6bf0, 0x8b6bf0, 0xff9a2e),
-    (0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x287f65, 0x284798, 0x284798, 0x284798, 0x284798, 0x287f65, 0x287f65, 0x287f65, 0x284798, 0x287f65, 0x287f65, 0x634da9, 0x634da9, 0x287f65, 0xa54169, 0x284798, 0x284798, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x634da9, 0x634da9, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0x634da9, 0x634da9, 0xaf6c2b, 0x287f65, 0x287f65, 0x284798, 0x284798, 0x284798, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0xaf6c2b, 0xaf6c2b, 0x287f65, 0x9e372b, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0xaf6c2b, 0x634da9, 0x634da9, 0xaf6c2b, 0x9e372b, 0x287f65, 0xaf6c2b, 0xaf6c2b, 0x284798, 0x287f65, 0xaf6c2b, 0x634da9, 0x9e372b, 0x634da9, 0x634da9, 0xaf6c2b),
     (0x2fb887, 0x2fb887, 0x2fb887, 0x2fb887, 0x8b6bf0, 0x2fb887, 0x2f62d6, 0x2fb887, 0x2fb887, 0x8b6bf0, 0x2fb887, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2fb887, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2fb887, 0xff9a2e, 0x2fb887, 0x2fb887, 0x8b6bf0, 0xf0588e, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0xf0588e, 0x8b6bf0, 0xe5492f, 0xe5492f, 0xff9a2e, 0xe5492f, 0xff9a2e, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0xe5492f, 0xff9a2e, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xf0588e, 0xe5492f, 0xe5492f, 0x8b6bf0, 0xe5492f, 0xe5492f, 0x8b6bf0, 0xe5492f, 0xe5492f, 0xe5492f, 0xff9a2e, 0x2fb887, 0x2fb887, 0xe5492f, 0xe5492f, 0x8b6bf0, 0xe5492f, 0xe5492f, 0xe5492f, 0x2f62d6, 0x2f62d6, 0x2fb887, 0x2fb887, 0x2fb887, 0xf0588e, 0xf0588e, 0x8b6bf0, 0xf0588e, 0xe5492f, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0xff9a2e, 0x2fb887, 0x2fb887, 0x2f62d6, 0xff9a2e, 0xe5492f, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0x8b6bf0, 0xff9a2e, 0xe5492f, 0xf0588e, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0xf0588e, 0xe5492f, 0xe5492f, 0xf0588e, 0xff9a2e, 0x2f62d6, 0xe5492f, 0xe5492f, 0x2fb887, 0x2f62d6, 0xe5492f, 0xe5492f, 0x8b6bf0, 0x2fb887, 0x2fb887, 0xf0588e),
-    (0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x634da9, 0x287f65, 0x284798, 0x287f65, 0x287f65, 0x634da9, 0x287f65, 0x284798, 0x284798, 0x284798, 0x287f65, 0x284798, 0x284798, 0x284798, 0x287f65, 0xaf6c2b, 0x287f65, 0x287f65, 0x634da9, 0xa54169, 0x284798, 0x284798, 0x284798, 0xa54169, 0x634da9, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x9e372b, 0xaf6c2b, 0x634da9, 0x634da9, 0x634da9, 0x9e372b, 0xaf6c2b, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xa54169, 0x9e372b, 0x9e372b, 0x634da9, 0x9e372b, 0x9e372b, 0x634da9, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x287f65, 0x287f65, 0x9e372b, 0x9e372b, 0x634da9, 0x9e372b, 0x9e372b, 0x9e372b, 0x284798, 0x284798, 0x287f65, 0x287f65, 0x287f65, 0xa54169, 0xa54169, 0x634da9, 0xa54169, 0x9e372b, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0xaf6c2b, 0x287f65, 0x287f65, 0x284798, 0xaf6c2b, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0xaf6c2b, 0x9e372b, 0xa54169, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x284798, 0x284798, 0x284798, 0x284798, 0xa54169, 0x9e372b, 0x9e372b, 0xa54169, 0xaf6c2b, 0x284798, 0x9e372b, 0x9e372b, 0x287f65, 0x284798, 0x9e372b, 0x9e372b, 0x634da9, 0x287f65, 0x287f65, 0xa54169),
     (0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x2fb887, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x2fb887, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x2fb887, 0x2f62d6, 0x2f62d6, 0xff9a2e, 0x8b6bf0, 0x2fb887, 0x2f62d6, 0xff9a2e, 0x2fb887, 0xff9a2e, 0xe5492f, 0xf0588e, 0xff9a2e, 0xff9a2e, 0xe5492f, 0xf0588e, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0xff9a2e, 0xf0588e, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0xf0588e, 0xf0588e, 0xf0588e, 0xf0588e, 0xf0588e, 0xf0588e, 0xf0588e, 0xf0588e, 0x2fb887, 0xf0588e, 0xe5492f, 0xff9a2e, 0x2fb887, 0xff9a2e, 0xf0588e, 0xf0588e, 0xff9a2e, 0x8b6bf0, 0xf0588e, 0x2fb887, 0x2fb887, 0xff9a2e, 0xff9a2e, 0x2fb887, 0xf0588e, 0xff9a2e, 0x2fb887, 0xff9a2e, 0xf0588e, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xe5492f, 0xe5492f, 0xf0588e, 0xe5492f, 0x2fb887, 0x8b6bf0, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0x8b6bf0, 0x8b6bf0, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0xff9a2e, 0xf0588e, 0xf0588e, 0xf0588e, 0x8b6bf0, 0xf0588e, 0xf0588e, 0xff9a2e, 0xf0588e, 0xff9a2e, 0xe5492f, 0x2f62d6, 0xff9a2e, 0xf0588e, 0xf0588e, 0xf0588e, 0xf0588e, 0x8b6bf0, 0x8b6bf0, 0xff9a2e, 0xff9a2e, 0xe5492f, 0x2fb887, 0xff9a2e, 0xe5492f, 0xf0588e, 0x8b6bf0, 0xf0588e, 0x2fb887, 0x8b6bf0, 0x8b6bf0, 0xf0588e, 0x2fb887, 0x2fb887, 0x2f62d6, 0x2f62d6, 0xe5492f),
+    (0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x287f65, 0x284798, 0x284798, 0x284798, 0x284798, 0x287f65, 0x287f65, 0x287f65, 0x284798, 0x287f65, 0x287f65, 0x634da9, 0x634da9, 0x287f65, 0xa54169, 0x284798, 0x284798, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x634da9, 0x634da9, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0x634da9, 0x634da9, 0xaf6c2b, 0x287f65, 0x287f65, 0x284798, 0x284798, 0x284798, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0xaf6c2b, 0xaf6c2b, 0x287f65, 0x9e372b, 0xaf6c2b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x287f65, 0x287f65, 0x287f65, 0x287f65, 0xaf6c2b, 0x634da9, 0x634da9, 0xaf6c2b, 0x9e372b, 0x287f65, 0xaf6c2b, 0xaf6c2b, 0x284798, 0x287f65, 0xaf6c2b, 0x634da9, 0x9e372b, 0x634da9, 0x634da9, 0xaf6c2b),
+    (0x287f65, 0x287f65, 0x287f65, 0x287f65, 0x634da9, 0x287f65, 0x284798, 0x287f65, 0x287f65, 0x634da9, 0x287f65, 0x284798, 0x284798, 0x284798, 0x287f65, 0x284798, 0x284798, 0x284798, 0x287f65, 0xaf6c2b, 0x287f65, 0x287f65, 0x634da9, 0xa54169, 0x284798, 0x284798, 0x284798, 0xa54169, 0x634da9, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x9e372b, 0xaf6c2b, 0x634da9, 0x634da9, 0x634da9, 0x9e372b, 0xaf6c2b, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xa54169, 0x9e372b, 0x9e372b, 0x634da9, 0x9e372b, 0x9e372b, 0x634da9, 0x9e372b, 0x9e372b, 0x9e372b, 0xaf6c2b, 0x287f65, 0x287f65, 0x9e372b, 0x9e372b, 0x634da9, 0x9e372b, 0x9e372b, 0x9e372b, 0x284798, 0x284798, 0x287f65, 0x287f65, 0x287f65, 0xa54169, 0xa54169, 0x634da9, 0xa54169, 0x9e372b, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0x284798, 0xaf6c2b, 0x287f65, 0x287f65, 0x284798, 0xaf6c2b, 0x9e372b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0xaf6c2b, 0x9e372b, 0xa54169, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x9e372b, 0x284798, 0x284798, 0x284798, 0x284798, 0xa54169, 0x9e372b, 0x9e372b, 0xa54169, 0xaf6c2b, 0x284798, 0x9e372b, 0x9e372b, 0x287f65, 0x284798, 0x9e372b, 0x9e372b, 0x634da9, 0x287f65, 0x287f65, 0xa54169),
     (0x634da9, 0x634da9, 0x634da9, 0x634da9, 0x287f65, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0x287f65, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0x287f65, 0x284798, 0x284798, 0xaf6c2b, 0x634da9, 0x287f65, 0x284798, 0xaf6c2b, 0x287f65, 0xaf6c2b, 0x9e372b, 0xa54169, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0xa54169, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0xaf6c2b, 0xa54169, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0xa54169, 0xa54169, 0xa54169, 0xa54169, 0xa54169, 0xa54169, 0xa54169, 0xa54169, 0x287f65, 0xa54169, 0x9e372b, 0xaf6c2b, 0x287f65, 0xaf6c2b, 0xa54169, 0xa54169, 0xaf6c2b, 0x634da9, 0xa54169, 0x287f65, 0x287f65, 0xaf6c2b, 0xaf6c2b, 0x287f65, 0xa54169, 0xaf6c2b, 0x287f65, 0xaf6c2b, 0xa54169, 0x634da9, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0x9e372b, 0x9e372b, 0xa54169, 0x9e372b, 0x287f65, 0x634da9, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0x634da9, 0x634da9, 0x284798, 0x284798, 0x284798, 0xaf6c2b, 0xa54169, 0xa54169, 0xa54169, 0x634da9, 0xa54169, 0xa54169, 0xaf6c2b, 0xa54169, 0xaf6c2b, 0x9e372b, 0x284798, 0xaf6c2b, 0xa54169, 0xa54169, 0xa54169, 0xa54169, 0x634da9, 0x634da9, 0xaf6c2b, 0xaf6c2b, 0x9e372b, 0x287f65, 0xaf6c2b, 0x9e372b, 0xa54169, 0x634da9, 0xa54169, 0x287f65, 0x634da9, 0x634da9, 0xa54169, 0x287f65, 0x287f65, 0x284798, 0x284798, 0x9e372b),
     (0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffc83d, 0xffffff, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff),
     (0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffffff, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d, 0xffc83d),
@@ -639,7 +642,6 @@ TRACKS: tuple[tuple[int, ...], ...] = (
     (0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xe09a12, 0xe09a12, 0xe09a12, 0xe09a12, 0xe09a12, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xe09a12, 0xe09a12, 0xe09a12, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xe09a12, 0xe09a12, 0xe09a12, 0xe09a12, 0xe09a12, 0xe09a12, 0xe09a12, 0xd65a8a, 0xe09a12, 0xd65a8a, 0xd65a8a, 0xe09a12),
     (0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xff9ec0, 0xff9ec0, 0xff9ec0, 0xff9ec0, 0xffffff, 0xffffff, 0xff9ec0, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xff9ec0),
     (0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xd65a8a, 0xc9d2e3, 0xc9d2e3, 0xd65a8a, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xc9d2e3, 0xd65a8a),
-    (0xffffff,),
     (0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x298a6b, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x298a6b, 0x298a6b, 0x298a6b, 0x294da4, 0x298a6b, 0x298a6b, 0x6b53b7, 0x6b53b7, 0x298a6b, 0xb44570, 0x294da4, 0x294da4, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xbf752b, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xbf752b, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xbf752b, 0x6b53b7, 0x6b53b7, 0xac3b2c, 0xbf752b, 0xbf752b, 0xac3b2c, 0xbf752b, 0xbf752b, 0xbf752b, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xbf752b, 0xbf752b, 0xac3b2c, 0x6b53b7, 0x6b53b7, 0xbf752b, 0x298a6b, 0x298a6b, 0x294da4, 0x294da4, 0x294da4, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0x6b53b7, 0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0xbf752b, 0xbf752b, 0x298a6b, 0xac3b2c, 0xbf752b, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0xbf752b, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xac3b2c, 0x298a6b, 0xbf752b, 0xbf752b, 0x294da4, 0x298a6b, 0xbf752b, 0x6b53b7, 0xac3b2c, 0x6b53b7, 0x6b53b7, 0xbf752b),
     (0x298a6b, 0x298a6b, 0x298a6b, 0x298a6b, 0x6b53b7, 0x298a6b, 0x294da4, 0x298a6b, 0x298a6b, 0x6b53b7, 0x298a6b, 0x294da4, 0x294da4, 0x294da4, 0x298a6b, 0x294da4, 0x294da4, 0x294da4, 0x298a6b, 0xbf752b, 0x298a6b, 0x298a6b, 0x6b53b7, 0xb44570, 0x294da4, 0x294da4, 0x294da4, 0xb44570, 0x6b53b7, 0xac3b2c, 0xac3b2c, 0xbf752b, 0xac3b2c, 0xbf752b, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0xac3b2c, 0xbf752b, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0xb44570, 0xac3b2c, 0xac3b2c, 0x6b53b7, 0xac3b2c, 0xac3b2c, 0x6b53b7, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xbf752b, 0x298a6b, 0x298a6b, 0xac3b2c, 0xac3b2c, 0x6b53b7, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0x294da4, 0x294da4, 0x298a6b, 0x298a6b, 0x298a6b, 0xb44570, 0xb44570, 0x6b53b7, 0xb44570, 0xac3b2c, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0xbf752b, 0x298a6b, 0x298a6b, 0x294da4, 0xbf752b, 0xac3b2c, 0xbf752b, 0xbf752b, 0xbf752b, 0xbf752b, 0x6b53b7, 0xbf752b, 0xac3b2c, 0xb44570, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0xac3b2c, 0x294da4, 0x294da4, 0x294da4, 0x294da4, 0xb44570, 0xac3b2c, 0xac3b2c, 0xb44570, 0xbf752b, 0x294da4, 0xac3b2c, 0xac3b2c, 0x298a6b, 0x294da4, 0xac3b2c, 0xac3b2c, 0x6b53b7, 0x298a6b, 0x298a6b, 0xb44570),
     (0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x298a6b, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x298a6b, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x298a6b, 0x294da4, 0x294da4, 0xbf752b, 0x6b53b7, 0x298a6b, 0x294da4, 0xbf752b, 0x298a6b, 0xbf752b, 0xac3b2c, 0xb44570, 0xbf752b, 0xbf752b, 0xac3b2c, 0xb44570, 0x6b53b7, 0xbf752b, 0xbf752b, 0xbf752b, 0xb44570, 0x6b53b7, 0xbf752b, 0xbf752b, 0xb44570, 0xb44570, 0xb44570, 0xb44570, 0xb44570, 0xb44570, 0xb44570, 0xb44570, 0x298a6b, 0xb44570, 0xac3b2c, 0xbf752b, 0x298a6b, 0xbf752b, 0xb44570, 0xb44570, 0xbf752b, 0x6b53b7, 0xb44570, 0x298a6b, 0x298a6b, 0xbf752b, 0xbf752b, 0x298a6b, 0xb44570, 0xbf752b, 0x298a6b, 0xbf752b, 0xb44570, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xac3b2c, 0xac3b2c, 0xb44570, 0xac3b2c, 0x298a6b, 0x6b53b7, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xbf752b, 0x6b53b7, 0x6b53b7, 0x294da4, 0x294da4, 0x294da4, 0xbf752b, 0xb44570, 0xb44570, 0xb44570, 0x6b53b7, 0xb44570, 0xb44570, 0xbf752b, 0xb44570, 0xbf752b, 0xac3b2c, 0x294da4, 0xbf752b, 0xb44570, 0xb44570, 0xb44570, 0xb44570, 0x6b53b7, 0x6b53b7, 0xbf752b, 0xbf752b, 0xac3b2c, 0x298a6b, 0xbf752b, 0xac3b2c, 0xb44570, 0x6b53b7, 0xb44570, 0x298a6b, 0x6b53b7, 0x6b53b7, 0xb44570, 0x298a6b, 0x298a6b, 0x294da4, 0x294da4, 0xac3b2c),
@@ -651,7 +653,6 @@ TRACKS: tuple[tuple[int, ...], ...] = (
     (0xff7eb0,),
     (0x3f8cff,),
     (0x2fb887,),
-    (0x1b1726,),
     (0xff9a2e,),
     (0xe09a12,),
     (0xff8468, 0xff8468, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xc9522f, 0xc9522f, 0xc9522f, 0xc9522f, 0xc9522f, 0x7e4828, 0x7e4828, 0x7e4828, 0x7e4828, 0x7e4828, 0x5e3524, 0x5e3524, 0x5e3524, 0x5e3524, 0x5e3524, 0xd98a00, 0xd98a00, 0x55751c, 0x55751c, 0x55751c, 0x55751c, 0x1f5b49, 0x1f5b49, 0x1f5b49, 0x1f5b49, 0x1f5b49, 0x1f7d5c, 0x1f7d5c, 0x1f7d5c, 0x1f7d5c, 0x1f7d5c, 0x0f7c78, 0x0f7c78, 0x0f7c78, 0x0f7c78, 0x0f7c78, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x3f6fe8, 0x3f6fe8, 0x3f6fe8, 0x3f6fe8, 0x212c4f, 0x212c4f, 0x212c4f, 0x212c4f, 0x212c4f, 0x2c4a7c, 0x2c4a7c, 0x2c4a7c, 0x2c4a7c, 0x6c44cc, 0x6c44cc, 0x6c44cc, 0x6c44cc, 0x6c44cc, 0x4c2f70, 0x4c2f70, 0x4c2f70, 0x4c2f70, 0x4c2f70, 0xdb3f6e, 0xdb3f6e, 0xdb3f6e, 0xdb3f6e, 0xdb3f6e, 0x2b2f3a, 0x2b2f3a, 0x2b2f3a, 0x2b2f3a, 0x2b2f3a, 0xf0588e, 0xf0588e, 0xf0588e, 0x8c2f4b, 0x8c2f4b, 0x8c2f4b, 0x8c2f4b, 0xa63d9b, 0xa63d9b, 0xa63d9b, 0xa63d9b, 0x3b3fa8, 0x3b3fa8, 0x3b3fa8, 0x3b3fa8, 0x1b8fa8, 0x1b8fa8, 0x1b8fa8, 0x1b8fa8, 0x3e8e41, 0x3e8e41, 0x3e8e41, 0x3e8e41, 0x5a6472, 0x5a6472, 0x5a6472, 0x5a6472, 0xb8336a, 0xb8336a, 0xb8336a, 0xb8336a, 0x14505c, 0x14505c, 0x14505c, 0x14505c, 0xc3ddff, 0xffe6ed, 0xc4f0d6, 0xded3ff, 0xffeadf, 0xfff2cf, 0xbdefea, 0xffd25e, 0xffcee1, 0xff8468, 0xffcb47, 0xcdbbff),
@@ -681,74 +682,133 @@ TRACKS: tuple[tuple[int, ...], ...] = (
     (0x3a3340,),
     (0xc9d2e3,),
     (0xff8468, 0xff8468, 0xe5492f, 0xe5492f, 0xe5492f, 0xe5492f, 0xc9522f, 0xc9522f, 0xc9522f, 0xc9522f, 0xc9522f, 0x7e4828, 0x7e4828, 0x7e4828, 0x7e4828, 0x7e4828, 0xa68f86, 0xa68f86, 0xa68f86, 0xa68f86, 0xa68f86, 0xd98a00, 0xd98a00, 0x55751c, 0x55751c, 0x55751c, 0x55751c, 0x83a49a, 0x83a49a, 0x83a49a, 0x83a49a, 0x83a49a, 0x1f7d5c, 0x1f7d5c, 0x1f7d5c, 0x1f7d5c, 0x1f7d5c, 0x0f7c78, 0x0f7c78, 0x0f7c78, 0x0f7c78, 0x0f7c78, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x2f62d6, 0x3f6fe8, 0x3f6fe8, 0x3f6fe8, 0x3f6fe8, 0x848a9e, 0x848a9e, 0x848a9e, 0x848a9e, 0x848a9e, 0x2c4a7c, 0x2c4a7c, 0x2c4a7c, 0x2c4a7c, 0x6c44cc, 0x6c44cc, 0x6c44cc, 0x6c44cc, 0x6c44cc, 0x4c2f70, 0x4c2f70, 0x4c2f70, 0x4c2f70, 0x4c2f70, 0xdb3f6e, 0xdb3f6e, 0xdb3f6e, 0xdb3f6e, 0xdb3f6e, 0x8a8c92, 0x8a8c92, 0x8a8c92, 0x8a8c92, 0x8a8c92, 0xf0588e, 0xf0588e, 0xf0588e, 0x8c2f4b, 0x8c2f4b, 0x8c2f4b, 0x8c2f4b, 0xa63d9b, 0xa63d9b, 0xa63d9b, 0xa63d9b, 0x3b3fa8, 0x3b3fa8, 0x3b3fa8, 0x3b3fa8, 0x1b8fa8, 0x1b8fa8, 0x1b8fa8, 0x1b8fa8, 0x3e8e41, 0x3e8e41, 0x3e8e41, 0x3e8e41, 0x5a6472, 0x5a6472, 0x5a6472, 0x5a6472, 0xb8336a, 0xb8336a, 0xb8336a, 0xb8336a, 0x14505c, 0x14505c, 0x14505c, 0x14505c, 0xc3ddff, 0xffd3e0, 0xc4f0d6, 0xded3ff, 0xffdac6, 0xffe9a8, 0xbdefea, 0xffd25e, 0xffa6c9, 0xff8468, 0xffcb47, 0xcdbbff),
-    (0x5a3538, 0x5a3538, 0x532528, 0x532528, 0x532528, 0x532528, 0x4b2728, 0x4b2728, 0x4b2728, 0x4b2728, 0x4b2728, 0x362426, 0x362426, 0x362426, 0x362426, 0x362426, 0x2d1f25, 0x2d1f25, 0x2d1f25, 0x2d1f25, 0x2d1f25, 0x50371b, 0x50371b, 0x2b3123, 0x2b3123, 0x2b3123, 0x2b3123, 0x1c2a2f, 0x1c2a2f, 0x1c2a2f, 0x1c2a2f, 0x1c2a2f, 0x1c3335, 0x1c3335, 0x1c3335, 0x1c3335, 0x1c3335, 0x17333c, 0x17333c, 0x17333c, 0x17333c, 0x17333c, 0x202c57, 0x202c57, 0x202c57, 0x202c57, 0x202c57, 0x252f5c, 0x252f5c, 0x252f5c, 0x252f5c, 0x1c1c31, 0x1c1c31, 0x1c1c31, 0x1c1c31, 0x1c1c31, 0x1f253e, 0x1f253e, 0x1f253e, 0x1f253e, 0x312354, 0x312354, 0x312354, 0x312354, 0x312354, 0x281d3a, 0x281d3a, 0x281d3a, 0x281d3a, 0x281d3a, 0x50223a, 0x50223a, 0x50223a, 0x50223a, 0x50223a, 0x1f1d2b, 0x1f1d2b, 0x1f1d2b, 0x1f1d2b, 0x1f1d2b, 0x562943, 0x562943, 0x562943, 0x3a1d30, 0x3a1d30, 0x3a1d30, 0x3a1d30, 0x412146, 0x412146, 0x412146, 0x412146, 0x23224a, 0x23224a, 0x23224a, 0x23224a, 0x1b384a, 0x1b384a, 0x1b384a, 0x1b384a, 0x24382d, 0x24382d, 0x24382d, 0x24382d, 0x2c2c3b, 0x2c2c3b, 0x2c2c3b, 0x2c2c3b, 0x461e39, 0x461e39, 0x461e39, 0x461e39, 0x192635, 0x192635, 0x192635, 0x192635, 0x4a4e62, 0x5a4b5a, 0x4a5357, 0x514b62, 0x5a4d52, 0x5a514a, 0x48535c, 0x5a4b35, 0x5a3f53, 0x5a3538, 0x5a492f, 0x4c4462),
-    (0x8da2c8,),
-    (0xff3b3b,),
-    (0x2fa8ff,),
 )
 
-# Every face with the same parts and accessory is one kind. They are in the order of their faces.
-# Pose, wear, head, eyes, accessory, first face and number of faces.
-KINDS: tuple[tuple[int, int, int, int, int | None, int, int], ...] = (
-    (0, 0, 0, 0, None, 0, 11193), (0, 0, 0, 1, None, 11193, 2952), (0, 0, 0, 2, None, 14145, 96), (0, 0, 1, 0, None, 14241, 3822),
-    (0, 0, 1, 1, None, 18063, 1008), (0, 1, 0, 0, 0, 19071, 1638), (0, 1, 0, 0, 1, 20709, 1638), (0, 1, 0, 0, 2, 22347, 1638),
-    (0, 1, 0, 0, 3, 23985, 1638), (0, 1, 0, 0, 4, 25623, 1638), (0, 1, 0, 0, 5, 27261, 1638), (0, 1, 0, 0, 6, 28899, 546),
-    (0, 1, 0, 0, 7, 29445, 1638), (0, 1, 0, 1, 0, 31083, 432), (0, 1, 0, 1, 1, 31515, 432), (0, 1, 0, 1, 2, 31947, 432),
-    (0, 1, 0, 1, 3, 32379, 432), (0, 1, 0, 1, 4, 32811, 432), (0, 1, 0, 1, 5, 33243, 432), (0, 1, 0, 1, 6, 33675, 144),
-    (0, 1, 0, 1, 7, 33819, 432), (0, 1, 0, 2, 0, 34251, 18), (0, 1, 0, 2, 1, 34269, 18), (0, 1, 0, 2, 2, 34287, 18),
-    (0, 1, 0, 2, 3, 34305, 18), (0, 1, 0, 2, 4, 34323, 18), (0, 1, 0, 2, 5, 34341, 18), (0, 1, 0, 2, 6, 34359, 6),
-    (0, 1, 0, 2, 7, 34365, 18), (0, 2, 0, 0, 8, 34383, 1638), (0, 2, 0, 0, 9, 36021, 1638), (0, 2, 0, 0, 10, 37659, 546),
-    (0, 2, 0, 0, 11, 38205, 1092), (0, 2, 0, 0, 12, 39297, 546), (0, 2, 0, 0, 13, 39843, 1638), (0, 2, 0, 0, 14, 41481, 546),
-    (0, 2, 0, 0, 15, 42027, 1092), (0, 2, 0, 0, 16, 43119, 1638), (0, 2, 0, 0, 18, 44757, 135), (0, 2, 0, 0, 19, 44892, 135),
-    (0, 2, 0, 1, 8, 45027, 432), (0, 2, 0, 1, 9, 45459, 432), (0, 2, 0, 1, 10, 45891, 144), (0, 2, 0, 1, 11, 46035, 288),
-    (0, 2, 0, 1, 12, 46323, 144), (0, 2, 0, 1, 13, 46467, 432), (0, 2, 0, 1, 14, 46899, 144), (0, 2, 0, 1, 15, 47043, 288),
-    (0, 2, 0, 1, 16, 47331, 432), (0, 2, 0, 1, 17, 47763, 12), (0, 2, 0, 2, 8, 47775, 18), (0, 2, 0, 2, 9, 47793, 18),
-    (0, 2, 0, 2, 10, 47811, 6), (0, 2, 0, 2, 11, 47817, 12), (0, 2, 0, 2, 12, 47829, 6), (0, 2, 0, 2, 13, 47835, 18),
-    (0, 2, 0, 2, 14, 47853, 6), (0, 2, 0, 2, 15, 47859, 12), (0, 2, 0, 2, 16, 47871, 18), (0, 2, 1, 0, 18, 47889, 126),
-    (0, 2, 1, 0, 19, 48015, 126), (1, 0, 1, 0, None, 48141, 7644), (1, 0, 1, 1, None, 55785, 2016), (1, 1, 0, 0, 0, 57801, 3276),
-    (1, 1, 0, 0, 1, 61077, 3276), (1, 1, 0, 0, 2, 64353, 3276), (1, 1, 0, 0, 3, 67629, 3276), (1, 1, 0, 0, 4, 70905, 3276),
-    (1, 1, 0, 0, 5, 74181, 3276), (1, 1, 0, 0, 6, 77457, 1092), (1, 1, 0, 0, 7, 78549, 3276), (1, 1, 0, 1, 0, 81825, 864),
-    (1, 1, 0, 1, 1, 82689, 864), (1, 1, 0, 1, 2, 83553, 864), (1, 1, 0, 1, 3, 84417, 864), (1, 1, 0, 1, 4, 85281, 864),
-    (1, 1, 0, 1, 5, 86145, 864), (1, 1, 0, 1, 6, 87009, 288), (1, 1, 0, 1, 7, 87297, 864), (1, 1, 0, 2, 0, 88161, 36),
-    (1, 1, 0, 2, 1, 88197, 36), (1, 1, 0, 2, 2, 88233, 36), (1, 1, 0, 2, 3, 88269, 36), (1, 1, 0, 2, 4, 88305, 36),
-    (1, 1, 0, 2, 5, 88341, 36), (1, 1, 0, 2, 6, 88377, 12), (1, 1, 0, 2, 7, 88389, 36), (1, 2, 0, 0, 8, 88425, 3276),
-    (1, 2, 0, 0, 9, 91701, 3276), (1, 2, 0, 0, 10, 94977, 1092), (1, 2, 0, 0, 11, 96069, 2184), (1, 2, 0, 0, 12, 98253, 1092),
-    (1, 2, 0, 0, 13, 99345, 3276), (1, 2, 0, 0, 14, 102621, 1092), (1, 2, 0, 0, 15, 103713, 2184), (1, 2, 0, 0, 16, 105897, 3276),
-    (1, 2, 0, 0, 18, 109173, 270), (1, 2, 0, 0, 19, 109443, 270), (1, 2, 0, 1, 8, 109713, 864), (1, 2, 0, 1, 9, 110577, 864),
-    (1, 2, 0, 1, 10, 111441, 288), (1, 2, 0, 1, 11, 111729, 576), (1, 2, 0, 1, 12, 112305, 288), (1, 2, 0, 1, 13, 112593, 864),
-    (1, 2, 0, 1, 14, 113457, 288), (1, 2, 0, 1, 15, 113745, 576), (1, 2, 0, 1, 16, 114321, 864), (1, 2, 0, 1, 17, 115185, 24),
-    (1, 2, 0, 2, 8, 115209, 36), (1, 2, 0, 2, 9, 115245, 36), (1, 2, 0, 2, 10, 115281, 12), (1, 2, 0, 2, 11, 115293, 24),
-    (1, 2, 0, 2, 12, 115317, 12), (1, 2, 0, 2, 13, 115329, 36), (1, 2, 0, 2, 14, 115365, 12), (1, 2, 0, 2, 15, 115377, 24),
-    (1, 2, 0, 2, 16, 115401, 36), (1, 2, 1, 0, 18, 115437, 252), (1, 2, 1, 0, 19, 115689, 252), (2, 0, 1, 0, None, 115941, 3822),
-    (2, 0, 1, 1, None, 119763, 1008), (2, 1, 0, 0, 0, 120771, 1638), (2, 1, 0, 0, 1, 122409, 1638), (2, 1, 0, 0, 2, 124047, 1638),
-    (2, 1, 0, 0, 3, 125685, 1638), (2, 1, 0, 0, 4, 127323, 1638), (2, 1, 0, 0, 5, 128961, 1638), (2, 1, 0, 0, 6, 130599, 546),
-    (2, 1, 0, 0, 7, 131145, 1638), (2, 1, 0, 1, 0, 132783, 432), (2, 1, 0, 1, 1, 133215, 432), (2, 1, 0, 1, 2, 133647, 432),
-    (2, 1, 0, 1, 3, 134079, 432), (2, 1, 0, 1, 4, 134511, 432), (2, 1, 0, 1, 5, 134943, 432), (2, 1, 0, 1, 6, 135375, 144),
-    (2, 1, 0, 1, 7, 135519, 432), (2, 1, 0, 2, 0, 135951, 18), (2, 1, 0, 2, 1, 135969, 18), (2, 1, 0, 2, 2, 135987, 18),
-    (2, 1, 0, 2, 3, 136005, 18), (2, 1, 0, 2, 4, 136023, 18), (2, 1, 0, 2, 5, 136041, 18), (2, 1, 0, 2, 6, 136059, 6),
-    (2, 1, 0, 2, 7, 136065, 18), (2, 2, 0, 0, 8, 136083, 1638), (2, 2, 0, 0, 9, 137721, 1638), (2, 2, 0, 0, 10, 139359, 546),
-    (2, 2, 0, 0, 11, 139905, 1092), (2, 2, 0, 0, 12, 140997, 546), (2, 2, 0, 0, 13, 141543, 1638), (2, 2, 0, 0, 14, 143181, 546),
-    (2, 2, 0, 0, 15, 143727, 1092), (2, 2, 0, 0, 16, 144819, 1638), (2, 2, 0, 0, 18, 146457, 135), (2, 2, 0, 0, 19, 146592, 135),
-    (2, 2, 0, 1, 8, 146727, 432), (2, 2, 0, 1, 9, 147159, 432), (2, 2, 0, 1, 10, 147591, 144), (2, 2, 0, 1, 11, 147735, 288),
-    (2, 2, 0, 1, 12, 148023, 144), (2, 2, 0, 1, 13, 148167, 432), (2, 2, 0, 1, 14, 148599, 144), (2, 2, 0, 1, 15, 148743, 288),
-    (2, 2, 0, 1, 16, 149031, 432), (2, 2, 0, 1, 17, 149463, 12), (2, 2, 0, 2, 8, 149475, 18), (2, 2, 0, 2, 9, 149493, 18),
-    (2, 2, 0, 2, 10, 149511, 6), (2, 2, 0, 2, 11, 149517, 12), (2, 2, 0, 2, 12, 149529, 6), (2, 2, 0, 2, 13, 149535, 18),
-    (2, 2, 0, 2, 14, 149553, 6), (2, 2, 0, 2, 15, 149559, 12), (2, 2, 0, 2, 16, 149571, 18), (2, 2, 1, 0, 18, 149589, 126),
-    (2, 2, 1, 0, 19, 149715, 126), (3, 0, 0, 0, None, 149841, 432), (3, 0, 0, 1, None, 150273, 288), (3, 0, 1, 0, None, 150561, 1008),
-    (3, 0, 1, 1, None, 151569, 672), (3, 1, 0, 0, 0, 152241, 3528), (3, 1, 0, 0, 1, 155769, 3528), (3, 1, 0, 0, 2, 159297, 3528),
-    (3, 1, 0, 0, 3, 162825, 3528), (3, 1, 0, 0, 4, 166353, 3528), (3, 1, 0, 0, 5, 169881, 3528), (3, 1, 0, 0, 6, 173409, 1176),
-    (3, 1, 0, 0, 7, 174585, 3528), (3, 1, 0, 1, 0, 178113, 1728), (3, 1, 0, 1, 1, 179841, 1728), (3, 1, 0, 1, 2, 181569, 1728),
-    (3, 1, 0, 1, 3, 183297, 1728), (3, 1, 0, 1, 4, 185025, 1728), (3, 1, 0, 1, 5, 186753, 1728), (3, 1, 0, 1, 6, 188481, 576),
-    (3, 1, 0, 1, 7, 189057, 1728), (3, 2, 0, 0, 8, 190785, 3528), (3, 2, 0, 0, 9, 194313, 3528), (3, 2, 0, 0, 10, 197841, 1176),
-    (3, 2, 0, 0, 11, 199017, 2352), (3, 2, 0, 0, 12, 201369, 1176), (3, 2, 0, 0, 13, 202545, 3528), (3, 2, 0, 0, 14, 206073, 1176),
-    (3, 2, 0, 0, 15, 207249, 2352), (3, 2, 0, 0, 16, 209601, 3528), (3, 2, 0, 0, 18, 213129, 108), (3, 2, 0, 1, 8, 213237, 1728),
-    (3, 2, 0, 1, 9, 214965, 1728), (3, 2, 0, 1, 10, 216693, 576), (3, 2, 0, 1, 11, 217269, 1152), (3, 2, 0, 1, 12, 218421, 576),
-    (3, 2, 0, 1, 13, 218997, 1728), (3, 2, 0, 1, 14, 220725, 576), (3, 2, 0, 1, 15, 221301, 1152), (3, 2, 0, 1, 16, 222453, 1728),
-    (3, 2, 0, 1, 17, 224181, 48), (3, 2, 1, 0, 18, 224229, 252),
+# How many sets of designs there are.
+NEWEST_SET = 1
+
+# How many different Peeks there are.
+COUNT = 28509087
+
+# For each set, the chances of every pose, wear, head and eyes, out of 1,000.
+CHANCES = (
+    ((906, 45, 45, 4), (845, 120, 35), (840, 160), (899, 100, 1)),
 )
 
-# The faces of all kinds. A number is `pair * FACES + face`.
-FACES = 224481
+# A block is one drawing in a range of colour pairs. They are in the order of their numbers.
+# Set, pose, wear, head, eyes, accessory (-1 is nothing), weight, stars, first number, faces, first pair,
+# pairs, and pairs that can be given by name.
+BLOCKS = (
+    (1, 0, 0, 0, 0, -1, 1, 0, 0, 11193, 0, 127, 115), (1, 0, 0, 0, 1, -1, 1, 1, 1421511, 2952, 0, 127, 115),
+    (1, 0, 0, 0, 2, -1, 1, 5, 1796415, 96, 0, 127, 115), (1, 0, 0, 1, 0, -1, 1, 1, 1808607, 3822, 0, 127, 115),
+    (1, 0, 0, 1, 1, -1, 1, 2, 2294001, 1008, 0, 127, 115), (1, 0, 1, 0, 0, 3, 1, 1, 2422017, 1638, 0, 127, 115),
+    (1, 0, 1, 0, 0, 4, 1, 1, 2630043, 1638, 0, 127, 115), (1, 0, 1, 0, 0, 5, 1, 1, 2838069, 1638, 0, 127, 115),
+    (1, 0, 1, 0, 0, 6, 1, 1, 3046095, 1638, 0, 127, 115), (1, 0, 1, 0, 0, 7, 1, 1, 3254121, 1638, 0, 127, 115),
+    (1, 0, 1, 0, 0, 8, 1, 1, 3462147, 1638, 0, 127, 115), (1, 0, 1, 0, 0, 9, 1, 1, 3670173, 546, 0, 127, 115),
+    (1, 0, 1, 0, 0, 10, 1, 1, 3739515, 1638, 0, 127, 115), (1, 0, 1, 0, 1, 3, 1, 2, 3947541, 432, 0, 127, 115),
+    (1, 0, 1, 0, 1, 4, 1, 2, 4002405, 432, 0, 127, 115), (1, 0, 1, 0, 1, 5, 1, 2, 4057269, 432, 0, 127, 115),
+    (1, 0, 1, 0, 1, 6, 1, 2, 4112133, 432, 0, 127, 115), (1, 0, 1, 0, 1, 7, 1, 2, 4166997, 432, 0, 127, 115),
+    (1, 0, 1, 0, 1, 8, 1, 2, 4221861, 432, 0, 127, 115), (1, 0, 1, 0, 1, 9, 1, 2, 4276725, 144, 0, 127, 115),
+    (1, 0, 1, 0, 1, 10, 1, 2, 4295013, 432, 0, 127, 115), (1, 0, 1, 0, 2, 3, 1, 6, 4349877, 18, 0, 127, 115),
+    (1, 0, 1, 0, 2, 4, 1, 6, 4352163, 18, 0, 127, 115), (1, 0, 1, 0, 2, 5, 1, 6, 4354449, 18, 0, 127, 115),
+    (1, 0, 1, 0, 2, 6, 1, 6, 4356735, 18, 0, 127, 115), (1, 0, 1, 0, 2, 7, 1, 6, 4359021, 18, 0, 127, 115),
+    (1, 0, 1, 0, 2, 8, 1, 6, 4361307, 18, 0, 127, 115), (1, 0, 1, 0, 2, 9, 1, 6, 4363593, 6, 0, 127, 115),
+    (1, 0, 1, 0, 2, 10, 1, 6, 4364355, 18, 0, 127, 115), (1, 0, 2, 0, 0, 11, 1, 3, 4366641, 1638, 0, 127, 115),
+    (1, 0, 2, 0, 0, 12, 1, 3, 4574667, 1638, 0, 127, 115), (1, 0, 2, 0, 0, 13, 1, 3, 4782693, 546, 0, 127, 115),
+    (1, 0, 2, 0, 0, 14, 1, 3, 4852035, 1092, 0, 127, 115), (1, 0, 2, 0, 0, 15, 1, 3, 4990719, 546, 0, 127, 115),
+    (1, 0, 2, 0, 0, 16, 1, 3, 5060061, 1638, 0, 127, 115), (1, 0, 2, 0, 0, 17, 1, 3, 5268087, 546, 0, 127, 115),
+    (1, 0, 2, 0, 0, 18, 1, 3, 5337429, 1092, 0, 127, 115), (1, 0, 2, 0, 0, 19, 1, 3, 5476113, 1638, 0, 127, 115),
+    (1, 0, 2, 0, 0, 0, 1, 3, 5684139, 135, 0, 127, 115), (1, 0, 2, 0, 0, 1, 1, 3, 5701284, 135, 0, 127, 115),
+    (1, 0, 2, 0, 1, 11, 1, 4, 5718429, 432, 0, 127, 115), (1, 0, 2, 0, 1, 12, 1, 4, 5773293, 432, 0, 127, 115),
+    (1, 0, 2, 0, 1, 13, 1, 4, 5828157, 144, 0, 127, 115), (1, 0, 2, 0, 1, 14, 1, 4, 5846445, 288, 0, 127, 115),
+    (1, 0, 2, 0, 1, 15, 1, 4, 5883021, 144, 0, 127, 115), (1, 0, 2, 0, 1, 16, 1, 4, 5901309, 432, 0, 127, 115),
+    (1, 0, 2, 0, 1, 17, 1, 4, 5956173, 144, 0, 127, 115), (1, 0, 2, 0, 1, 18, 1, 4, 5974461, 288, 0, 127, 115),
+    (1, 0, 2, 0, 1, 19, 1, 4, 6011037, 432, 0, 127, 115), (1, 0, 2, 0, 1, 2, 1, 4, 6065901, 12, 0, 127, 115),
+    (1, 0, 2, 0, 2, 11, 1, 8, 6067425, 18, 0, 127, 115), (1, 0, 2, 0, 2, 12, 1, 8, 6069711, 18, 0, 127, 115),
+    (1, 0, 2, 0, 2, 13, 1, 8, 6071997, 6, 0, 127, 115), (1, 0, 2, 0, 2, 14, 1, 8, 6072759, 12, 0, 127, 115),
+    (1, 0, 2, 0, 2, 15, 1, 8, 6074283, 6, 0, 127, 115), (1, 0, 2, 0, 2, 16, 1, 8, 6075045, 18, 0, 127, 115),
+    (1, 0, 2, 0, 2, 17, 1, 8, 6077331, 6, 0, 127, 115), (1, 0, 2, 0, 2, 18, 1, 8, 6078093, 12, 0, 127, 115),
+    (1, 0, 2, 0, 2, 19, 1, 8, 6079617, 18, 0, 127, 115), (1, 0, 2, 1, 0, 0, 1, 4, 6081903, 126, 0, 127, 115),
+    (1, 0, 2, 1, 0, 1, 1, 4, 6097905, 126, 0, 127, 115), (1, 1, 0, 1, 0, -1, 1, 2, 6113907, 7644, 0, 127, 115),
+    (1, 1, 0, 1, 1, -1, 1, 3, 7084695, 2016, 0, 127, 115), (1, 1, 1, 0, 0, 3, 1, 2, 7340727, 3276, 0, 127, 115),
+    (1, 1, 1, 0, 0, 4, 1, 2, 7756779, 3276, 0, 127, 115), (1, 1, 1, 0, 0, 5, 1, 2, 8172831, 3276, 0, 127, 115),
+    (1, 1, 1, 0, 0, 6, 1, 2, 8588883, 3276, 0, 127, 115), (1, 1, 1, 0, 0, 7, 1, 2, 9004935, 3276, 0, 127, 115),
+    (1, 1, 1, 0, 0, 8, 1, 2, 9420987, 3276, 0, 127, 115), (1, 1, 1, 0, 0, 9, 1, 2, 9837039, 1092, 0, 127, 115),
+    (1, 1, 1, 0, 0, 10, 1, 2, 9975723, 3276, 0, 127, 115), (1, 1, 1, 0, 1, 3, 1, 3, 10391775, 864, 0, 127, 115),
+    (1, 1, 1, 0, 1, 4, 1, 3, 10501503, 864, 0, 127, 115), (1, 1, 1, 0, 1, 5, 1, 3, 10611231, 864, 0, 127, 115),
+    (1, 1, 1, 0, 1, 6, 1, 3, 10720959, 864, 0, 127, 115), (1, 1, 1, 0, 1, 7, 1, 3, 10830687, 864, 0, 127, 115),
+    (1, 1, 1, 0, 1, 8, 1, 3, 10940415, 864, 0, 127, 115), (1, 1, 1, 0, 1, 9, 1, 3, 11050143, 288, 0, 127, 115),
+    (1, 1, 1, 0, 1, 10, 1, 3, 11086719, 864, 0, 127, 115), (1, 1, 1, 0, 2, 3, 1, 7, 11196447, 36, 0, 127, 115),
+    (1, 1, 1, 0, 2, 4, 1, 7, 11201019, 36, 0, 127, 115), (1, 1, 1, 0, 2, 5, 1, 7, 11205591, 36, 0, 127, 115),
+    (1, 1, 1, 0, 2, 6, 1, 7, 11210163, 36, 0, 127, 115), (1, 1, 1, 0, 2, 7, 1, 7, 11214735, 36, 0, 127, 115),
+    (1, 1, 1, 0, 2, 8, 1, 7, 11219307, 36, 0, 127, 115), (1, 1, 1, 0, 2, 9, 1, 7, 11223879, 12, 0, 127, 115),
+    (1, 1, 1, 0, 2, 10, 1, 7, 11225403, 36, 0, 127, 115), (1, 1, 2, 0, 0, 11, 1, 4, 11229975, 3276, 0, 127, 115),
+    (1, 1, 2, 0, 0, 12, 1, 4, 11646027, 3276, 0, 127, 115), (1, 1, 2, 0, 0, 13, 1, 4, 12062079, 1092, 0, 127, 115),
+    (1, 1, 2, 0, 0, 14, 1, 4, 12200763, 2184, 0, 127, 115), (1, 1, 2, 0, 0, 15, 1, 4, 12478131, 1092, 0, 127, 115),
+    (1, 1, 2, 0, 0, 16, 1, 4, 12616815, 3276, 0, 127, 115), (1, 1, 2, 0, 0, 17, 1, 4, 13032867, 1092, 0, 127, 115),
+    (1, 1, 2, 0, 0, 18, 1, 4, 13171551, 2184, 0, 127, 115), (1, 1, 2, 0, 0, 19, 1, 4, 13448919, 3276, 0, 127, 115),
+    (1, 1, 2, 0, 0, 0, 1, 4, 13864971, 270, 0, 127, 115), (1, 1, 2, 0, 0, 1, 1, 4, 13899261, 270, 0, 127, 115),
+    (1, 1, 2, 0, 1, 11, 1, 5, 13933551, 864, 0, 127, 115), (1, 1, 2, 0, 1, 12, 1, 5, 14043279, 864, 0, 127, 115),
+    (1, 1, 2, 0, 1, 13, 1, 5, 14153007, 288, 0, 127, 115), (1, 1, 2, 0, 1, 14, 1, 5, 14189583, 576, 0, 127, 115),
+    (1, 1, 2, 0, 1, 15, 1, 5, 14262735, 288, 0, 127, 115), (1, 1, 2, 0, 1, 16, 1, 5, 14299311, 864, 0, 127, 115),
+    (1, 1, 2, 0, 1, 17, 1, 5, 14409039, 288, 0, 127, 115), (1, 1, 2, 0, 1, 18, 1, 5, 14445615, 576, 0, 127, 115),
+    (1, 1, 2, 0, 1, 19, 1, 5, 14518767, 864, 0, 127, 115), (1, 1, 2, 0, 1, 2, 1, 5, 14628495, 24, 0, 127, 115),
+    (1, 1, 2, 0, 2, 11, 1, 9, 14631543, 36, 0, 127, 115), (1, 1, 2, 0, 2, 12, 1, 9, 14636115, 36, 0, 127, 115),
+    (1, 1, 2, 0, 2, 13, 1, 9, 14640687, 12, 0, 127, 115), (1, 1, 2, 0, 2, 14, 1, 9, 14642211, 24, 0, 127, 115),
+    (1, 1, 2, 0, 2, 15, 1, 9, 14645259, 12, 0, 127, 115), (1, 1, 2, 0, 2, 16, 1, 9, 14646783, 36, 0, 127, 115),
+    (1, 1, 2, 0, 2, 17, 1, 9, 14651355, 12, 0, 127, 115), (1, 1, 2, 0, 2, 18, 1, 9, 14652879, 24, 0, 127, 115),
+    (1, 1, 2, 0, 2, 19, 1, 9, 14655927, 36, 0, 127, 115), (1, 1, 2, 1, 0, 0, 1, 5, 14660499, 252, 0, 127, 115),
+    (1, 1, 2, 1, 0, 1, 1, 5, 14692503, 252, 0, 127, 115), (1, 2, 0, 1, 0, -1, 1, 2, 14724507, 3822, 0, 127, 115),
+    (1, 2, 0, 1, 1, -1, 1, 3, 15209901, 1008, 0, 127, 115), (1, 2, 1, 0, 0, 3, 1, 2, 15337917, 1638, 0, 127, 115),
+    (1, 2, 1, 0, 0, 4, 1, 2, 15545943, 1638, 0, 127, 115), (1, 2, 1, 0, 0, 5, 1, 2, 15753969, 1638, 0, 127, 115),
+    (1, 2, 1, 0, 0, 6, 1, 2, 15961995, 1638, 0, 127, 115), (1, 2, 1, 0, 0, 7, 1, 2, 16170021, 1638, 0, 127, 115),
+    (1, 2, 1, 0, 0, 8, 1, 2, 16378047, 1638, 0, 127, 115), (1, 2, 1, 0, 0, 9, 1, 2, 16586073, 546, 0, 127, 115),
+    (1, 2, 1, 0, 0, 10, 1, 2, 16655415, 1638, 0, 127, 115), (1, 2, 1, 0, 1, 3, 1, 3, 16863441, 432, 0, 127, 115),
+    (1, 2, 1, 0, 1, 4, 1, 3, 16918305, 432, 0, 127, 115), (1, 2, 1, 0, 1, 5, 1, 3, 16973169, 432, 0, 127, 115),
+    (1, 2, 1, 0, 1, 6, 1, 3, 17028033, 432, 0, 127, 115), (1, 2, 1, 0, 1, 7, 1, 3, 17082897, 432, 0, 127, 115),
+    (1, 2, 1, 0, 1, 8, 1, 3, 17137761, 432, 0, 127, 115), (1, 2, 1, 0, 1, 9, 1, 3, 17192625, 144, 0, 127, 115),
+    (1, 2, 1, 0, 1, 10, 1, 3, 17210913, 432, 0, 127, 115), (1, 2, 1, 0, 2, 3, 1, 7, 17265777, 18, 0, 127, 115),
+    (1, 2, 1, 0, 2, 4, 1, 7, 17268063, 18, 0, 127, 115), (1, 2, 1, 0, 2, 5, 1, 7, 17270349, 18, 0, 127, 115),
+    (1, 2, 1, 0, 2, 6, 1, 7, 17272635, 18, 0, 127, 115), (1, 2, 1, 0, 2, 7, 1, 7, 17274921, 18, 0, 127, 115),
+    (1, 2, 1, 0, 2, 8, 1, 7, 17277207, 18, 0, 127, 115), (1, 2, 1, 0, 2, 9, 1, 7, 17279493, 6, 0, 127, 115),
+    (1, 2, 1, 0, 2, 10, 1, 7, 17280255, 18, 0, 127, 115), (1, 2, 2, 0, 0, 11, 1, 4, 17282541, 1638, 0, 127, 115),
+    (1, 2, 2, 0, 0, 12, 1, 4, 17490567, 1638, 0, 127, 115), (1, 2, 2, 0, 0, 13, 1, 4, 17698593, 546, 0, 127, 115),
+    (1, 2, 2, 0, 0, 14, 1, 4, 17767935, 1092, 0, 127, 115), (1, 2, 2, 0, 0, 15, 1, 4, 17906619, 546, 0, 127, 115),
+    (1, 2, 2, 0, 0, 16, 1, 4, 17975961, 1638, 0, 127, 115), (1, 2, 2, 0, 0, 17, 1, 4, 18183987, 546, 0, 127, 115),
+    (1, 2, 2, 0, 0, 18, 1, 4, 18253329, 1092, 0, 127, 115), (1, 2, 2, 0, 0, 19, 1, 4, 18392013, 1638, 0, 127, 115),
+    (1, 2, 2, 0, 0, 0, 1, 4, 18600039, 135, 0, 127, 115), (1, 2, 2, 0, 0, 1, 1, 4, 18617184, 135, 0, 127, 115),
+    (1, 2, 2, 0, 1, 11, 1, 5, 18634329, 432, 0, 127, 115), (1, 2, 2, 0, 1, 12, 1, 5, 18689193, 432, 0, 127, 115),
+    (1, 2, 2, 0, 1, 13, 1, 5, 18744057, 144, 0, 127, 115), (1, 2, 2, 0, 1, 14, 1, 5, 18762345, 288, 0, 127, 115),
+    (1, 2, 2, 0, 1, 15, 1, 5, 18798921, 144, 0, 127, 115), (1, 2, 2, 0, 1, 16, 1, 5, 18817209, 432, 0, 127, 115),
+    (1, 2, 2, 0, 1, 17, 1, 5, 18872073, 144, 0, 127, 115), (1, 2, 2, 0, 1, 18, 1, 5, 18890361, 288, 0, 127, 115),
+    (1, 2, 2, 0, 1, 19, 1, 5, 18926937, 432, 0, 127, 115), (1, 2, 2, 0, 1, 2, 1, 5, 18981801, 12, 0, 127, 115),
+    (1, 2, 2, 0, 2, 11, 1, 9, 18983325, 18, 0, 127, 115), (1, 2, 2, 0, 2, 12, 1, 9, 18985611, 18, 0, 127, 115),
+    (1, 2, 2, 0, 2, 13, 1, 9, 18987897, 6, 0, 127, 115), (1, 2, 2, 0, 2, 14, 1, 9, 18988659, 12, 0, 127, 115),
+    (1, 2, 2, 0, 2, 15, 1, 9, 18990183, 6, 0, 127, 115), (1, 2, 2, 0, 2, 16, 1, 9, 18990945, 18, 0, 127, 115),
+    (1, 2, 2, 0, 2, 17, 1, 9, 18993231, 6, 0, 127, 115), (1, 2, 2, 0, 2, 18, 1, 9, 18993993, 12, 0, 127, 115),
+    (1, 2, 2, 0, 2, 19, 1, 9, 18995517, 18, 0, 127, 115), (1, 2, 2, 1, 0, 0, 1, 5, 18997803, 126, 0, 127, 115),
+    (1, 2, 2, 1, 0, 1, 1, 5, 19013805, 126, 0, 127, 115), (1, 3, 0, 0, 0, -1, 1, 5, 19029807, 432, 0, 127, 115),
+    (1, 3, 0, 0, 1, -1, 1, 6, 19084671, 288, 0, 127, 115), (1, 3, 0, 1, 0, -1, 1, 6, 19121247, 1008, 0, 127, 115),
+    (1, 3, 0, 1, 1, -1, 1, 7, 19249263, 672, 0, 127, 115), (1, 3, 1, 0, 0, 3, 1, 6, 19334607, 3528, 0, 127, 115),
+    (1, 3, 1, 0, 0, 4, 1, 6, 19782663, 3528, 0, 127, 115), (1, 3, 1, 0, 0, 5, 1, 6, 20230719, 3528, 0, 127, 115),
+    (1, 3, 1, 0, 0, 6, 1, 6, 20678775, 3528, 0, 127, 115), (1, 3, 1, 0, 0, 7, 1, 6, 21126831, 3528, 0, 127, 115),
+    (1, 3, 1, 0, 0, 8, 1, 6, 21574887, 3528, 0, 127, 115), (1, 3, 1, 0, 0, 9, 1, 6, 22022943, 1176, 0, 127, 115),
+    (1, 3, 1, 0, 0, 10, 1, 6, 22172295, 3528, 0, 127, 115), (1, 3, 1, 0, 1, 3, 1, 7, 22620351, 1728, 0, 127, 115),
+    (1, 3, 1, 0, 1, 4, 1, 7, 22839807, 1728, 0, 127, 115), (1, 3, 1, 0, 1, 5, 1, 7, 23059263, 1728, 0, 127, 115),
+    (1, 3, 1, 0, 1, 6, 1, 7, 23278719, 1728, 0, 127, 115), (1, 3, 1, 0, 1, 7, 1, 7, 23498175, 1728, 0, 127, 115),
+    (1, 3, 1, 0, 1, 8, 1, 7, 23717631, 1728, 0, 127, 115), (1, 3, 1, 0, 1, 9, 1, 7, 23937087, 576, 0, 127, 115),
+    (1, 3, 1, 0, 1, 10, 1, 7, 24010239, 1728, 0, 127, 115), (1, 3, 2, 0, 0, 11, 1, 8, 24229695, 3528, 0, 127, 115),
+    (1, 3, 2, 0, 0, 12, 1, 8, 24677751, 3528, 0, 127, 115), (1, 3, 2, 0, 0, 13, 1, 8, 25125807, 1176, 0, 127, 115),
+    (1, 3, 2, 0, 0, 14, 1, 8, 25275159, 2352, 0, 127, 115), (1, 3, 2, 0, 0, 15, 1, 8, 25573863, 1176, 0, 127, 115),
+    (1, 3, 2, 0, 0, 16, 1, 8, 25723215, 3528, 0, 127, 115), (1, 3, 2, 0, 0, 17, 1, 8, 26171271, 1176, 0, 127, 115),
+    (1, 3, 2, 0, 0, 18, 1, 8, 26320623, 2352, 0, 127, 115), (1, 3, 2, 0, 0, 19, 1, 8, 26619327, 3528, 0, 127, 115),
+    (1, 3, 2, 0, 0, 0, 1, 8, 27067383, 108, 0, 127, 115), (1, 3, 2, 0, 1, 11, 1, 9, 27081099, 1728, 0, 127, 115),
+    (1, 3, 2, 0, 1, 12, 1, 9, 27300555, 1728, 0, 127, 115), (1, 3, 2, 0, 1, 13, 1, 9, 27520011, 576, 0, 127, 115),
+    (1, 3, 2, 0, 1, 14, 1, 9, 27593163, 1152, 0, 127, 115), (1, 3, 2, 0, 1, 15, 1, 9, 27739467, 576, 0, 127, 115),
+    (1, 3, 2, 0, 1, 16, 1, 9, 27812619, 1728, 0, 127, 115), (1, 3, 2, 0, 1, 17, 1, 9, 28032075, 576, 0, 127, 115),
+    (1, 3, 2, 0, 1, 18, 1, 9, 28105227, 1152, 0, 127, 115), (1, 3, 2, 0, 1, 19, 1, 9, 28251531, 1728, 0, 127, 115),
+    (1, 3, 2, 0, 1, 2, 1, 9, 28470987, 48, 0, 127, 115), (1, 3, 2, 1, 0, 0, 1, 9, 28477083, 252, 0, 127, 115),
+)
 
 # Which way a Peek looks in. Name, chance and stars.
 POSES = (
@@ -787,11 +847,17 @@ RANKS = (
     ("Mythic", 5.5604812, 9742800),
 )
 
-# How far to go over the light pairs for the next free Peek. The hair always gets another colour.
-PAIR_STEP = 96
+# A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
+# Set, rank, first pair, pairs, step over the pairs, faces, step over the faces.
+WALKS = (
+    (1, 0, 0, 115, 96, 11193, 6919),
+    (1, 1, 0, 115, 96, 18786, 11611),
+    (1, 2, 0, 115, 96, 51678, 31939),
+    (1, 3, 0, 115, 96, 58104, 35911),
+    (1, 4, 0, 115, 96, 84720, 52361),
+)
 
-# How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.
-FACE_STEPS = (6919, 11611, 31939, 35911, 52361)
-
-# How many of every 10,000 ids that count up get each rank.
-QUOTAS = (5781, 2723, 1013, 427, 56)
+# For each set, how many of every 10,000 ids that count up get each rank.
+QUOTAS = (
+    (5781, 2723, 1013, 427, 56),
+)

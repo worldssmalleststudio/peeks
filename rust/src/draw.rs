@@ -1,9 +1,9 @@
 //! From a number to a picture.
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, FACES, FIRST_GLASSES, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES,
-    LOOKS, MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
+    ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, GLASSES, HAIRCUTS, HEAD_SHAPES, LOOKS,
+    MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
 };
-use crate::{rgba, Peek, Track};
+use crate::{rgba, Extra, Peek, Track};
 use alloc::vec::Vec;
 
 pub(crate) const GRID: usize = 12;
@@ -37,16 +37,16 @@ impl Peek {
     /// Draws the 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink,
     /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory.
     pub(crate) fn draw(self) -> ([u32; MAX_COLOURS], [u8; 144]) {
-        let kind = self.kind();
-        let [pose, _, head, eyes] = kind.parts;
+        let (block, _, face) = self.place();
+        let [pose, _, head, eyes] = block.parts;
         let stepping = pose == 3;
         let mut cells = Cells([0; 144]);
-        let mut digits = Digits(((self.0 % FACES) - kind.start) as usize);
+        let mut digits = Digits(face as usize);
         let side = if pose == 1 { digits.next(2) } else { 0 };
         let mut own: &[usize] = &[];
 
-        match kind.accessory {
-            Some(i) if i >= FIRST_GLASSES => {
+        match block.extra {
+            Extra::Accessory(i) if i < GLASSES => {
                 let glasses = &ACCESSORIES[i];
                 own = glasses.variants[0];
                 let (picture, right, y) = match glasses.stepping {
@@ -63,7 +63,7 @@ impl Peek {
                 let mouth = digits.next(9) + 1; // plus 5 with cheeks, and never neither
                 cells.lower_face([2, right], y, mouth / 5, mouth % 5, true);
             }
-            Some(i) => {
+            Extra::Accessory(i) => {
                 let ninja = i == NINJA;
                 let cut = if ninja { 0 } else { digits.next(CUTS.len()) };
                 cells.body(CUTS[cut], 0);
@@ -91,7 +91,7 @@ impl Peek {
                     cells.set(9, 5, 0);
                 }
             }
-            None if stepping => {
+            Extra::Nothing if stepping => {
                 let shape = digits.pick(STEP_SHAPES[head]);
                 let eyes = digits.pick([&[0, 1, 2][..], &[4, 5]][eyes]);
                 let mouth = digits.pick(&[1, 3, 4]);
@@ -99,7 +99,7 @@ impl Peek {
                 cells.body(shape, down as i32);
                 cells.face([2, 7], 5 + down, [eyes, 0, cheeks, mouth]);
             }
-            None => {
+            Extra::Nothing => {
                 let (top, least);
                 if head == 0 {
                     // Boom needs room below the hair.

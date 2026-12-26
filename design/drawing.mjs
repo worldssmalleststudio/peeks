@@ -1,6 +1,6 @@
 // What a Peek looks like. Everything else is made from this, see settle.mjs.
 
-/** Goes in front of every text before hashing. */
+/** The starting number. It goes in front of every text before hashing. */
 export const SALT = 'v408931413:';
 
 // ---------- colours ----------
@@ -61,14 +61,13 @@ const brightness = (c) => {
 };
 
 const [WHITE, BLACK] = ['ffffff', '1b1726'];
-/** Hair, face, ink, cheek and tongue of every pair. */
-export const COLOURS = [
-  ...LIGHT_PAIRS.map(([hair, face]) => {
-    const warm = [FACE.rose, FACE.tan, FACE.peach].includes(face);
-    return [hair, face, mix(hair, '140e22', 78), warm ? 'ff6b8e' : 'ff86a0', 'ff5f86'];
-  }),
-  ...DARK_PAIRS.map(([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)]),
-];
+const light = ([hair, face]) => {
+  const warm = [FACE.rose, FACE.tan, FACE.peach].includes(face);
+  return [hair, face, mix(hair, '140e22', 78), warm ? 'ff6b8e' : 'ff86a0', 'ff5f86'];
+};
+const dark = ([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)];
+/** Hair, face, ink, cheek and tongue of every pair. A dark face has ink in the colour of its hair. */
+export const COLOURS = [...LIGHT_PAIRS.map(light), ...DARK_PAIRS.map(dark)];
 
 // ---------- hair ----------
 
@@ -161,9 +160,29 @@ const PETALS = ['ff7eb0', WHITE, '8b6bf0'];
 
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
- * shows what is below. `stars` is a position in WEAR. The ones with `on: 'head'` go on any head, and hide the eyes.
+ * shows what is below. `wear` is a position in WEAR. The ones with `on: 'head'` go on any head, and hide the eyes. They
+ * come first, so that new things can go on the end.
  */
 export const ACCESSORIES = [
+  {
+    name: 'shades', wear: 2, on: 'head', variants: 1, colours: () => ({ K: BLACK, W: WHITE, S: '8da2c8' }),
+    picture: [...Array(6).fill('............'), 'KKKKKKKKKKKK', '.KWKK..KWKK.', '.KKSK..KKSK.'],
+    /** The only glasses that fit when stepping in. */
+    stepping: [...Array(5).fill('............'), 'KKKKKKKKKK..', '.KWK..KWK...', '.KKS..KKS...'],
+  },
+  {
+    name: 'glasses3d', wear: 2, on: 'head', variants: 1, colours: () => ({ W: WHITE, R: 'ff3b3b', B: '2fa8ff' }),
+    picture: [...Array(6).fill('............'), 'WWWWWWWWWWWW', 'WRRRWWWWBBBW', 'WRRRW..WBBBW', 'WWWWW..WWWWW'],
+  },
+  {
+    // It covers all but the eyes, and only winks.
+    name: 'ninja', wear: 2, variants: 3,
+    colours: (pair, variant) => ({ M: mix(pair[0], BLACK, 72), A: accents(pair)[variant] }),
+    picture: [
+      '............', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM', 'AAAAAAAAAAAA', 'AAAAAAAAAAAA', 'MMMMMMMMMMMM',
+      'M..........M', 'M..........M', 'M..........M', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM',
+    ],
+  },
   {
     name: 'bow', wear: 1, variants: 3, colours: accented((c) => ({ A: c, D: mix(c, BLACK, 35) })),
     picture: ['............', '......AA.AA.', '......AADAA.', '......AD.DA.'],
@@ -247,52 +266,38 @@ export const ACCESSORIES = [
     colours: hat(['e5383b', '3f8cff', GOLD].map((A) => ({ K: BLACK, A }))),
     picture: ['...KKKKKK...', '...KKKKKK...', '...KKKKKK...', '...AAAAAA...', '.KKKKKKKKKK.'],
   },
-  {
-    // It covers all but the eyes, and only winks.
-    name: 'ninja', wear: 2, variants: 3,
-    colours: (pair, variant) => ({ M: mix(pair[0], BLACK, 72), A: accents(pair)[variant] }),
-    picture: [
-      '............', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM', 'AAAAAAAAAAAA', 'AAAAAAAAAAAA', 'MMMMMMMMMMMM',
-      'M..........M', 'M..........M', 'M..........M', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM',
-    ],
-  },
-  {
-    name: 'shades', wear: 2, on: 'head', variants: 1, colours: () => ({ K: BLACK, W: WHITE, S: '8da2c8' }),
-    picture: [...Array(6).fill('............'), 'KKKKKKKKKKKK', '.KWKK..KWKK.', '.KKSK..KKSK.'],
-    /** The only glasses that fit when stepping in. */
-    stepping: [...Array(5).fill('............'), 'KKKKKKKKKK..', '.KWK..KWK...', '.KKS..KKS...'],
-  },
-  {
-    name: 'glasses3d', wear: 2, on: 'head', variants: 1, colours: () => ({ W: WHITE, R: 'ff3b3b', B: '2fa8ff' }),
-    picture: [...Array(6).fill('............'), 'WWWWWWWWWWWW', 'WRRRWWWWBBBW', 'WRRRW..WBBBW', 'WWWWW..WWWWW'],
-  },
 ];
 
-// ---------- chances and stars ----------
+// ---------- sets and blocks ----------
 
-/** The chance is out of 1,000. */
-export const PARTS = {
-  POSES: [
-    { name: 'Front', chance: 906, stars: 0 },
-    { name: 'Turned', chance: 45, stars: 1 },
-    { name: 'Hanging', chance: 45, stars: 1 },
-    { name: 'Stepping in', chance: 4, stars: 5 },
-  ],
-  WEAR: [
-    { name: 'Nothing', chance: 845, stars: 0 },
-    { name: 'Something small', chance: 120, stars: 1 },
-    { name: 'Something special', chance: 35, stars: 3 },
-  ],
-  HEADS: [
-    { name: 'Plain hair', chance: 840, stars: 0 },
-    { name: 'Ears or a tuft', chance: 160, stars: 1 },
-  ],
-  EYES: [
-    { name: 'Both open', chance: 899, stars: 0 },
-    { name: 'Wink or twitch', chance: 100, stars: 1 },
-    { name: 'Boom', chance: 1, stars: 5 },
-  ],
-};
+// People keep their face when new designs come out. So once a set is released, nothing of it may change: not its chances,
+// not its blocks, and none of the shapes, looks, colours and pictures above that they use. New ones go on the end.
+
+/** Each release of designs is a set, with its own chances out of 1,000 and its own stars. */
+export const SETS = [
+  {
+    POSES: [
+      { name: 'Front', chance: 906, stars: 0 },
+      { name: 'Turned', chance: 45, stars: 1 },
+      { name: 'Hanging', chance: 45, stars: 1 },
+      { name: 'Stepping in', chance: 4, stars: 5 },
+    ],
+    WEAR: [
+      { name: 'Nothing', chance: 845, stars: 0 },
+      { name: 'Something small', chance: 120, stars: 1 },
+      { name: 'Something special', chance: 35, stars: 3 },
+    ],
+    HEADS: [
+      { name: 'Plain hair', chance: 840, stars: 0 },
+      { name: 'Ears or a tuft', chance: 160, stars: 1 },
+    ],
+    EYES: [
+      { name: 'Both open', chance: 899, stars: 0 },
+      { name: 'Wink or twitch', chance: 100, stars: 1 },
+      { name: 'Boom', chance: 1, stars: 5 },
+    ],
+  },
+];
 /** What the parts become when they do not go together. */
 export function fitting(pose, wear, head, eyes) {
   if (wear === 1) head = 0; // small things need flat hair
@@ -301,5 +306,33 @@ export function fitting(pose, wear, head, eyes) {
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
   return [pose, wear, head, eyes];
 }
+
+/**
+ * A block is one drawing in a range of colour pairs. It has a range of numbers of its own, and those never move. Its
+ * `parts` are positions in the lists of the set. When several blocks have the same parts, one with twice the `weight` comes
+ * up twice as often. `colours` is the first pair, how many there are, and how many of those can be given by name.
+ */
+export const BLOCKS = [];
+const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
+/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear. */
+export const release = (set, parts, extra, weight, colours = everyColour) =>
+  BLOCKS.push({ set, parts, extra, weight, colours });
+
+const named = (...names) => ACCESSORIES.filter(({ name }) => names.includes(name));
+const SMALL = ACCESSORIES.filter(({ wear }) => wear === 1);
+const HATS = ACCESSORIES.filter((a) => a.wear === 2 && a.on !== 'head' && a.name !== 'ninja');
+const every = (list, run) => list.forEach((_, i) => run(i));
+const [{ POSES, WEAR, HEADS, EYES }] = SETS;
+every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
+  const parts = [pose, wear, head, eyes];
+  if (fitting(...parts).join() !== parts.join()) return;
+  if (!wear) release(1, parts, null, 1);
+  if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 1);
+  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, 1);
+  if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 1);
+  // Only shades fit when stepping in.
+  if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 1);
+}))));
+
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
 export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

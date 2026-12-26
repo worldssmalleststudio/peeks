@@ -5,25 +5,28 @@ from __future__ import annotations
 import re
 import struct
 import zlib
-from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from functools import cache
-from itertools import groupby
-from typing import Literal, NamedTuple
+from typing import Any, Literal, NamedTuple
 from urllib.parse import quote
 
 from . import _tables as _t
+from ._blocks import BY_PARTS, WALKS, Block, block_of, number_at, position_of, same_drawing
 from ._draw import GRID, cells_at, draw, move, rectangles
 from ._numbers import SPACES, roller, shuffle, whole
 
 __all__ = [
-    "COUNT", "EYES", "HEADS", "PAIRS", "POSES", "RANKS", "SCHEME", "WEAR",
-    "Pair", "Part", "Parts", "Peek", "Rank",
+    "COUNT", "EYES", "HEADS", "NEWEST_SET", "PAIRS", "POSES", "RANKS", "WEAR",
+    "Pair", "Part", "Parts", "Peek", "Rank", "set_for",
 ]  # fmt: skip
 
-SCHEME = "v1"
-"""The drawing scheme of this package. Later ones will get new names."""
+COUNT = _t.COUNT
+"""How many different Peeks there are. Valid numbers are 0 to COUNT - 1."""
+
+NEWEST_SET = _t.NEWEST_SET
+"""How many sets of designs there are. Every release of new designs adds one."""
+
+_DEFAULT_SET = 1  # it stays the same until a new major version
 
 
 class Part(NamedTuple):
@@ -82,32 +85,17 @@ EYES = tuple(Part(*row) for row in _t.EYES)
 """The kinds of eyes."""
 RANKS = tuple(Rank(*row) for row in _t.RANKS)
 """The ranks, from the most common to the rarest."""
-PAIRS = tuple(
-    Pair(f"#{hair:06x}", f"#{face:06x}", i >= _t.LIGHT_PAIRS) for i, (hair, face, *_) in enumerate(_t.COLOURS)
-)
+PAIRS = tuple(Pair(f"#{hair:06x}", f"#{face:06x}", ink == hair) for hair, face, ink, *_ in _t.COLOURS)
 """Every colour pair a person can choose from. The position in this list is the pair's index."""
 
-_KIND_STARTS = [kind[5] for kind in _t.KINDS]
-_KINDS_BY_PARTS = {parts: tuple(kinds) for parts, kinds in groupby(_t.KINDS, lambda kind: kind[:4])}
-_KIND_STARS = [
-    POSES[pose].stars + WEAR[wear].stars + HEADS[head].stars + EYES[eyes].stars
-    for pose, wear, head, eyes, *_ in _t.KINDS
-]
 
+def set_for(joined: Any, upgrades: Sequence[Any]) -> int:
+    """The set for somebody who joined at a certain time, for apps that do not save the number.
 
-def _rank_of(stars: int) -> int:
-    return 4 if stars > 4 else 3 if stars > 2 else stars
-
-
-COUNT = len(PAIRS) * _t.FACES
-"""How many different Peeks there are. Valid numbers are 0 to COUNT - 1."""
-
-
-@cache
-def _faces_of(rank: int) -> Sequence[int]:
-    """The faces of a rank, lined up from low to high."""
-    kinds = (kind for kind, stars in zip(_t.KINDS, _KIND_STARS) if _rank_of(stars) == rank)
-    return [face for *_, start, size in kinds for face in range(start, start + size)]
+    `upgrades` are the times when your app itself went over to set 2, set 3 and so on, in that order. Leave it empty
+    while there is only one set. Any times that can be compared will do.
+    """
+    return 1 + sum(time <= joined for time in upgrades)
 
 
 @dataclass(frozen=True, order=True, slots=True)
@@ -122,24 +110,28 @@ class Peek:
             raise ValueError(f"A Peek number is a whole number from 0 to {COUNT - 1}, got {self.number!r}")
 
     @classmethod
-    def of(cls, text: str) -> Peek:
+    def of(cls, text: str, set: int = _DEFAULT_SET) -> Peek:
         """The Peek for an email, user id or any other text.
 
         Spaces and line breaks at the ends are ignored, and so is the case of letters. Nothing else is changed.
+
+        `set` says which designs it may use: those of that set and the ones before it. A text always gives the same Peek
+        for the same set.
         """
         if not isinstance(text, str):
             raise TypeError("Peek.of needs a str")
+        _check_set(set)
         roll = roller(_t.SALT + whole(text).strip(SPACES).lower())
 
-        def choose(parts: Sequence[Part]) -> int:
-            left = roll(1000)
+        def choose(chances: Sequence[int]) -> int:
+            left = roll(sum(chances))
             i = 0
-            while left >= parts[i].chance:
-                left -= parts[i].chance
+            while left >= chances[i]:
+                left -= chances[i]
                 i += 1
             return i
 
-        pose, wear, head, eyes = choose(POSES), choose(WEAR), choose(HEADS), choose(EYES)
+        pose, wear, head, eyes = map(choose, _t.CHANCES[set - 1])
         if wear == 1:
             head = 0  # small things need flat hair
         if wear == 0 and pose in (1, 2):
@@ -148,89 +140,111 @@ class Peek:
             eyes = 0  # Boom needs flat hair and room
         if wear == 2 and head == 1:
             eyes = 0  # only glasses go with ears, and they hide the eyes
-        kinds = _KINDS_BY_PARTS[pose, wear, head, eyes]
-        *_, start, size = kinds[roll(len(kinds))]
+        blocks = [block for block in BY_PARTS[pose, wear, head, eyes] if block.set <= set]
+        block = blocks[choose([block.weight for block in blocks])]
         high = roll(1 << 21)
-        face, pair = divmod(((high << 32) + roll(0xFFFFFFFF)) % (size * _t.LIGHT_PAIRS), _t.LIGHT_PAIRS)
-        return cls(pair * _t.FACES + start + face)
+        return cls(block.start + ((high << 32) + roll(0xFFFFFFFF)) % (block.faces * block.named))
 
     @classmethod
-    def from_id(cls, id: int) -> Peek:
+    def from_id(cls, id: int, set: int = _DEFAULT_SET) -> Peek:
         """The Peek for a user id that counts up: 0, 1, 2 and so on.
 
         No two ids get the same Peek until a rank is full, and every 10,000 ids in a row, starting from a multiple of
         10,000, get each rank exactly as often as it should be. An id whose rank is full gets a Peek that an earlier id
         already has.
 
+        `set` says which designs it may use, as for `Peek.of`. Only ids with the same set are kept apart.
+
         Only for ids that count up. For any other id use `Peek.of`.
         """
         if type(id) is not int or id < 0:
             raise ValueError(f"An id is a whole number from 0 up, got {id!r}")
+        _check_set(set)
+        quotas = _t.QUOTAS[set - 1]
         block, slot = divmod(id, 10_000)
         place = shuffle(slot, 10_000, block * 8)
         rank = 0
-        while place >= _t.QUOTAS[rank]:
-            place -= _t.QUOTAS[rank]
+        while place >= quotas[rank]:
+            place -= quotas[rank]
             rank += 1
-        room = RANKS[rank].room
+        walks = [walk for walk in WALKS if walk.rank == rank and walk.set <= set]
+        room = sum(walk.faces * walk.pairs for walk in walks)
         # Every id of this rank has its own count, and so its own place in the shuffled rank.
-        i = shuffle((block * _t.QUOTAS[rank] + place) % room, room, -8 * (rank + 1))
-        face, pair = divmod(i, _t.LIGHT_PAIRS)
-        return cls(pair * _t.FACES + _faces_of(rank)[face])
+        i = shuffle((block * quotas[rank] + place) % room, room, -8 * (rank + 1))
+        for walk in walks:
+            if i < walk.faces * walk.pairs:
+                break
+            i -= walk.faces * walk.pairs
+        return cls(number_at(walk, *divmod(i, walk.pairs)))
+
+    @property
+    def _block(self) -> Block:
+        return block_of(self.number)
+
+    @property
+    def _place(self) -> tuple[Block, int, int]:
+        """The block, the position of the pair in it, and the position of the face in it."""
+        block = self._block
+        return block, *divmod(self.number - block.start, block.faces)
 
     @property
     def pair(self) -> int:
         """Which colour pair this Peek has, as a position in `PAIRS`."""
-        return self.number // _t.FACES
+        block, pair, _ = self._place
+        return block.first_pair + pair
 
     @property
-    def _kind(self) -> int:
-        return bisect_right(_KIND_STARTS, self.number % _t.FACES) - 1
+    def pairs(self) -> tuple[int, ...]:
+        """All the colour pairs this face comes in, as positions in `PAIRS`."""
+        blocks = same_drawing(self._block)
+        return tuple(pair for b in blocks for pair in range(b.first_pair, b.first_pair + b.pairs))
 
     @property
     def parts(self) -> Parts:
         """The four parts this Peek is made of. Colours do not matter."""
-        pose, wear, head, eyes, *_ = _t.KINDS[self._kind]
+        pose, wear, head, eyes = self._block.parts
         return Parts(POSES[pose], WEAR[wear], HEADS[head], EYES[eyes])
 
     @property
     def wears(self) -> str | None:
         """What this Peek wears, for example `"crown"`. Colours do not matter."""
-        accessory = _t.KINDS[self._kind][4]
-        return None if accessory is None else _t.ACCESSORIES[accessory][0]
+        accessory = self._block.accessory
+        return None if accessory < 0 else _t.ACCESSORIES[accessory][0]
 
     @property
     def stars(self) -> int:
-        """How many stars this Peek has: those of its four parts together. Colours do not matter."""
-        return _KIND_STARS[self._kind]
+        """How many stars this Peek has. Colours do not matter."""
+        return self._block.stars
 
     @property
     def rank(self) -> int:
         """Which rank this Peek has, as a position in `RANKS`. It follows from the stars."""
-        return _rank_of(self.stars)
+        return self._block.rank
 
     @property
     def edge(self) -> Literal["bottom", "top", "left", "right"]:
         """Which edge of the picture this Peek comes in from. Colours do not matter."""
-        pose, *_, start, size = _t.KINDS[self._kind]
-        digits = self.number % _t.FACES - start
+        block, _, digits = self._place
+        pose = block.pose
         # The side is the lowest digit of a turned face, and the mirror the highest of one stepping in.
         if pose == 1:
             return "right" if digits % 2 else "left"
         if pose == 3:
-            return "left" if digits < size // 2 else "right"
+            return "left" if digits < block.faces // 2 else "right"
         return "top" if pose else "bottom"
 
     def with_pair(self, pair: int) -> Peek:
-        """The same face, and so the same rank, in another colour pair.
+        """The same face, and so the same rank, in another colour pair: one of those in `Peek.pairs`.
 
         Somebody else can have it already, so check that first if nobody may share.
         """
-        if type(pair) is not int or not 0 <= pair < len(PAIRS):
-            raise ValueError(f"A pair is a whole number from 0 to {len(PAIRS) - 1}, got {pair!r}")
-        return Peek(pair * _t.FACES + self.number % _t.FACES)
+        own, _, face = self._place
+        for block in same_drawing(own) if type(pair) is int else ():
+            if block.first_pair <= pair < block.first_pair + block.pairs:
+                return Peek(block.start + (pair - block.first_pair) * block.faces + face)
+        raise ValueError(f"This face does not come in a pair {pair!r}")
 
-    def next_free(self, is_taken: Callable[[Peek], bool]) -> Peek | None:
+    def next_free(self, is_taken: Callable[[Peek], bool], set: int = _DEFAULT_SET) -> Peek | None:
         """The first free Peek, starting with this one.
 
         After that it goes through all the light Peeks of the same rank, and each one it tries has another face and
@@ -238,28 +252,38 @@ class Peek:
         with room, and down when there is nothing left above. Never offers a dark pair, except this Peek itself. `None`
         if all are taken.
 
+        `set` says which designs it may offer, as for `Peek.of`. If this Peek itself is from a later set, that one counts.
+
         This is a suggestion, not a reservation. Two people signing up together can be offered the same number, so put a
         unique column in your database and call this again if the insert fails. If your check is async, loop over
         `candidates()`.
         """
-        return next((peek for peek in self.candidates() if not is_taken(peek)), None)
+        return next((peek for peek in self.candidates(set) if not is_taken(peek)), None)
 
-    def candidates(self) -> Iterator[Peek]:
+    def candidates(self, set: int = _DEFAULT_SET) -> Iterator[Peek]:
         """The Peeks that `next_free` tries, in order."""
-        rank, pair, light = self.rank, self.pair, _t.LIGHT_PAIRS
-        first = bisect_left(_faces_of(rank), self.number % _t.FACES)
-        if pair >= light:
+        _check_set(set)
+        return self._walk(set)
+
+    def _walk(self, set: int) -> Iterator[Peek]:
+        own, pair, face = self._place
+        home = next(walk for walk in WALKS if walk[:4] == (own.set, own.rank, own.first_pair, own.named))
+        first = position_of(home, own, face)
+        if pair >= own.named:
             yield self
             # It is no part of the walk, so what follows it is already the next step.
-            pair += _t.PAIR_STEP
-            first += _t.FACE_STEPS[rank]
-        for next_rank in (*range(rank, len(RANKS)), *range(rank - 1, -1, -1)):
-            faces, step = _faces_of(next_rank), _t.FACE_STEPS[next_rank]
-            # Once around the pairs with every start: each face meets each pair once.
-            for start in range(len(faces)):
-                for i in range(light):
-                    face = faces[(first + (start + i) * step) % len(faces)]
-                    yield Peek((pair + i * _t.PAIR_STEP) % light * _t.FACES + face)
+            pair += home.pair_step
+            first += home.face_step
+        newest = max(set, own.set)
+        ranks = (*range(own.rank, len(RANKS)), *range(own.rank - 1, -1, -1))
+        others = (walk for rank in ranks for walk in WALKS if walk.rank == rank and walk.set <= newest)
+        for walk in (home, *(walk for walk in others if walk != home)):
+            # Once around the pairs with every start: each face meets each pair once. Going back a start, not forward,
+            # also changes the face when there are only two pairs.
+            for start in range(walk.faces):
+                for i in range(walk.pairs):
+                    position = (first + (walk.faces - start + i) * walk.face_step) % walk.faces
+                    yield Peek(number_at(walk, position, (pair + i * walk.pair_step) % walk.pairs))
 
     def rgba(self, size: int = GRID) -> bytes:
         """The picture as RGBA bytes, `size` pixels wide and high. Multiples of 12 give equal squares.
@@ -277,7 +301,7 @@ class Peek:
         _check_size(size)
         if type(offset) is not int:
             raise ValueError(f"An offset is a whole number of pixels, got {offset!r}")
-        colours, cells = draw(self.number % _t.FACES, _t.KINDS[self._kind], self.pair)
+        colours, cells = draw(*self._place)
         if offset:
             cells = move(cells, self.edge, offset)
         pixels = [colour.to_bytes(3) + b"\xff" for colour in colours]
@@ -288,7 +312,7 @@ class Peek:
     def png(self, size: int = GRID) -> bytes:
         """The picture as a PNG file, `size` pixels wide and high. Set a limit if the size comes from a request."""
         _check_size(size)
-        colours, cells = draw(self.number % _t.FACES, _t.KINDS[self._kind], self.pair)
+        colours, cells = draw(*self._place)
         columns = cells_at(size)
         rows = []
         for y in range(GRID):
@@ -313,7 +337,7 @@ class Peek:
         `size` is the width and height in pixels. Leave it out to let the page decide. `title` is read out by screen
         readers. Without one the picture is hidden from them, which is right when the name is already next to it.
         """
-        colours, cells = draw(self.number % _t.FACES, _t.KINDS[self._kind], self.pair)
+        colours, cells = draw(*self._place)
         out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"']
         if size is not None:
             _check_size(size)
@@ -330,6 +354,11 @@ class Peek:
     def data_url(self, *, size: int | None = None, title: str | None = None) -> str:
         """The SVG as a `data:` URL, safe in an `src` attribute and in CSS `url(...)`."""
         return "data:image/svg+xml," + quote(self.svg(size=size, title=title), safe="!*")
+
+
+def _check_set(set: int) -> None:
+    if type(set) is not int or not 1 <= set <= NEWEST_SET:
+        raise ValueError(f"A set is a whole number from 1 to {NEWEST_SET}, got {set!r}")
 
 
 def _check_size(size: int) -> None:

@@ -1,7 +1,7 @@
-import { kindOf } from './kinds.js';
-import { pairOf } from './pairs.js';
-import { RANK_KINDS, faceOfRank, rankOf } from './ranks.js';
-import { FACES, FACE_STEPS, LIGHT_PAIRS, PAIR_STEP, RANKS } from './tables.js';
+import { blockOf } from './blocks.js';
+import { ALL_WALKS, numberAt, rankOf } from './ranks.js';
+import { DEFAULT_SET, checkSet } from './sets.js';
+import { RANKS } from './tables.js';
 
 /**
  * The first free number, starting with `n` itself. After that it goes through all the light Peeks of the same rank, and
@@ -9,31 +9,43 @@ import { FACES, FACE_STEPS, LIGHT_PAIRS, PAIR_STEP, RANKS } from './tables.js';
  * does it move up to the next rank with room, and down when there is nothing left above. Never offers a dark pair,
  * except `n` itself. Gives `null` if all are taken.
  *
+ * `set` says which designs it may offer, as for `peekNumber`. If `n` itself is from a later set, that one counts.
+ *
  * This is a suggestion, not a reservation. Two people signing up together can be offered the
  * same number, so put a unique column in your database and call this again if the insert fails.
  */
 export async function nextFree(
   n: number,
   isTaken: (n: number) => boolean | Promise<boolean>,
+  set: number = DEFAULT_SET,
 ): Promise<number | null> {
-  const dark = pairOf(n) >= LIGHT_PAIRS;
-  if (dark && !(await isTaken(n))) return n;
-  const own = kindOf(n);
+  checkSet(set);
+  const own = blockOf(n);
   const rank = rankOf(n);
-  let first = (n % FACES) - own.start;
-  for (const kind of RANK_KINDS[rank]!) if (kind.start < own.start) first += kind.size;
-  // A dark one is no part of the walk, so what follows it is already the next step.
-  if (dark) first += FACE_STEPS[rank]!;
-  const pair = pairOf(n) + (dark ? PAIR_STEP : 0);
+  let first = (n - own.start) % own.faces;
+  let pair = (n - own.start - first) / own.faces;
+  const dark = pair >= own.named;
+  if (dark && !(await isTaken(n))) return n;
 
+  const home = ALL_WALKS.find(({ blocks }) => blocks.includes(own))!;
+  for (const block of home.blocks) if (block.start < own.start) first += block.faces;
+  if (dark) {
+    // It is no part of the walk, so what follows it is already the next step.
+    first += home.faceStep;
+    pair += home.pairStep;
+  }
+  const newest = Math.max(set, own.set);
   const ranks = [...RANKS.keys()];
-  for (const next of [...ranks.slice(rank), ...ranks.slice(0, rank).reverse()]) {
-    const size = RANKS[next]!.room / LIGHT_PAIRS;
-    // Once around the pairs with every start: each face meets each pair once.
-    for (let round = 0; round < size; round++) {
-      for (let i = 0; i < LIGHT_PAIRS; i++) {
-        const face = faceOfRank(next, (first + (round + i) * FACE_STEPS[next]!) % size);
-        const number = ((pair + i * PAIR_STEP) % LIGHT_PAIRS) * FACES + face;
+  const others = [...ranks.slice(rank), ...ranks.slice(0, rank).reverse()].flatMap((next) =>
+    ALL_WALKS.filter((walk) => walk.rank === next && walk.set <= newest && walk !== home),
+  );
+  for (const walk of [home, ...others]) {
+    const { faces, faceStep, pairs, pairStep } = walk;
+    // Once around the pairs with every start: each face meets each pair once. Going back a start, not forward, also
+    // changes the face when there are only two pairs.
+    for (let round = 0; round < faces; round++) {
+      for (let i = 0; i < pairs; i++) {
+        const number = numberAt(walk, (first + (faces - round + i) * faceStep) % faces, (pair + i * pairStep) % pairs);
         // Millions of these can be answered at once, so only wait when there is something to wait for.
         const taken = isTaken(number);
         if (!(typeof taken === 'boolean' ? taken : await taken)) return number;

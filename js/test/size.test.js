@@ -37,11 +37,11 @@ function bundle(code) {
 
 // Bytes after minifying and gzip, with a little room. If new drawings need more, raise the limit in the same change.
 const LIMITS = [
-  ['a number', 1250, `import { peekNumber } from 'peeks'; console.log(peekNumber('a'))`],
-  ['a number and its SVG', 6550, `import { peekNumber, peekSvg } from 'peeks'; console.log(peekSvg(peekNumber('a')))`],
-  ['pixels', 5400, `import { peekPixels } from 'peeks'; console.log(peekPixels(1))`],
-  ['React', 6900, `import { Peek } from 'peeks/react'; console.log(Peek)`],
-  ['motion', 6300, `import { movePeek } from 'peeks/motion'; console.log(movePeek)`],
+  ['a number', 1500, `import { peekNumber } from 'peeks'; console.log(peekNumber('a'))`],
+  ['a number and its SVG', 7250, `import { peekNumber, peekSvg } from 'peeks'; console.log(peekSvg(peekNumber('a')))`],
+  ['pixels', 6200, `import { peekPixels } from 'peeks'; console.log(peekPixels(1))`],
+  ['React', 7600, `import { Peek } from 'peeks/react'; console.log(Peek)`],
+  ['motion', 7050, `import { movePeek } from 'peeks/motion'; console.log(movePeek)`],
 ];
 for (const [name, limit, code] of LIMITS) {
   test(`${name} fits in ${limit} bytes`, (t) => {
