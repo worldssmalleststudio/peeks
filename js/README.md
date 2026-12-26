@@ -1,0 +1,80 @@
+# Peeks
+
+A little pixel face for every person, made from their email or user id. There are 28,509,087 of them, the same on the web,
+[in Rust and in Python](https://github.com/worldssmalleststudio/peeks).
+
+```js
+import { peekNumber, peekSvg } from 'peeks';
+
+const number = peekNumber('mia@example.com'); // 5392756
+const svg = peekSvg(number, { size: 48, title: 'Mia' });
+```
+
+No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
+number and its SVG take 6.4 KB, and what you do not import is left out.
+
+| | |
+| --- | --- |
+| `peekNumber(text)` | The number for an email, user id or other text. |
+| `peekNumberFromId(id)` | The number for an id that counts up: 0, 1, 2 and so on. |
+| `peekSvg(number, { size, title })` | SVG text. Hidden from screen readers unless it has a title. |
+| `peekDataUrl(number, { size, title })` | The same as a `data:` URL, for `<img>` or CSS. |
+| `peekPixels(number, size)` | RGBA bytes, ready for `new ImageData(pixels, size)`. 12 by 12 unless you give a size. |
+| `PAIRS` | All the 127 colour pairs: `{ hair, face, dark }`. |
+| `pairOf(number)`, `withPair(number, pair)` | Which pair a Peek has, and the same face in another pair. |
+| `RANKS`, `rankOf(number)`, `starsOf(number)` | The ranks: `{ name, chance, room }`. Which one a Peek has, and its stars. |
+| `partsOf(number)`, `wears(number)` | Its `{ pose, wear, head, eyes }`, and what it wears, like `'crown'` or `null`. |
+| `POSES`, `WEAR`, `HEADS`, `EYES` | All the choices for each part: `{ name, chance, stars }`. |
+| `peekEdge(number)` | The edge it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
+| `nextFree(number, isTaken)` | The first number that is not taken. `isTaken` may be async. |
+| `PEEK_COUNT`, `SCHEME` | 28,509,087, and `'v1'`. |
+
+For a numeric user id that does not count up, use `peekNumber(String(id))`. Names of ranks and parts may change, so compare
+positions.
+
+## React
+
+```jsx
+import { Peek } from 'peeks/react';
+
+<Peek name={user.email} />                    {/* decoration, next to a name */}
+<Peek name={user.email} title={user.name} />  {/* on its own */}
+<Peek number={user.peek} size={64} motion />  {/* slides in, hops, and ducks when it changes */}
+```
+
+It draws one `<svg>`, passes other props on to it, and has no state, so it works in server components. `motion` loads its
+code the first time it is used, if your bundler splits code at `import()`.
+
+## Motion
+
+```js
+import { movePeek } from 'peeks/motion';
+
+const motion = movePeek(document.querySelector('canvas'), number); // slides in, and hops when pointed at
+motion.change(other); // ducks, and comes back as the other one
+```
+
+- `peekMotion(number, show)` does the same for your own drawing: it calls `show(number, offset)` for every new frame, and
+  `peekFrame(number, offset, size)` gives the pixels.
+- `peekMovingSvg(number, { size, title })` is an SVG that slides in once by itself, also inside an `<img>`.
+
+Nothing runs while nothing moves. People who prefer reduced motion see the finished Peek at once.
+
+## Letting people choose colours
+
+```js
+import { PAIRS, withPair } from 'peeks';
+
+const choices = PAIRS.map((pair, i) => withPair(number, i));
+```
+
+Draw the choices, and save the number that was picked. The face and the rank stay the same.
+
+## Nobody shares a face
+
+Two people can get the same Peek, so your app has to look in its own database.
+[Here is how](https://github.com/worldssmalleststudio/peeks#two-people-can-get-the-same-peek).
+
+## Licence
+
+MIT or Apache-2.0, whichever you prefer.

@@ -1,4 +1,4 @@
-//! A little pixel face for every person, made from their email or user id.
+#![doc = include_str!("../README.md")]
 #![cfg_attr(not(feature = "png"), no_std)]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]

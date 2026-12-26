@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, peekNumber } from '../dist/index.js';
+
+const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+const say = (n) => n.toLocaleString('en');
+const faces = PEEK_COUNT / PAIRS.length;
+
+test('the documents have the right numbers', () => {
+  const expect = (path, ...facts) => {
+    const text = read(path);
+    for (const fact of facts) assert.ok(text.includes(fact), `${path} should say ${fact}`);
+  };
+  const mia = String(peekNumber('mia@example.com'));
+  for (const path of ['js/README.md', 'rust/README.md', 'python/README.md']) {
+    expect(path, `${say(PEEK_COUNT)} of them`, `the ${PAIRS.length} colour pairs`, mia);
+  }
+  expect('README.md', `**${say(PEEK_COUNT)} different Peeks:** ${say(faces)} faces, each in ${PAIRS.length} colour pairs`, mia);
+  for (const { name, stars, chance } of [POSES, WEAR, HEADS, EYES].flat()) {
+    const row = read('README.md').split('\n').find((line) => line.includes(`| ${name}`));
+    assert.ok(row?.endsWith(`| ${chance / 10} in 100 | ${stars} |`), name);
+  }
+  for (const { name, room } of RANKS) assert.match(read('README.md'), new RegExp(`\\| ${name} \\|.*\\| ${say(room)} \\|`));
+  expect('spec/SPEC.md', `There are ${say(PEEK_COUNT)} Peeks`, `together, ${faces}.`);
+});

@@ -6,10 +6,11 @@ rust-version = "1.85"
 description = "A little pixel face for every person, made from their email or user id. The same on the web, in Rust and in Python."
 license = "MIT OR Apache-2.0"
 authors = ["World's Smallest Studio"]
+readme = "README.md"
 repository = "https://github.com/worldssmalleststudio/peeks"
 keywords = ["avatar", "identicon", "profile", "pixel-art", "svg"]
 categories = ["graphics", "no-std"]
-include = ["/src", "/examples", "/LICENSE-MIT", "/LICENSE-APACHE"]
+include = ["/src", "/examples", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 # Remove to publish.
 publish = false
 

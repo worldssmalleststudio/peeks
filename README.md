@@ -1,0 +1,144 @@
+# Peeks
+
+A little pixel face for every person, made from their email or user id.
+
+![A wall of Peeks](assets/wall.svg)
+
+- **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
+- **28,509,087 different Peeks:** 224,481 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
+- **They can move.** That code is only loaded if you use it.
+
+The packages are not on npm, crates.io and PyPI yet.
+
+## Web
+
+```js
+import { peekNumber, peekSvg } from 'peeks';
+
+const number = peekNumber('mia@example.com'); // 5392756
+const svg = peekSvg(number, { size: 48, title: 'Mia' });
+```
+
+```jsx
+import { Peek } from 'peeks/react';
+
+<Peek name="mia@example.com" size={40} style={{ borderRadius: 8 }} motion />
+```
+
+More in [js/README.md](js/README.md).
+
+## Rust
+
+```rust
+use peeks::{Peek, Svg};
+
+let peek = Peek::of("mia@example.com");
+assert_eq!(peek.number(), 5392756);
+let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
+```
+
+More in [rust/README.md](rust/README.md).
+
+## Python
+
+```python
+from peeks import Peek
+
+peek = Peek.of("mia@example.com")
+assert peek.number == 5392756
+svg = peek.svg(size=48, title="Mia")
+```
+
+More in [python/README.md](python/README.md).
+
+## Two people can get the same Peek
+
+The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,100 people there is
+an even chance that at least two of them match. If that is fine, just draw from the email every time.
+
+If nobody may share, save the number with the user and draw from that. When someone signs up, ask for the next free one:
+
+```js
+import { nextFree, peekNumber } from 'peeks';
+
+async function givePeek(user) {
+  while (true) {
+    const number = await nextFree(peekNumber(user.email), (n) => db.peekExists(n));
+    if (number === null) return null; // every Peek is taken
+    try {
+      await db.setPeek(user.id, number); // the column is UNIQUE
+      return number;
+    } catch (error) {
+      if (!db.isUniqueViolation(error)) throw error;
+      // Someone else took it a moment ago. Go round again.
+    }
+  }
+}
+```
+
+- **Only your database can promise that a face is not shared.** Two people can sign up at the same moment and both be told
+  that a number is free, so the column needs a unique constraint and the code needs the retry.
+- If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
+- Commons run out at about 2.2 million people in one app. After that, new people get something rarer.
+- Look in your database again when somebody changes their colours. Another person can have that face in those colours.
+
+**If your users are numbered 0, 1, 2 and so on**, `peekNumberFromId(user.id)` does this without a database. The first
+2,220,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
+Anyone can work out the id from the picture.
+
+## Ranks
+
+Every Peek has four parts, and each part has its own chance and its own stars.
+
+| Part | | Chance | Stars |
+| --- | --- | --- | --- |
+| Pose | Front | 90.6 in 100 | 0 |
+| | Turned | 4.5 in 100 | 1 |
+| | Hanging | 4.5 in 100 | 1 |
+| | Stepping in | 0.4 in 100 | 5 |
+| Wearing | Nothing | 84.5 in 100 | 0 |
+| | Something small, like a bow or a beanie | 12 in 100 | 1 |
+| | Something special, like a crown or a frog | 3.5 in 100 | 3 |
+| Head | Plain hair | 84 in 100 | 0 |
+| | Ears or a tuft | 16 in 100 | 1 |
+| Eyes | Both open | 89.9 in 100 | 0 |
+| | Wink or twitch | 10 in 100 | 1 |
+| | Boom | 0.1 in 100 | 5 |
+
+Some parts do not go together, and then one gives way. Add up the stars and you have the rank. The room is how many can be
+given out before a rank is full.
+
+| Rank | Stars | Chance | Room |
+| --- | --- | --- | --- |
+| Common | 0 | 58 in 100 | 1,287,195 |
+| Uncommon | 1 | 27 in 100 | 2,160,390 |
+| Rare | 2 | 10 in 100 | 5,942,970 |
+| Epic | 3 or 4 | 4.3 in 100 | 6,681,960 |
+| Mythic | 5 or more | 0.56 in 100 | 9,742,800 |
+
+Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
+retype it until they get a Mythic.
+
+## Will my face ever change?
+
+Until the first release, it might. After that, no: this drawing is called v1, and it will be frozen. A new design will get
+new names in the code, and v1 will stay.
+
+## Working on Peeks
+
+You need Rust, Python 3.11 or later, and Node 22 or later.
+
+```sh
+cd js && npm ci && cd ..
+./test.sh                 # all three test suites, side by side
+cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
+```
+
+- [design/drawing.mjs](design/drawing.mjs) has the colours, shapes, things to wear and chances. After a change, run
+  `node design/settle.mjs` to write the tables and test vectors again.
+- [spec/SPEC.md](spec/SPEC.md) has the rules, for bringing Peeks to another language.
+
+## Licence
+
+[MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), whichever you prefer. Made by World's Smallest Studio.

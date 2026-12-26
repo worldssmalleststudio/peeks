@@ -2,7 +2,8 @@
 //
 //   node design/settle.mjs
 //
-// It writes the tables and the test vectors. Once v1 is released, it must never change a line that was already there.
+// It writes the tables of the spec and of all three packages, the test vectors, and the picture in the README. Once v1 is
+// released, it must never change a line that was already there.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -362,6 +363,24 @@ writeFileSync(
   ].join('\n'),
 );
 
-// ---------- the vectors ----------
+// ---------- the vectors, and the picture in the README ----------
 
 execFileSync('npm', ['run', 'vectors'], { cwd: path('js'), stdio: ['ignore', 'ignore', 'inherit'] });
+const { PEEK_COUNT, peekNumber, peekSvg } = await import('../js/dist/index.js');
+const wall = Array.from({ length: 80 }, (_, i) =>
+  peekSvg(peekNumber(`wall ${i}`), { size: 12 })
+    .replace('<svg xmlns="http://www.w3.org/2000/svg"', `<svg x="${(i % 16) * 12}" y="${Math.floor(i / 16) * 12}"`)
+    .replace(' aria-hidden="true"', ''),
+);
+writeFileSync(
+  path('assets/wall.svg'),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 60" width="960" height="300" role="img"><title>A wall of Peeks</title>${wall.join('')}</svg>\n`,
+);
+
+// What the documents say.
+const clash = kinds.reduce((sum, k) => sum + (k.weight / 1e12) ** 2 / (k.size * light), 0); // for two people
+const say = (n) => Math.round(n).toLocaleString('en');
+console.log(`${say(PEEK_COUNT)} Peeks, ${say(faces)} faces, ${COLOURS.length} pairs, ${light} light, ${kinds.length} kinds`);
+for (const r of ranks) console.log(`${r.name}: ${r.chance} in 1,000, room ${say(r.room)}, full at ${say(r.room / (r.chance / 1000))} people`);
+console.log(`An even chance of a shared Peek at ${say(Math.sqrt((2 * Math.LN2) / clash))} people.`);
+console.log(`No shared Peek for the first ${say(Math.min(...ranks.map((r) => Math.floor(r.room / r.quota))) * BLOCK)} ids that count up.`);
