@@ -109,6 +109,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
           <li>It suggests, but it does not reserve. Two people can sign up at the same moment and be offered the same number. Save it in a column with a unique constraint, and ask again if the insert fails.</li>
           <li data-only="npm react">Your check may be async.</li>
           <li data-only="cargo pip">For async checks, loop over <code>candidates()</code>.</li>
+          <li>To ask your database only once, take the first 50 from <code>candidates</code> and look them all up together. They are the same ones in the same order. If all 50 are taken, ask for more.</li>
           <li>Check again when somebody changes their colours. Another person can have that face in those colours.</li>
           <li>When a rank is full, it moves up to the next one with room. Commons run out at about <span data-n="room"></span> people in one app.</li>
         </ul>
@@ -119,11 +120,13 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
     <section class="part" id="draw">
       <div class="say">
         <h2>Drawing</h2>
-        <p>A Peek is a number. Turn it into an SVG, or into pixels. Multiples of 12 give equal squares.</p>
+        <p>A Peek is a number. Turn it into an SVG, or into pixels. Use multiples of 12, like 24, 36 and 48, or some squares come out wider than others.</p>
         <div class="faces" id="sizes"></div>
         <ul>
           <li>An SVG is hidden from screen readers unless you give it a title. Leave the title out when the name is already next to it.</li>
+          <li data-only="react">A React Peek is 48 pixels wide unless you give it a size.</li>
           <li>If the size comes from a request, set a limit.</li>
+          <li data-only="npm react">If the number comes from a request, check it with <code>isPeekNumber</code>. Drawing one that does not exist throws a <code>RangeError</code>.</li>
         </ul>
       </div>
       <div class="block" data-code="draw"></div>
@@ -164,6 +167,14 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
           <table class="grid small" id="timing"><thead><tr><th>Move</th><th>Takes</th><th>Offset</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="block" data-code="motion"></div>
+      </div>
+      <div class="part inner">
+        <div class="say">
+          <h3>In a React list</h3>
+          <p>In a list, let a Peek only hop. With <code>motion="hop"</code> it is there from the start and does not slide in.</p>
+          <p>Set <code>hop</code> while somebody points at the row, and the Peek hops each time that becomes true. From then on your app decides, so pointing at the Peek itself does nothing more.</p>
+        </div>
+        <div class="block" data-code="list"></div>
       </div>
       <div class="part inner">
         <div class="say">

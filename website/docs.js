@@ -326,7 +326,7 @@ const svg = peekSvg(peekNumberFromId(42), { size: 48 });`],
 import { Peek } from 'peeks/react';
 
 export const Avatar = ({ user }) => (
-  <Peek number={peekNumberFromId(user.id)} size={48} />
+  <Peek number={peekNumberFromId(user.id)} />
 );`],
     pip: ['pip', () => `# Python 3.11 or later
 from peeks import Peek
@@ -379,19 +379,36 @@ again = Peek(${MIA})`],
 let mia = Peek::of("${WHO}");
 let taken = [mia];
 let free = mia.next_free(|peek| taken.contains(&peek)).unwrap();
-assert_ne!(free, mia);`],
-    npm: [, () => `import { nextFree, peekNumber } from 'peeks';
+assert_ne!(free, mia);
+
+// The first 50 it tries, to look them all up at once.
+let many: Vec<Peek> = mia.candidates().take(50).collect();
+assert_eq!(many[1], free);`],
+    npm: [, () => `import { candidates, nextFree, peekNumber } from 'peeks';
 
 const number = peekNumber('${WHO}');
-const taken = new Set([number]);
+const taken = new Set([number]); // your database
 
-const free = await nextFree(number, (n) => taken.has(n));`],
-    pip: [, () => `from peeks import Peek
+// Asks about one number at a time.
+const free = await nextFree(number, (n) => taken.has(n));
+
+// Or look up the first 50 it tries, all at once:
+// SELECT peek FROM users WHERE peek IN (...)
+const numbers = candidates(number, 50);
+const found = new Set(numbers.filter((n) => taken.has(n)));
+const same = numbers.find((n) => !found.has(n));`],
+    pip: [, () => `from itertools import islice
+
+from peeks import Peek
 
 mia = Peek.of("${WHO}")
 taken = {mia}
 free = mia.next_free(lambda peek: peek in taken)
-assert free not in taken`],
+assert free not in taken
+
+# The first 50 it tries, to look them all up at once.
+many = list(islice(mia.candidates(), 50))
+assert many[1] == free`],
   },
   draw: {
     cargo: [, () => `use peeks::{Peek, Svg};
@@ -405,7 +422,7 @@ let bytes = peek.rgba(96);   // 96 by 96, RGBA
 // With the png feature on:
 // let file = peek.png(96);`],
     npm: [, () => `import {
-  peekDataUrl, peekNumber, peekPixels, peekSvg,
+  isPeekNumber, peekDataUrl, peekNumber, peekPixels, peekSvg,
 } from 'peeks';
 
 const number = peekNumber('${WHO}');
@@ -415,7 +432,11 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 const url = peekDataUrl(number, { size: 48 });
 
 // For new ImageData(pixels, 96).
-const pixels = peekPixels(number, 96);`],
+const pixels = peekPixels(number, 96);
+
+// For a number that comes from outside, like a request.
+isPeekNumber(number); // true
+isPeekNumber('mia');  // false`],
     pip: [, () => `from peeks import Peek
 
 peek = Peek.of("${WHO}")
@@ -487,7 +508,7 @@ export function Avatar({ number }) {
 
   return (
     <button onClick={() => setPeek(withPair(peek, any()))}>
-      <Peek number={peek} size={64} title="Other colours" motion />
+      <Peek number={peek} size={72} title="Other colours" motion />
     </button>
   );
 }`],
@@ -518,6 +539,25 @@ began = monotonic()
 # Then, each time your app draws:
 ms = (monotonic() - began) * 1000
 raw = peek.frame(slide_in(ms), 96)  # RGBA bytes, 96 by 96`],
+  },
+  list: {
+    react: [, () => `import { useState } from 'react';
+import { Peek } from 'peeks/react';
+
+// Point at the row, and its Peek hops.
+export function Row({ user }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <button
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <Peek number={user.peek} size={24} motion="hop" hop={hovered} />
+      {user.name}
+    </button>
+  );
+}`],
   },
   svg: {
     npm: [, () => `import { writeFileSync } from 'node:fs';
@@ -622,7 +662,7 @@ const API = {
     ]],
     ['Find a free one', [
       ['peek.next_free(is_taken)', 'Option<Peek>', 'The first Peek that is not taken, starting with this one.'],
-      ['peek.candidates()', 'iterator of Peek', 'The Peeks `next_free` tries, in order. For async checks.'],
+      ['peek.candidates()', 'iterator of Peek', 'The Peeks `next_free` tries, in order. For async checks, or to look up many at once with `.take(50)`.'],
     ]],
     ['Move it', [
       ['peek.frame(offset)', '[[u8; 4]; 144]', 'Like `pixels`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
@@ -641,6 +681,7 @@ const API = {
     ['Get a number', [
       ['peekNumberFromId(id, set)', 'number', 'For an id that counts up: 0, 1, 2 and so on. Never the same one twice until a rank is full.'],
       ['peekNumber(text, set)', 'number', 'For an email, user id or other text. For a numeric id that does not count up, use `peekNumber(String(id))`.'],
+      ['isPeekNumber(value)', 'boolean', 'If it is a whole number that exists. For what comes from outside, like a request.'],
     ]],
     ['Draw it', [
       ['peekSvg(number, { size, title })', 'string', 'SVG text. Hidden from screen readers unless it has a title.'],
@@ -661,6 +702,7 @@ const API = {
     ]],
     ['Find a free one', [
       ['nextFree(number, isTaken, set)', 'Promise<number | null>', 'The first number that is not taken. `isTaken` may be async.'],
+      ['candidates(number, count, set)', 'number[]', 'The first so many that `nextFree` tries, in the same order, to ask your database about all at once. Fewer only if there are no more.'],
     ]],
     ["Move it, from 'peeks/motion'", [
       ['movePeek(canvas, number)', 'PeekMotion', 'Slides in on a canvas, and hops when somebody points at it.'],
@@ -672,18 +714,19 @@ const API = {
     ]],
     ['The rest', [
       ['PEEK_COUNT', 'number', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
-      ['setFor(joined, upgrades)', 'number', 'The set for somebody who joined at that time, when you save no numbers. Pass it on to `peekNumber`, `peekNumberFromId` or `nextFree`.'],
+      ['setFor(joined, upgrades)', 'number', 'The set for somebody who joined at that time, when you save no numbers. Pass it on to `peekNumber`, `peekNumberFromId`, `nextFree` or `candidates`.'],
       ['NEWEST_SET', 'number', () => `How many sets there are. Now ${NEWEST_SET}.`],
     ]],
-    ['', 'No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. Functions that take a Peek number throw a `RangeError` for anything else.'],
+    ['', 'No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. Functions that take a Peek number throw a `RangeError` for anything else, and `isPeekNumber` tells you first.'],
   ],
   react: [
     ["<Peek /> from 'peeks/react'", [
       ['number', 'number', 'A Peek number, from `peekNumberFromId` or one you saved.'],
       ['name', 'string', 'Or an email, user id or other text. Give one of the two.'],
       ['set', 'number', 'Which designs a name may get. Only with `name`.'],
-      ['size', 'number | string', 'Width and height. 40 unless you say so.'],
-      ['motion', 'boolean', 'It slides in, hops when somebody points at it, and ducks when it changes.'],
+      ['size', 'number | string', 'Width and height. 48 unless you say so. Use multiples of 12, like 24, 36 and 48, or some squares come out wider than others.'],
+      ['motion', "boolean | 'hop'", "It slides in, hops when somebody points at it, and ducks when it changes. With `'hop'` it does not slide in."],
+      ['hop', 'boolean', 'With `motion`: it hops each time this becomes `true`, and no longer when somebody points at the Peek itself.'],
       ['title', 'string', 'Read out by screen readers. Leave it out when the name is already next to the picture.'],
       ['...props', '', 'Everything else goes on to the `<svg>`, like `className` and `style`.'],
     ]],
@@ -716,7 +759,7 @@ const API = {
     ]],
     ['Find a free one', [
       ['peek.next_free(is_taken, set=2)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
-      ['peek.candidates(set=2)', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
+      ['peek.candidates(set=2)', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks, or to look up many at once with `islice`.'],
     ]],
     ['Move it', [
       ['peek.frame(offset, size=12)', 'bytes', 'Like `rgba`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
@@ -744,7 +787,7 @@ const blocks = all('[data-code]').map((el, at) => {
   const key = el.dataset.code, api = key === 'api', langs = Object.keys(LANGS).filter((l) => (api ? API : CODE[key])[l]);
   const bar = make('div', 'langs'), panel = make('div'); bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Language');
   panel.setAttribute('role', 'tabpanel'); panel.id = 'panel-' + at;
-  const now = () => (langs.includes(lang) ? lang : 'npm');
+  const now = () => (langs.includes(lang) ? lang : langs.includes('npm') ? 'npm' : langs[0]);
   const tabs = langs.map((l, i) => {
     const b = make('button', '', LANGS[l]); b.type = 'button'; b.id = `tab-${at}-${l}`; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', panel.id);
     b.addEventListener('click', () => choose(l, b));
@@ -755,7 +798,7 @@ const blocks = all('[data-code]').map((el, at) => {
   el.append(bar, panel);
   let cmd, note, src, who;
   if (!api) {
-    if (CODE[key].npm[0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); note = make('p', 'soon'); panel.append(row, note); }
+    if (CODE[key][langs[0]][0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); note = make('p', 'soon'); panel.append(row, note); }
     const box = make('div', 'src'), pre = make('pre'); src = make('code'); pre.tabIndex = 0; pre.append(src); box.append(pre, copyButton(() => src.textContent)); panel.append(box);
     if (CODE[key].shows) { const [n, say] = CODE[key].shows(), s = make('div', 'shown'); s.append(peek(n), make('span', '', say)); el.append(s);
       who = views.get(s.firstChild); s.addEventListener('pointerenter', () => who.hop()); who.cv.addEventListener('click', () => who.duck());
