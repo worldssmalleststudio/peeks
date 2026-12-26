@@ -42,3 +42,29 @@ def roller(text: str) -> Callable[[int], int]:
     for _ in range(16):
         roll(1)
     return roll
+
+
+def mix(h: int) -> int:
+    """Every bit of the input changes about half of the output. This is the end of MurmurHash3."""
+    h &= _M32
+    h = (h ^ h >> 16) * 0x85EBCA6B & _M32
+    h = (h ^ h >> 13) * 0xC2B2AE35 & _M32
+    return h ^ h >> 16
+
+
+def shuffle(x: int, size: int, key: int) -> int:
+    """Shuffles the numbers from 0 up to `size`, not including it, and says where `x` ends up.
+
+    No two end up in the same place. This is a small cipher (a Feistel network), run again until the result is in range.
+    """
+    bits = (size - 1).bit_length()
+    low = bits // 2
+    low_mask, high_mask = (1 << low) - 1, (1 << bits - low) - 1
+    while True:
+        a, b = x >> low, x & low_mask
+        for i in (1, 3):
+            a ^= mix(mix(key + i) ^ b) & high_mask
+            b ^= mix(mix(key + i + 1) ^ a) & low_mask
+        x = a << low | b
+        if x < size:
+            return x

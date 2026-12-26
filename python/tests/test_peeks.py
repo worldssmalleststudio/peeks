@@ -95,6 +95,11 @@ class Vectors(unittest.TestCase):
             with self.subTest(case["note"]):
                 self.assertEqual(Peek.of(case["input"] * case.get("repeat", 1)).number, case["number"])
 
+    def test_ids_that_count_up(self):
+        for id, number in VECTORS["ids"]:
+            with self.subTest(id):
+                self.assertEqual(Peek.from_id(id).number, number)
+
     def test_one_picture_of_every_kind_with_its_parts_stars_and_rank(self):
         for case in VECTORS["pictures"]:
             with self.subTest(case["number"]):
@@ -131,6 +136,8 @@ class Api(unittest.TestCase):
     def test_what_does_not_exist_is_refused(self):
         for number in (-1, COUNT, 1.5, "5", True):
             self.assertRaises(ValueError, Peek, number)
+        for id in (-1, 0.5, "7"):
+            self.assertRaises(ValueError, Peek.from_id, id)
         self.assertRaises(ValueError, Peek(0).with_pair, len(PAIRS))
         self.assertRaises(ValueError, Peek(0).with_pair, -1)
         for draw in (Peek(0).rgba, Peek(0).png, lambda size: Peek(0).svg(size=size)):
@@ -211,6 +218,18 @@ class Spread(unittest.TestCase):
         self.fits(pairs, [1] * len(pairs))
         for counts, choices in ((parts, POSES), (parts, WEAR), (free_parts, HEADS), (free_parts, EYES)):
             self.fits([counts[id(part)] for part in choices], [part.chance for part in choices])
+
+    def test_ids_that_count_up_never_share_and_get_the_exact_ranks(self):
+        seen = set()
+        for block in range(10):
+            counts = [0] * len(RANKS)
+            for id in range(block * 10_000, block * 10_000 + 10_000):
+                peek = Peek.from_id(id)
+                counts[peek.rank] += 1
+                seen.add(peek.number)
+            for count, rank in zip(counts, RANKS):
+                self.assertLess(abs(count - rank.chance * 10), 1)
+        self.assertEqual(len(seen), 100_000)
 
 
 if __name__ == "__main__":

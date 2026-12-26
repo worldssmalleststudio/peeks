@@ -9,6 +9,7 @@ struct Vectors {
     count: u32,
     sample: String,
     inputs: Vec<Input>,
+    ids: Vec<(u64, u32)>,
     pictures: Vec<Picture>,
     svg: Vec<SvgCase>,
     scaled: Vec<Scaled>,
@@ -109,6 +110,13 @@ fn inputs() {
     for case in v.inputs {
         let p = Peek::of(&case.input.repeat(case.repeat.unwrap_or(1)));
         assert_eq!(p.number(), case.number, "{}", case.note);
+    }
+}
+
+#[test]
+fn ids_that_count_up() {
+    for (id, number) in vectors().ids {
+        assert_eq!(Peek::from_id(id).number(), number, "id {id}");
     }
 }
 
@@ -316,6 +324,25 @@ fn nobody_shares_and_nobody_loses_their_rank() {
     }
     assert_eq!(taken.len(), SIGN_UPS as usize);
     assert!(moved > 1000, "the run must really have had clashes");
+}
+
+/// Every full block of 10,000 before a rank runs out.
+#[test]
+fn ids_that_count_up_never_share_and_get_the_exact_ranks() {
+    let mut taken = vec![false; COUNT as usize];
+    let blocks = RANKS.iter().map(|r| f64::from(r.room) / r.chance / 10.0);
+    let blocks = blocks.fold(f64::MAX, f64::min) as u64;
+    for block in 0..blocks {
+        let mut counts = [0; RANKS.len()];
+        for id in block * 10_000..(block + 1) * 10_000 {
+            let p = Peek::from_id(id);
+            assert!(!std::mem::replace(&mut taken[p.number() as usize], true));
+            counts[p.rank()] += 1;
+        }
+        for (count, rank) in counts.into_iter().zip(&RANKS) {
+            assert!((f64::from(count) - rank.chance * 10.0).abs() < 1.0);
+        }
+    }
 }
 
 #[cfg(feature = "png")]

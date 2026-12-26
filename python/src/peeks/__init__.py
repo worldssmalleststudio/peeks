@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from . import _tables as _t
 from ._draw import GRID, cells_at, draw, rectangles
-from ._numbers import SPACES, roller, whole
+from ._numbers import SPACES, roller, shuffle, whole
 
 __all__ = [
     "COUNT", "EYES", "HEADS", "PAIRS", "POSES", "RANKS", "SCHEME", "WEAR",
@@ -153,6 +153,30 @@ class Peek:
         high = roll(1 << 21)
         face, pair = divmod(((high << 32) + roll(0xFFFFFFFF)) % (size * _t.LIGHT_PAIRS), _t.LIGHT_PAIRS)
         return cls(pair * _t.FACES + start + face)
+
+    @classmethod
+    def from_id(cls, id: int) -> Peek:
+        """The Peek for a user id that counts up: 0, 1, 2 and so on.
+
+        No two ids get the same Peek until a rank is full, and every 10,000 ids in a row, starting from a multiple of
+        10,000, get each rank exactly as often as it should be. An id whose rank is full gets a Peek that an earlier id
+        already has.
+
+        Only for ids that count up. For any other id use `Peek.of`.
+        """
+        if type(id) is not int or id < 0:
+            raise ValueError(f"An id is a whole number from 0 up, got {id!r}")
+        block, slot = divmod(id, 10_000)
+        place = shuffle(slot, 10_000, block * 8)
+        rank = 0
+        while place >= _t.QUOTAS[rank]:
+            place -= _t.QUOTAS[rank]
+            rank += 1
+        room = RANKS[rank].room
+        # Every id of this rank has its own count, and so its own place in the shuffled rank.
+        i = shuffle((block * _t.QUOTAS[rank] + place) % room, room, -8 * (rank + 1))
+        face, pair = divmod(i, _t.LIGHT_PAIRS)
+        return cls(pair * _t.FACES + _faces_of(rank)[face])
 
     @property
     def pair(self) -> int:

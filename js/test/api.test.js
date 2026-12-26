@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PAIRS, PEEK_COUNT, RANKS, pairOf, nextFree, peekDataUrl, peekNumber, peekPixels, peekSvg, rankOf, withPair } from '../dist/index.js';
+import { PAIRS, PEEK_COUNT, RANKS, pairOf, nextFree, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
 
 test('numbers outside the range are refused', () => {
@@ -11,6 +11,7 @@ test('numbers outside the range are refused', () => {
   assert.throws(() => peekPixels(0, 0), RangeError);
   assert.throws(() => peekNumber(undefined), TypeError);
   assert.throws(() => peekNumber(42), TypeError);
+  for (const id of [-1, 0.5, 2 ** 53, '7', undefined]) assert.throws(() => peekNumberFromId(id), RangeError);
 });
 
 test('half an emoji is read as U+FFFD', () => {

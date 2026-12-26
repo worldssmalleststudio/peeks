@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, rankOf, wears } from '../dist/index.js';
+import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf, wears } from '../dist/index.js';
 
 const total = 200_000;
 const faces = PEEK_COUNT / PAIRS.length;
@@ -61,4 +61,20 @@ test('200,000 sign-ups: nobody shares a Peek and nobody loses their rank', async
   }
   assert.equal(taken.size, total);
   assert.ok(moved > 1000, 'the run must really have had clashes');
+});
+
+test('540,000 ids that count up: nobody shares a Peek, and every 10,000 get the exact ranks', () => {
+  const seen = new Uint8Array(PEEK_COUNT);
+  const pairs = new Array(light).fill(0);
+  for (let block = 0; block < 54; block++) {
+    const counts = new Array(RANKS.length).fill(0);
+    for (let i = 0; i < 10_000; i++) {
+      const n = peekNumberFromId(block * 10_000 + i);
+      assert.ok(!seen[n]++, `id ${block * 10_000 + i} shares`);
+      counts[rankOf(n)]++;
+      pairs[pairOf(n)]++;
+    }
+    counts.forEach((count, rank) => assert.ok(Math.abs(count - RANKS[rank].chance * 10) < 1));
+  }
+  fits('colour pairs', pairs, new Array(light).fill(1));
 });

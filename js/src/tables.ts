@@ -592,3 +592,6 @@ export const PAIR_STEP = 96;
 
 /** How far to go over the faces of each rank. It shares no factor with their number, so none is skipped. */
 export const FACE_STEPS = [6919, 11611, 31939, 35911, 52361];
+
+/** How many of every 10,000 ids that count up get each rank. */
+export const QUOTAS = [5781, 2723, 1013, 427, 56];

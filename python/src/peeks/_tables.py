@@ -792,3 +792,6 @@ PAIR_STEP = 96
 
 # How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.
 FACE_STEPS = (6919, 11611, 31939, 35911, 52361)
+
+# How many of every 10,000 ids that count up get each rank.
+QUOTAS = (5781, 2723, 1013, 427, 56)

@@ -1,7 +1,7 @@
 // Writes spec/vectors.json. Once v1 is released, the only good reason to run this is to add cases: if a line
 // that was already there changes, the code is wrong, not the file.
 import { writeFileSync } from 'node:fs';
-import { PAIRS, PEEK_COUNT, RANKS, nextFree, peekNumber, peekPixels, peekSvg, rankOf } from '../dist/index.js';
+import { PAIRS, PEEK_COUNT, RANKS, nextFree, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
 import { describe, fnv, picture, sampleDigest, walk } from '../test/helpers.js';
 
 const own = peekNumber('mia@example.com');
@@ -46,6 +46,13 @@ const inputs = [
   ['very long', 'Long name \u0939 ', 10000],
 ].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), number: peekNumber(input.repeat(repeat ?? 1)) }));
 
+// Ids that count up, as [id, number]. The second row is around the point where the first rank is full.
+const ids = [
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9_999, 10_000, 10_001,
+  999_999, 1_000_000, 1_000_998, 1_000_999, 1_001_000, 9_876_543,
+  2 ** 32, 10_000 * 2 ** 32 + 5, Number.MAX_SAFE_INTEGER,
+].map((id) => [id, peekNumberFromId(id)]);
+
 // One Peek of every kind. The pairs go round, so every one is used.
 const all = Array.from({ length: faces }, (_, face) => face);
 const kinds = Map.groupBy(all, (face) => JSON.stringify(describe(face)));
@@ -78,7 +85,7 @@ for (const number of [own, dark * faces + 7, 40 * faces + rare]) {
   next.push({ number, ...(await walk(nextFree, number, at)) });
 }
 
-const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, pictures, svg, scaled, next };
+const file = { scheme: 'v1', count: PEEK_COUNT, sample: sampleDigest(), inputs, ids, pictures, svg, scaled, next };
 writeFileSync(
   new URL('../../spec/vectors.json', import.meta.url),
   JSON.stringify(file, null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]') + '\n',

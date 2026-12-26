@@ -97,6 +97,7 @@ PARTS.POSES.forEach((P, pose) => PARTS.WEAR.forEach((W, wear) => PARTS.HEADS.for
 }))));
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const BLOCK = 10_000;
 const ranks = RANKS.map((name, i) => {
   const mine = kinds.filter((k) => rankOfStars(k.stars) === i);
   const add = (key) => mine.reduce((sum, k) => sum + k[key], 0);
@@ -104,8 +105,12 @@ const ranks = RANKS.map((name, i) => {
   // How far nextFree goes over the faces of this rank. Near the golden ratio, every few faces are far apart.
   let step = Math.round(size / ((1 + Math.sqrt(5)) / 2));
   while (gcd(step, size) !== 1) step++;
-  return { name, chance, room: size * light, step };
+  return { name, chance, room: size * light, step, quota: Math.floor((chance * BLOCK) / 1000) };
 });
+// How many of every 10,000 ids that count up get each rank. What is lost by rounding down goes to the largest rests.
+const rest = (r) => (r.chance * BLOCK) / 1000 - Math.floor((r.chance * BLOCK) / 1000);
+const missing = BLOCK - ranks.reduce((sum, r) => sum + r.quota, 0);
+for (const r of [...ranks].sort((a, b) => rest(b) - rest(a)).slice(0, missing)) r.quota++;
 
 // How far nextFree goes over the light pairs. One step has to change the hair, and so do two, three and four. Of the
 // steps that manage that, take the one whose hair colours stay furthest apart, by a usual measure for the eye.
@@ -198,6 +203,7 @@ const ABOUT = {
   ranks: 'The ranks, from the most common to the rarest.',
   pairStep: 'How far to go over the light pairs for the next free Peek. The hair always gets another colour.',
   faceSteps: 'How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.',
+  quotas: 'How many of every 10,000 ids that count up get each rank.',
 };
 const partLists = [
   ['POSES', ABOUT.poses], ['WEAR', ABOUT.wear], ['HEADS', ABOUT.headParts], ['EYES', ABOUT.eyes],
@@ -279,6 +285,7 @@ export interface Rank {
     js(ABOUT.ranks, `RANKS: readonly Rank[] = ${list(ranks.map((r) => `{ name: ${quote(r.name)}, chance: ${r.chance}, room: ${r.room} }`))}`),
     js(ABOUT.pairStep, `PAIR_STEP = ${pairStep}`),
     js(ABOUT.faceSteps, `FACE_STEPS = [${ranks.map((r) => r.step).join(', ')}]`),
+    js(ABOUT.quotas, `QUOTAS = [${ranks.map((r) => r.quota).join(', ')}]`),
   ].join('\n'),
 );
 
@@ -315,6 +322,7 @@ writeFileSync(
     rust(ABOUT.ranks, `pub static RANKS: [Rank; ${ranks.length}] = ${array(ranks.map((r) => `Rank { name: "${r.name}", chance: ${r.chance}, room: ${r.room} }`))}`),
     rust(ABOUT.pairStep, `pub(crate) const PAIR_STEP: u32 = ${pairStep}`),
     rust(ABOUT.faceSteps, `pub(crate) static FACE_STEPS: [u32; ${ranks.length}] = [${ranks.map((r) => r.step).join(', ')}]`),
+    rust(ABOUT.quotas, `pub(crate) static QUOTAS: [u32; ${ranks.length}] = [${ranks.map((r) => r.quota).join(', ')}]`),
   ].join('\n'),
 );
 
@@ -350,6 +358,7 @@ writeFileSync(
     python(`${ABOUT.ranks} Name, chance and room.`, `RANKS = ${tupled(ranks.map((r) => tuple([double(r.name), r.chance, r.room])))}`),
     python(ABOUT.pairStep, `PAIR_STEP = ${pairStep}`),
     python(ABOUT.faceSteps, `FACE_STEPS = ${tuple(ranks.map((r) => r.step))}`),
+    python(ABOUT.quotas, `QUOTAS = ${tuple(ranks.map((r) => r.quota))}`),
   ].join('\n'),
 );
 

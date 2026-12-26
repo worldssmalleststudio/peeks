@@ -1017,3 +1017,6 @@ pub(crate) const PAIR_STEP: u32 = 96;
 
 /// How far to go over the faces of each rank. It shares no factor with their number, so none is skipped.
 pub(crate) static FACE_STEPS: [u32; 5] = [6919, 11611, 31939, 35911, 52361];
+
+/// How many of every 10,000 ids that count up get each rank.
+pub(crate) static QUOTAS: [u32; 5] = [5781, 2723, 1013, 427, 56];

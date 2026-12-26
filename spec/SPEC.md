@@ -183,3 +183,36 @@ to `x`. Every rank uses the same `x`. For every `k` from 0 up to `s * lightPairs
 - with the face at position `(x + (q + r) * step) % s`, where `step` is that of the rank.
 
 No step shares a factor with what it goes around, so each Peek of the rank comes up exactly once.
+
+## 6. From an id that counts up to a number
+
+This is for ids 0, 1, 2 and so on, and does not use the text.
+
+**Shuffle.** `shuffle(x, size, key)` puts the numbers below `size` in another order, on unsigned 32-bit numbers that wrap
+around. `mix(h)` is the end of MurmurHash3:
+
+```
+h = (h XOR (h >> 16)) * 85EBCA6B
+h = (h XOR (h >> 13)) * C2B2AE35
+h = h XOR (h >> 16)
+```
+
+Let `bits` be the number of bits in `size - 1`, and `low = bits / 2`. Split `x` into `b`, its lowest `low` bits, and `a`, the
+bits above. Then do
+
+```
+a = a XOR (the lowest bits - low bits of mix(mix(key + 1) XOR b))
+b = b XOR (the lowest low bits of mix(mix(key + 2) XOR a))
+a = a XOR (the lowest bits - low bits of mix(mix(key + 3) XOR b))
+b = b XOR (the lowest low bits of mix(mix(key + 4) XOR a))
+```
+
+and put `x` back together. While it is not below `size`, do the same again.
+
+**The number.**
+
+1. `block = id / 10000`, and `place = shuffle(id % 10000, 10000, block * 8)`.
+2. Go through the ranks, taking each `quota` off `place`, and stop at the first that is more than what is left.
+3. `count = block * quota + place`, with 64 bits.
+4. `i = shuffle(count % room, room, 0 - 8 * (rank + 1))`, with the `room` of the rank.
+5. The pair is `i % lightPairs`. The face is at position `i / lightPairs` of the rank, lined up as in section 5.

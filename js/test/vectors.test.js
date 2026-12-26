@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { PAIRS, PEEK_COUNT, SCHEME, nextFree, peekNumber, peekPixels, peekSvg } from '../dist/index.js';
+import { PAIRS, PEEK_COUNT, SCHEME, nextFree, peekNumber, peekNumberFromId, peekPixels, peekSvg } from '../dist/index.js';
 import { describe, fnv, picture, sampleDigest, walk } from './helpers.js';
 
 const vectors = JSON.parse(readFileSync(new URL('../../spec/vectors.json', import.meta.url), 'utf8'));
@@ -14,6 +14,10 @@ test('scheme and count', () => {
 for (const { note, input, repeat = 1, number } of vectors.inputs) {
   test(`input: ${note}`, () => assert.equal(peekNumber(input.repeat(repeat)), number));
 }
+
+test('ids that count up', () => {
+  for (const [id, number] of vectors.ids) assert.equal(peekNumberFromId(id), number, `id ${id}`);
+});
 
 test('one picture of every kind, with its parts, stars and rank', () => {
   for (const { number, key, rows, svg, ...about } of vectors.pictures) {
