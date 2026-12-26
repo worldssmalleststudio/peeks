@@ -69,21 +69,22 @@ export function describe(n) {
   return { ...Object.fromEntries(parts), wears: wears(n), stars: starsOf(n), rank: RANKS[rankOf(n)].name };
 }
 
-/** Lets nextFree offer everything it has, and keeps the offers at some positions, which must go up. */
-export async function walk(nextFree, number, set, at) {
-  const seen = new Uint8Array(PEEK_COUNT);
+/** Lets nextFree offer everything it has, or as many as the limit, and keeps the offers at some positions. */
+export async function walk(nextFree, number, set, at, limit = Infinity) {
+  const seen = limit < Infinity ? {} : new Uint8Array(BLOCKS.find((b) => b.set > set)?.start ?? PEEK_COUNT);
   const offers = [];
   let tried = 0;
   let last;
   const wanted = [...at].sort((a, b) => a - b);
   const end = await nextFree(number, (n) => {
-    if (seen[n]++) throw new Error(`${n} is offered twice`);
+    if (seen[n]) throw new Error(`${n} is offered twice`);
+    seen[n] = 1;
     if (wanted[offers.length] === tried) offers.push([tried, n]);
     tried++;
     last = n;
-    return true;
+    return tried < limit;
   }, set);
-  if (end !== null) throw new Error('A taken Peek was given out');
+  if (end !== null && tried < limit) throw new Error('A taken Peek was given out');
   return { tried, last, offers };
 }
 

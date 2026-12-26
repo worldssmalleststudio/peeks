@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EYES, HEADS, PEEK_COUNT, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf } from '../dist/index.js';
+import { EYES, HEADS, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf } from '../dist/index.js';
 import { BLOCKS, placeOf } from './helpers.js';
 
 const total = 200_000;
@@ -67,13 +67,14 @@ test('200,000 sign-ups: nobody shares a Peek and nobody loses their rank', async
 });
 
 test('540,000 ids that count up: nobody shares a Peek, and every 10,000 get the exact ranks', () => {
-  const seen = new Uint8Array(PEEK_COUNT);
+  const seen = new Set();
   const pairs = new Array(light).fill(0);
   for (let block = 0; block < 54; block++) {
     const counts = new Array(RANKS.length).fill(0);
     for (let i = 0; i < 10_000; i++) {
       const n = peekNumberFromId(block * 10_000 + i);
-      assert.ok(!seen[n]++, `id ${block * 10_000 + i} shares`);
+      assert.ok(!seen.has(n), `id ${block * 10_000 + i} shares`);
+      seen.add(n);
       counts[rankOf(n)]++;
       pairs[pairOf(n)]++;
     }

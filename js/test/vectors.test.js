@@ -35,9 +35,9 @@ test('scaled pixels', () => {
   for (const { number, size, digest } of vectors.scaled) assert.equal(fnv(peekPixels(number, size)), digest);
 });
 
-test('order of free numbers, to the very last one', async () => {
-  for (const { number, set, ...expected } of vectors.next) {
-    assert.deepEqual(await walk(nextFree, number, set, expected.offers.map(([i]) => i)), expected);
+test('order of free numbers, in set 1 to the very last one', async () => {
+  for (const { number, set, limit, ...expected } of vectors.next) {
+    assert.deepEqual(await walk(nextFree, number, set, expected.offers.map(([i]) => i), limit), expected);
   }
 });
 

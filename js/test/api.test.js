@@ -62,8 +62,10 @@ test('nextFree stays in the rank and always changes the face and the hair, then 
   const own = peekNumber('mia@example.com');
   assert.equal(await nextFree(own, () => false), own);
   assert.notEqual(await nextFree(own, async (n) => n === own), own);
-  const ranks = new Uint8Array(PEEK_COUNT);
-  for (const { start, faces, pairs } of BLOCKS) ranks.fill(rankOf(start), start, start + faces * pairs);
+  const first = BLOCKS.filter((b) => b.set === 1);
+  const { start, faces, pairs } = first.at(-1);
+  const ranks = new Uint8Array(start + faces * pairs);
+  for (const { start, faces, pairs } of first) ranks.fill(rankOf(start), start, start + faces * pairs);
   const face = (n) => JSON.stringify([placeOf(n).block.start, placeOf(n).face]);
   for (const rank of RANKS.keys()) {
     const n = ranks.indexOf(rank);

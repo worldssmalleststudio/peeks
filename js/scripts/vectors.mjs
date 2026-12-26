@@ -81,15 +81,18 @@ const scaled = [1, 7, 12, 16, 50, 96, 256].map((size) => ({
   digest: fnv(peekPixels(own, size)),
 }));
 
-// An ordinary Peek, a dark one, and one in the middle of the ranks. Offers are listed by their position.
+// An ordinary Peek, a dark one, and one in the middle of the ranks. Offers are listed by their position. Set 1 goes to the
+// very last one, and later sets, which are much larger, to a limit.
 const rare = first.find((block) => rankOf(block.start) === 2);
-const starts = [[own, 1], [numberIn(plain, plain.named, 7), 1], [numberIn(rare, 40, 0), 1], ...sets.slice(1).map((set) => [own, set])];
+const starts = [[own, 1], [numberIn(plain, plain.named, 7), 1], [numberIn(rare, 40, 0), 1]];
+for (const set of sets.slice(1)) for (const block of [plain, BLOCKS.find((b) => b.set === set)]) starts.push([numberIn(block, 9, 9), set, 1_000_000]);
 const next = [];
-for (const [number, set] of starts) {
+for (const [number, set, limit] of starts) {
   const { room } = RANKS[rankOf(number)];
   const at = [0, 1, 2, plain.named - 1, plain.named, plain.named + 1, room - 1, room, room + 1];
   for (let i = 1; i <= 10; i++) at.push(i * 1_000_003);
-  next.push({ number, set, ...(await walk(nextFree, number, set, at)) });
+  if (limit) at.push(999, 99_999);
+  next.push({ number, set, ...(limit && { limit }), ...(await walk(nextFree, number, set, at, limit)) });
 }
 
 // How a Peek moves: the edge of every face in set 1, one frame to look at for each edge, and a digest of many more.

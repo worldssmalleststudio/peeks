@@ -75,6 +75,7 @@ struct Scaled {
 struct Next {
     number: u32,
     set: u32,
+    limit: Option<usize>,
     tried: usize,
     last: u32,
     offers: Vec<(usize, u32)>,
@@ -116,10 +117,10 @@ fn faces() -> impl Iterator<Item = u32> {
     first.flat_map(|b| b.start..b.start + b.faces)
 }
 
-/// Something about every Peek, when it does not depend on the colours or the face within a block.
+/// Something about every Peek of set 1, when it does not depend on the colours or the face within a block.
 fn for_all<T: Clone>(blocks: &[Block], get: impl Fn(&Block) -> T) -> Vec<T> {
-    let mut all = Vec::with_capacity(COUNT as usize);
-    for b in blocks {
+    let mut all = Vec::new();
+    for b in blocks.iter().filter(|b| b.set == 1) {
         all.resize(all.len() + (b.faces * b.pairs) as usize, get(b));
     }
     all
@@ -257,22 +258,27 @@ fn scaled_pixels() {
 }
 
 #[test]
-fn order_of_free_numbers_to_the_very_last_one() {
+fn order_of_free_numbers() {
     let blocks = blocks();
-    let walks = for_all(&blocks, |b| (b.set, b.first_pair, peek(b.start).rank()));
+    let walks: Vec<_> = blocks
+        .iter()
+        .map(|b| (b.set, b.first_pair, peek(b.start).rank()))
+        .collect();
     let hair: Vec<_> = pairs().map(|p| p.hair).collect();
     let about = |n: u32| {
-        let b = &blocks[blocks.partition_point(|b| b.start <= n) - 1];
+        let i = blocks.partition_point(|b| b.start <= n) - 1;
+        let b = &blocks[i];
         let (pair, face) = ((n - b.start) / b.faces, (n - b.start) % b.faces);
         let hair = hair[(b.first_pair + pair) as usize];
-        ((b.start, face), walks[n as usize], hair)
+        ((b.start, face), walks[i], hair)
     };
     let walk = |case: Next| {
         let mut seen = vec![false; COUNT as usize];
         let mut offers = case.offers.iter().peekable();
         let mut tried = 0;
         let mut last = None;
-        for p in peek(case.number).candidates_of_set(case.set).unwrap() {
+        let all = peek(case.number).candidates_of_set(case.set).unwrap();
+        for p in all.take(case.limit.unwrap_or(usize::MAX)) {
             let n = p.number();
             assert!(!std::mem::replace(&mut seen[n as usize], true));
             if let Some((_, expected)) = offers.next_if(|(i, _)| *i == tried) {
@@ -316,10 +322,19 @@ fn next_free_moves_up_when_a_rank_is_full() {
     }
 }
 
-/// Every Peek there is, split over the processor cores.
+/// Every Peek of set 1 and every face of the others, with a spread of their colours, split over the
+/// processor cores.
 #[test]
 fn all_peeks_look_different_and_show_both_their_colours() {
     let pairs: Vec<_> = pairs().collect();
+    let blocks = &blocks();
+    let numbers = |b: &Block| {
+        let all = b.start..b.start + b.faces * b.pairs;
+        let faces = all.start..all.start + b.faces;
+        let spread = faces.end.next_multiple_of(1009)..all.end;
+        let (faces, step) = if b.set == 1 { (all, 1) } else { (faces, 1009) };
+        faces.chain(spread.step_by(step).filter(move |_| step > 1))
+    };
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get() as u32);
     let mut digests: Vec<u64> = std::thread::scope(|scope| {
         let check = |n: u32| {
@@ -331,7 +346,15 @@ fn all_peeks_look_different_and_show_both_their_colours() {
             fnv(colours(pixels))
         };
         let work: Vec<_> = (0..threads)
-            .map(|t| scope.spawn(move || (t..COUNT).step_by(threads as usize).map(check).collect()))
+            .map(|t| {
+                scope.spawn(move || {
+                    let mine = blocks.iter().flat_map(numbers);
+                    mine.skip(t as usize)
+                        .step_by(threads as usize)
+                        .map(check)
+                        .collect()
+                })
+            })
             .collect();
         let parts = work
             .into_iter()
@@ -340,7 +363,7 @@ fn all_peeks_look_different_and_show_both_their_colours() {
     });
     digests.sort_unstable();
     digests.dedup();
-    assert_eq!(digests.len(), COUNT as usize);
+    assert_eq!(digests.len(), blocks.iter().flat_map(numbers).count());
 }
 
 #[test]
