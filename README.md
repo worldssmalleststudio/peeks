@@ -106,6 +106,14 @@ async function givePeek(user) {
 2,880,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
 Anyone can work out the id from the picture.
 
+## On your page
+
+- **Give it a thin line around it.** A light face on a light page, or dark hair on a dark page, can lose its outline. In CSS,
+  `outline: 1px solid rgb(128 128 128 / 0.4)` works on both. A `border` can take its room from the picture, and then the
+  squares are uneven.
+- **If anybody can see the page, make the number from a random account id.** From an email, somebody who guesses the address
+  can make the same Peek and see that they are right.
+
 ## Ranks
 
 Every Peek has four parts, and each part has its own chance and its own stars.

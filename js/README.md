@@ -76,7 +76,9 @@ motion.change(other); // ducks, and comes back as the other one
 
 - `peekMotion(number, show)` does the same for your own drawing: it calls `show(number, offset)` for every new frame, and
   `peekFrame(number, offset, size)` gives the pixels.
-- `peekMovingSvg(number, { size, title })` is an SVG that slides in once by itself, also inside an `<img>`.
+- `peekMovingSvg(number, { size, title })` is an SVG that slides in once by itself, also inside an `<img>`. It has a `<style>`
+  tag, which a strict content security policy blocks when the SVG is part of the page. Then it stands still. In an `<img>` it
+  still moves.
 
 Nothing runs while nothing moves. People who prefer reduced motion see the finished Peek at once.
 
