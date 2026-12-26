@@ -777,3 +777,12 @@ EYES = (
     ("Wink or twitch", 100, 1),
     ("Boom", 1, 5),
 )
+
+# The ranks, from the most common to the rarest. Name, chance and room.
+RANKS = (
+    ("Common", 578.1278412, 1287195),
+    ("Uncommon", 272.28924, 2160390),
+    ("Rare", 101.27532, 5942970),
+    ("Epic", 42.7471176, 6681960),
+    ("Mythic", 5.5604812, 9742800),
+)

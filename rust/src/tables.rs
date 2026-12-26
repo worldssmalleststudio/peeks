@@ -1,6 +1,6 @@
 // Written by design/settle.mjs. Do not change it by hand.
 
-use crate::{Accessory, Kind, Part, Track};
+use crate::{Accessory, Kind, Part, Rank, Track};
 
 /// Goes in front of every text before hashing.
 pub(crate) const SALT: &str = "v408931413:";
@@ -1001,4 +1001,13 @@ pub static EYES: [Part; 3] = [
     Part { name: "Both open", chance: 899, stars: 0 },
     Part { name: "Wink or twitch", chance: 100, stars: 1 },
     Part { name: "Boom", chance: 1, stars: 5 },
+];
+
+/// The ranks, from the most common to the rarest.
+pub static RANKS: [Rank; 5] = [
+    Rank { name: "Common", chance: 578.1278412, room: 1287195 },
+    Rank { name: "Uncommon", chance: 272.28924, room: 2160390 },
+    Rank { name: "Rare", chance: 101.27532, room: 5942970 },
+    Rank { name: "Epic", chance: 42.7471176, room: 6681960 },
+    Rank { name: "Mythic", chance: 5.5604812, room: 9742800 },
 ];

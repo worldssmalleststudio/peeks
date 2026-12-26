@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, WEAR, pairOf, partsOf, peekNumber, wears } from '../dist/index.js';
+import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, pairOf, partsOf, peekNumber, rankOf, wears } from '../dist/index.js';
 
 const total = 200_000;
 const faces = PEEK_COUNT / PAIRS.length;
@@ -21,6 +21,10 @@ function tally(size, values) {
   for (const v of values) counts[v]++;
   return counts;
 }
+
+test('200,000 inputs get the ranks at the promised odds', () => {
+  fits('ranks', tally(RANKS.length, numbers.map(rankOf)), RANKS.map((r) => r.chance));
+});
 
 test('200,000 inputs get each part at its own chance', () => {
   const parts = numbers.map(partsOf);

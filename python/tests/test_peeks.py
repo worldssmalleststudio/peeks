@@ -15,7 +15,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
-from peeks import COUNT, EYES, HEADS, PAIRS, POSES, SCHEME, WEAR, Peek
+from peeks import COUNT, EYES, HEADS, PAIRS, POSES, RANKS, SCHEME, WEAR, Peek
 
 VECTORS = json.loads((Path(__file__).parents[2] / "spec/vectors.json").read_text("utf-8"))
 FACES = COUNT // len(PAIRS)
@@ -80,13 +80,15 @@ class Vectors(unittest.TestCase):
             with self.subTest(case["note"]):
                 self.assertEqual(Peek.of(case["input"] * case.get("repeat", 1)).number, case["number"])
 
-    def test_one_picture_of_every_kind_with_its_parts(self):
+    def test_one_picture_of_every_kind_with_its_parts_stars_and_rank(self):
         for case in VECTORS["pictures"]:
             with self.subTest(case["number"]):
                 peek = Peek(case["number"])
                 for key, part in peek.parts._asdict().items():
                     self.assertEqual(part.name, case[key])
-                self.assertEqual(peek.wears, case["wears"])
+                self.assertEqual(
+                    (peek.wears, peek.stars, RANKS[peek.rank].name), (case["wears"], case["stars"], case["rank"])
+                )
                 self.assertEqual(colours(peek), [int(case["key"][c], 16) for c in "".join(case["rows"])])
                 self.assertEqual(peek.svg(), case["svg"])
 
@@ -131,11 +133,13 @@ class Api(unittest.TestCase):
         for number, size in ((161_000, 12), (161_000, 7), (COUNT - 1, 96), (5, 1), (90_000, 25)):
             self.assertEqual(read_png(Peek(number).png(size)), (size, size, Peek(number).rgba(size)))
 
-    def test_changing_colours_keeps_the_face(self):
+    def test_changing_colours_keeps_the_face_and_the_rank(self):
         peek = Peek.of("mia@example.com")
         other = peek.with_pair(90)
         self.assertEqual((other.pair, other.number % FACES), (90, peek.number % FACES))
         self.assertEqual(other.with_pair(peek.pair), peek)
+        for face in range(0, FACES, 97):
+            self.assertEqual(Peek(face).with_pair(90).rank, Peek(face).rank)
 
 
 class Spread(unittest.TestCase):
@@ -151,10 +155,11 @@ class Spread(unittest.TestCase):
         with ProcessPoolExecutor(os.cpu_count()) as pool:
             chunks = pool.map(sign_ups, (range(i, i + 5000) for i in range(0, 200_000, 5000)))
             everyone = [peek for some in chunks for peek in some]
-        pairs = [0] * sum(not pair.dark for pair in PAIRS)
+        ranks, pairs = [0] * len(RANKS), [0] * sum(not pair.dark for pair in PAIRS)
         parts = {id(part): 0 for part in (*POSES, *WEAR)}
         free_parts = {id(part): 0 for part in (*HEADS, *EYES)}
         for peek in everyone:
+            ranks[peek.rank] += 1
             pairs[peek.pair] += 1
             pose, wear, head, eyes = peek.parts
             parts[id(pose)] += 1
@@ -162,6 +167,7 @@ class Spread(unittest.TestCase):
             if pose is POSES[0] and wear is WEAR[0]:  # elsewhere head and eyes sometimes give way
                 free_parts[id(head)] += 1
                 free_parts[id(eyes)] += 1
+        self.fits(ranks, [rank.chance for rank in RANKS])
         self.fits(pairs, [1] * len(pairs))
         for counts, choices in ((parts, POSES), (parts, WEAR), (free_parts, HEADS), (free_parts, EYES)):
             self.fits([counts[id(part)] for part in choices], [part.chance for part in choices])

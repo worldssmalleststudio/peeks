@@ -1664,5 +1664,12 @@
   {"parts":[3,2,0,1],"accessory":16,"start":222453,"faces":1728,"stars":9},
   {"parts":[3,2,0,1],"accessory":17,"start":224181,"faces":48,"stars":9},
   {"parts":[3,2,1,0],"accessory":18,"start":224229,"faces":252,"stars":9}
+ ],
+ "ranks": [
+  {"name":"Common","chance":578.1278412,"room":1287195},
+  {"name":"Uncommon","chance":272.28924,"room":2160390},
+  {"name":"Rare","chance":101.27532,"room":5942970},
+  {"name":"Epic","chance":42.7471176,"room":6681960},
+  {"name":"Mythic","chance":5.5604812,"room":9742800}
  ]
 }

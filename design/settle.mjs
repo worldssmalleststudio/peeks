@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCESSORIES, COLOURS, LIGHT_PAIRS, LOOKS, PARTS, SALT, SHAPES, fitting,
+  ACCESSORIES, COLOURS, LIGHT_PAIRS, LOOKS, PARTS, RANKS, SALT, SHAPES, fitting, rankOfStars,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
@@ -86,6 +86,23 @@ each(PARTS.POSES, (pose) => each(PARTS.WEAR, (wear) => each(PARTS.HEADS, (head) 
   });
 }))));
 
+// ---------- ranks ----------
+
+// The chance of every kind, in millionths of a millionth, so the sums are exact.
+for (const k of kinds) k.weight = 0;
+PARTS.POSES.forEach((P, pose) => PARTS.WEAR.forEach((W, wear) => PARTS.HEADS.forEach((H, head) => PARTS.EYES.forEach((E, eyes) => {
+  const parts = fitting(pose, wear, head, eyes).join();
+  const fits = kinds.filter((k) => k.parts.join() === parts);
+  for (const k of fits) k.weight += (P.chance * W.chance * H.chance * E.chance) / fits.length;
+}))));
+
+const ranks = RANKS.map((name, i) => {
+  const mine = kinds.filter((k) => rankOfStars(k.stars) === i);
+  const add = (key) => mine.reduce((sum, k) => sum + k[key], 0);
+  const [chance, size] = [Math.round(add('weight')) / 1e9, add('size')];
+  return { name, chance, room: size * light };
+});
+
 // ---------- the tables of the spec ----------
 
 const looks = LOOKS.map((list) => list.map((look) => look.join('')));
@@ -108,6 +125,7 @@ const spec = {
   glasses,
   parts: PARTS,
   kinds: kinds.map((k) => ({ parts: k.parts, accessory: k.accessory < 0 ? null : k.accessory, start: k.start, faces: k.size, stars: k.stars })),
+  ranks,
 };
 /** JSON with everything short on one line. */
 function json(value, indent = '') {
@@ -152,6 +170,7 @@ const ABOUT = {
   wear: 'How special the thing is that a Peek wears.',
   headParts: 'The kinds of head.',
   eyes: 'The kinds of eyes.',
+  ranks: 'The ranks, from the most common to the rarest.',
 };
 const partLists = [
   ['POSES', ABOUT.poses], ['WEAR', ABOUT.wear], ['HEADS', ABOUT.headParts], ['EYES', ABOUT.eyes],
@@ -221,6 +240,16 @@ export interface Part {
   readonly stars: number;
 }`,
     ...partLists.map(([name, about, all]) => js(about, `${name}: readonly Part[] = ${list(all.map((p) => `{ name: ${quote(p.name)}, chance: ${p.chance}, stars: ${p.stars} }`))}`)),
+    `/** How rare a Peek is. */
+export interface Rank {
+  /** For people to read. It may be renamed, so compare positions in \`RANKS\`, not names. */
+  readonly name: string;
+  /** Chances out of 1,000 that a text gets this rank. */
+  readonly chance: number;
+  /** How many Peeks of this rank can be given out: every face in every light colour pair. */
+  readonly room: number;
+}`,
+    js(ABOUT.ranks, `RANKS: readonly Rank[] = ${list(ranks.map((r) => `{ name: ${quote(r.name)}, chance: ${r.chance}, room: ${r.room} }`))}`),
   ].join('\n'),
 );
 
@@ -232,7 +261,7 @@ writeFileSync(
   path('rust/src/tables.rs'),
   [
     '// Written by design/settle.mjs. Do not change it by hand.\n',
-    'use crate::{Accessory, Kind, Part, Track};\n',
+    'use crate::{Accessory, Kind, Part, Rank, Track};\n',
     rust(ABOUT.salt, `pub(crate) const SALT: &str = "${SALT}"`),
     rust('How many colour pairs there are.', `pub(crate) const PAIR_COUNT: u32 = ${COLOURS.length}`),
     rust(ABOUT.light, `pub(crate) const LIGHT_PAIRS: u32 = ${light}`),
@@ -254,6 +283,7 @@ writeFileSync(
     rust(ABOUT.kinds, `pub(crate) static KINDS: [Kind; ${kinds.length}] = [\n${lines(kinds.map((k) => `Kind::new([${k.parts.join(', ')}], ${k.accessory < 0 ? 'None' : `Some(${k.accessory})`}, ${k.start}, ${k.size})`), 2, '    ')}]`),
     rust('The faces of all kinds. A number is `pair * FACES + face`.', `pub(crate) const FACES: u32 = ${faces}`),
     ...partLists.map(([name, about, all]) => rust(about, `pub static ${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${p.chance}, stars: ${p.stars} }`))}`)),
+    rust(ABOUT.ranks, `pub static RANKS: [Rank; ${ranks.length}] = ${array(ranks.map((r) => `Rank { name: "${r.name}", chance: ${r.chance}, room: ${r.room} }`))}`),
   ].join('\n'),
 );
 
@@ -286,6 +316,7 @@ writeFileSync(
     python(`${ABOUT.kinds}\n# Pose, wear, head, eyes, accessory, first face and number of faces.`, `KINDS: tuple[tuple[int, int, int, int, int | None, int, int], ...] = ${tupled(kinds.map((k) => tuple([...k.parts, k.accessory < 0 ? 'None' : k.accessory, k.start, k.size])), 4)}`),
     python('The faces of all kinds. A number is `pair * FACES + face`.', `FACES = ${faces}`),
     ...partLists.map(([name, about, all]) => python(`${about} Name, chance and stars.`, `${name} = ${tupled(all.map((p) => tuple([double(p.name), p.chance, p.stars])))}`)),
+    python(`${ABOUT.ranks} Name, chance and room.`, `RANKS = ${tupled(ranks.map((r) => tuple([double(r.name), r.chance, r.room])))}`),
   ].join('\n'),
 );
 

@@ -31,8 +31,8 @@ export function pairOf(n: number): number {
 }
 
 /**
- * The same face in another colour pair. Store the number this returns. Somebody else can have it already, so check that
- * first if nobody may share.
+ * The same face, and so the same rank, in another colour pair. Store the number this returns. Somebody else can have
+ * it already, so check that first if nobody may share.
  */
 export function withPair(n: number, pair: number): number {
   checkNumber(n);

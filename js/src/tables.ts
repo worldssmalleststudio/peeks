@@ -568,3 +568,21 @@ export const EYES: readonly Part[] = [
   { name: 'Wink or twitch', chance: 100, stars: 1 },
   { name: 'Boom', chance: 1, stars: 5 },
 ];
+
+/** How rare a Peek is. */
+export interface Rank {
+  /** For people to read. It may be renamed, so compare positions in `RANKS`, not names. */
+  readonly name: string;
+  /** Chances out of 1,000 that a text gets this rank. */
+  readonly chance: number;
+  /** How many Peeks of this rank can be given out: every face in every light colour pair. */
+  readonly room: number;
+}
+/** The ranks, from the most common to the rarest. */
+export const RANKS: readonly Rank[] = [
+  { name: 'Common', chance: 578.1278412, room: 1287195 },
+  { name: 'Uncommon', chance: 272.28924, room: 2160390 },
+  { name: 'Rare', chance: 101.27532, room: 5942970 },
+  { name: 'Epic', chance: 42.7471176, room: 6681960 },
+  { name: 'Mythic', chance: 5.5604812, room: 9742800 },
+];

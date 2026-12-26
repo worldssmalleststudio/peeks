@@ -66,8 +66,8 @@ There are 28,509,087 Peeks, numbered from 0. `number / F` is the colour pair and
 somebody's colours, change the pair. Pairs from `lightPairs` on have a dark face. They are never given by name.
 
 A face belongs to the last kind whose `start` is not above it. The kind has the four parts, the `accessory` as a position in
-`accessories`, and the stars, which are those of its parts together. The names of parts are only
-labels and may change.
+`accessories`, and the stars, which are those of its parts together. 0, 1 and 2 stars are the first three `ranks`, 3 and 4
+the next, 5 or more the last. The names of parts and ranks are only labels and may change.
 
 ## 3. Drawing
 

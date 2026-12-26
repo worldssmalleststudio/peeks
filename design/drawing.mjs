@@ -301,3 +301,5 @@ export function fitting(pose, wear, head, eyes) {
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
   return [pose, wear, head, eyes];
 }
+export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
+export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

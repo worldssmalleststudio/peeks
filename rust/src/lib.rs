@@ -15,7 +15,7 @@ mod text;
 
 pub use svg::Svg;
 use tables::{ACCESSORIES, COLOURS, FACES, KINDS, LIGHT_PAIRS, PAIR_COUNT};
-pub use tables::{EYES, HEADS, POSES, WEAR};
+pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 
 /// The drawing scheme of this crate. Later ones will get new names.
 pub const SCHEME: &str = "v1";
@@ -41,6 +41,19 @@ impl Kind {
             accessory,
             start,
             size,
+        }
+    }
+
+    fn stars(&self) -> u32 {
+        let [pose, wear, head, eyes] = self.parts;
+        POSES[pose].stars + WEAR[wear].stars + HEADS[head].stars + EYES[eyes].stars
+    }
+
+    fn rank(&self) -> usize {
+        match self.stars() {
+            stars @ 0..=2 => stars as usize,
+            3 | 4 => 3,
+            _ => 4,
         }
     }
 }
@@ -88,6 +101,18 @@ pub struct Parts {
     pub head: &'static Part,
     /// One of [`EYES`].
     pub eyes: &'static Part,
+}
+
+/// How rare a Peek is. See [`RANKS`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct Rank {
+    /// For people to read. It may be renamed, so compare positions in [`RANKS`], not names.
+    pub name: &'static str,
+    /// Chances out of 1,000 that a text gets this rank.
+    pub chance: f64,
+    /// How many Peeks of this rank can be given out: every face in every light colour pair.
+    pub room: u32,
 }
 
 /// Two colours a person can choose. See [`pairs`].
@@ -155,8 +180,18 @@ impl Peek {
         self.kind().accessory.map(|i| ACCESSORIES[i].name)
     }
 
-    /// The same face in another colour pair, or `None` if there is no such pair. Somebody else can
-    /// have it already, so check that first if nobody may share.
+    /// How many stars this Peek has: those of its four parts together. Colours do not matter.
+    pub fn stars(self) -> u32 {
+        self.kind().stars()
+    }
+
+    /// Which rank this Peek has, as a position in [`RANKS`]. It follows from the stars.
+    pub fn rank(self) -> usize {
+        self.kind().rank()
+    }
+
+    /// The same face, and so the same rank, in another colour pair, or `None` if there is no such
+    /// pair. Somebody else can have it already, so check that first if nobody may share.
     pub const fn with_pair(self, pair: u32) -> Option<Self> {
         if pair < PAIR_COUNT {
             Some(Self(pair * FACES + self.0 % FACES))

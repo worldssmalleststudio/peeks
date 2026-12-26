@@ -1,4 +1,4 @@
-import { PAIRS, PEEK_COUNT, partsOf, peekPixels, wears } from '../dist/index.js';
+import { PAIRS, PEEK_COUNT, RANKS, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
 
 /** FNV-1a, 64-bit, over any list of whole numbers below 2^32. */
 export function fnv(values) {
@@ -39,7 +39,7 @@ export function picture(n) {
 /** Everything an app can read from a Peek besides its colours. */
 export function describe(n) {
   const parts = Object.entries(partsOf(n)).map(([key, part]) => [key, part.name]);
-  return { ...Object.fromEntries(parts), wears: wears(n) };
+  return { ...Object.fromEntries(parts), wears: wears(n), stars: starsOf(n), rank: RANKS[rankOf(n)].name };
 }
 
 /**

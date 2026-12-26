@@ -17,8 +17,8 @@ from ._draw import GRID, cells_at, draw, rectangles
 from ._numbers import SPACES, roller, whole
 
 __all__ = [
-    "COUNT", "EYES", "HEADS", "PAIRS", "POSES", "SCHEME", "WEAR",
-    "Pair", "Part", "Parts", "Peek",
+    "COUNT", "EYES", "HEADS", "PAIRS", "POSES", "RANKS", "SCHEME", "WEAR",
+    "Pair", "Part", "Parts", "Peek", "Rank",
 ]  # fmt: skip
 
 SCHEME = "v1"
@@ -49,6 +49,17 @@ class Parts(NamedTuple):
     """One of `EYES`."""
 
 
+class Rank(NamedTuple):
+    """How rare a Peek is."""
+
+    name: str
+    """For people to read. It may be renamed, so compare positions in `RANKS`, not names."""
+    chance: float
+    """Chances out of 1,000 that a text gets this rank."""
+    room: int
+    """How many Peeks of this rank can be given out: every face in every light colour pair."""
+
+
 class Pair(NamedTuple):
     """Two colours a person can choose."""
 
@@ -68,6 +79,8 @@ HEADS = tuple(Part(*row) for row in _t.HEADS)
 """The kinds of head."""
 EYES = tuple(Part(*row) for row in _t.EYES)
 """The kinds of eyes."""
+RANKS = tuple(Rank(*row) for row in _t.RANKS)
+"""The ranks, from the most common to the rarest."""
 PAIRS = tuple(
     Pair(f"#{hair:06x}", f"#{face:06x}", i >= _t.LIGHT_PAIRS) for i, (hair, face, *_) in enumerate(_t.COLOURS)
 )
@@ -75,6 +88,16 @@ PAIRS = tuple(
 
 _KIND_STARTS = [kind[5] for kind in _t.KINDS]
 _KINDS_BY_PARTS = {parts: tuple(kinds) for parts, kinds in groupby(_t.KINDS, lambda kind: kind[:4])}
+_KIND_STARS = [
+    POSES[pose].stars + WEAR[wear].stars + HEADS[head].stars + EYES[eyes].stars
+    for pose, wear, head, eyes, *_ in _t.KINDS
+]
+
+
+def _rank_of(stars: int) -> int:
+    return 4 if stars > 4 else 3 if stars > 2 else stars
+
+
 COUNT = len(PAIRS) * _t.FACES
 """How many different Peeks there are. Valid numbers are 0 to COUNT - 1."""
 
@@ -144,8 +167,18 @@ class Peek:
         accessory = _t.KINDS[self._kind][4]
         return None if accessory is None else _t.ACCESSORIES[accessory][0]
 
+    @property
+    def stars(self) -> int:
+        """How many stars this Peek has: those of its four parts together. Colours do not matter."""
+        return _KIND_STARS[self._kind]
+
+    @property
+    def rank(self) -> int:
+        """Which rank this Peek has, as a position in `RANKS`. It follows from the stars."""
+        return _rank_of(self.stars)
+
     def with_pair(self, pair: int) -> Peek:
-        """The same face in another colour pair.
+        """The same face, and so the same rank, in another colour pair.
 
         Somebody else can have it already, so check that first if nobody may share.
         """

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PAIRS, PEEK_COUNT, pairOf, peekNumber, peekSvg, withPair } from '../dist/index.js';
+import { PAIRS, PEEK_COUNT, pairOf, peekNumber, peekSvg, rankOf, withPair } from '../dist/index.js';
 import { colours, sample } from './helpers.js';
 
 const FACES = PEEK_COUNT / PAIRS.length;
@@ -19,11 +19,12 @@ test('all faces look different, and each shows both its colours', () => {
   assert.equal(seen.size, FACES);
 });
 
-test('changing colours keeps the face', () => {
+test('changing colours keeps the face and the rank', () => {
   const own = peekNumber('mia@example.com');
   const n = withPair(own, 90);
   assert.equal(pairOf(n), 90);
   assert.equal(withPair(n, pairOf(own)), own);
+  for (const n of numbers) if (rankOf(withPair(n, 90)) !== rankOf(n)) assert.fail(`Peek ${n}`);
 });
 
 test('the SVG draws the same picture as the pixels, without overlaps', () => {

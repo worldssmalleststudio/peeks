@@ -15,7 +15,7 @@ for (const { note, input, repeat = 1, number } of vectors.inputs) {
   test(`input: ${note}`, () => assert.equal(peekNumber(input.repeat(repeat)), number));
 }
 
-test('one picture of every kind, with its parts', () => {
+test('one picture of every kind, with its parts, stars and rank', () => {
   for (const { number, key, rows, svg, ...about } of vectors.pictures) {
     assert.deepEqual(describe(number), about);
     assert.deepEqual(picture(number), { key, rows });

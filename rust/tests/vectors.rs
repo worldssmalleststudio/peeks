@@ -1,5 +1,5 @@
 //! The same checks as js/test, on the same file: spec/vectors.json.
-use peeks::{pairs, Part, Peek, Svg, COUNT, EYES, HEADS, POSES, SCHEME, WEAR};
+use peeks::{pairs, Part, Peek, Svg, COUNT, EYES, HEADS, POSES, RANKS, SCHEME, WEAR};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -30,6 +30,8 @@ struct Picture {
     head: String,
     eyes: String,
     wears: Option<String>,
+    stars: u32,
+    rank: String,
     key: BTreeMap<char, String>,
     rows: Vec<String>,
     svg: String,
@@ -102,7 +104,7 @@ fn inputs() {
 }
 
 #[test]
-fn one_picture_of_every_kind_with_its_parts() {
+fn one_picture_of_every_kind_with_its_parts_stars_and_rank() {
     for case in vectors().pictures {
         let p = peek(case.number);
         let parts = p.parts();
@@ -110,6 +112,8 @@ fn one_picture_of_every_kind_with_its_parts() {
             [parts.pose, parts.wear, parts.head, parts.eyes].map(|part| part.name),
             [case.pose, case.wear, case.head, case.eyes]
         );
+        assert_eq!(p.stars(), case.stars);
+        assert_eq!(RANKS[p.rank()].name, case.rank);
         assert_eq!(p.wears(), case.wears.as_deref());
         let expected = drawn(&case.rows, &case.key);
         assert_eq!(
@@ -181,10 +185,11 @@ fn a_digest_of_every_face_matches_the_other_language() {
 }
 
 #[test]
-fn changing_colours_keeps_the_face() {
+fn changing_colours_keeps_the_face_and_the_rank() {
     let p = Peek::of("mia@example.com");
     let q = p.with_pair(90).unwrap();
     assert_eq!(q.pair(), 90);
+    assert!((0..faces()).all(|n| peek(n).with_pair(90).unwrap().rank() == peek(n).rank()));
     assert_eq!(p.number() % faces(), q.number() % faces());
     assert_eq!(q.with_pair(p.pair()), Some(p));
     assert_eq!(p.with_pair(pairs().len() as u32), None);
@@ -216,13 +221,16 @@ fn fits(what: &str, counts: &[u32], shares: &[f64]) {
 }
 
 #[test]
-fn inputs_get_parts_at_the_promised_odds_and_light_pairs_evenly() {
+fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
+    let mut ranks = [0; RANKS.len()];
     let mut by_pair = vec![0; pairs().filter(|p| !p.dark).count()];
     let mut parts = Vec::new();
     for p in sign_ups() {
+        ranks[p.rank()] += 1;
         by_pair[p.pair() as usize] += 1; // out of range if a dark pair is given
         parts.push(p.parts());
     }
+    fits("ranks", &ranks, &RANKS.map(|r| r.chance));
     fits("colour pairs", &by_pair, &vec![1.0; by_pair.len()]);
     let check = |what, list: &[Part], mine: Vec<&Part>| {
         let count = |part| mine.iter().filter(|&&p| p == part).count() as u32;
