@@ -22,14 +22,16 @@ let N = peekNumber(you.name);
 const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length > max ? c.slice(0, max - 1).join('') + '\u2026' : t; };
 
 /* anything not in here is said as it is, with an article */
-const WEAR_SAY = { wizard: 'a wizard hat', party: 'a party hat', cowboy: 'a cowboy hat', tophat: 'a top hat', propeller: 'a propeller cap', flowers: 'flowers', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', glasses3d: '3D glasses' };
+const WEAR_SAY = { wizard: 'a wizard hat', party: 'a party hat', cowboy: 'a cowboy hat', tophat: 'a top hat', propeller: 'a propeller cap', flowers: 'flowers', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', glasses3d: '3D glasses', patch: 'an eye patch', 'upside-down shoe': 'an upside-down shoe', 'classic shades': 'classic shades', aviators: 'aviators', 'round glasses': 'round glasses', 'ski goggles': 'ski goggles' };
+const DYE_SAY = { 'dyed half': 'hair in two colours', 'dyed tips': 'dyed tips' };
+const NO_EYES = new Set(['shades', 'glasses3d', 'classic shades', 'aviators', 'round glasses', 'ski goggles']);
 const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes'];
 function why(n) {
   const k = kindOf(n);
   const bits = [['Facing front', 'Turned sideways', 'Hanging upside down', 'Stepping in from the side'][k.p]];
   if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || 'a ' + k.wears));
-  if (k.h) bits.push('ears or a tuft'); else if (!k.w) bits.push('plain hair');
-  bits.push(k.wears === 'shades' || k.wears === 'glasses3d' ? 'eyes hidden' : EYES_SAY[k.e]);
+  if (k.h === 2) bits.push(DYE_SAY[k.wears] || 'a ' + k.wears); else if (k.h) bits.push('ears or a tuft'); else if (!k.w) bits.push('plain hair');
+  bits.push(NO_EYES.has(k.wears) ? 'eyes hidden' : k.wears === 'patch' ? 'one eye hidden' : EYES_SAY[k.e]);
   return bits.join(', ') + '.';
 }
 
@@ -679,8 +681,8 @@ onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.
 /* Four rolls. One plain face, with one thing changed at a time. */
 const ROLLS = [
   ['Which way in', POSES, [5553, 8953387, 22390107, 29107676]],
-  ['Wearing', WEAR, [5553, 3058244, 5673428]],
-  ['Head', HEADS, [5553, 2232157]],
+  ['Wearing', WEAR, [5553, 42757682, 43822202]],
+  ['Head', HEADS, [5553, 2232157, 333725303]],
   ['Eyes', EYES, [5553, 1802358, 2175907, 2188096]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {

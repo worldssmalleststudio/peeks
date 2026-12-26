@@ -617,7 +617,7 @@ const API = {
       ['peek.rank()', 'usize', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars()', 'u32', 'How many stars it has. They decide the rank.'],
       ['peek.parts()', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`.'],
-      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`.'],
+      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`, or how its hair is dyed, like `"dyed tips"`.'],
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
@@ -633,7 +633,7 @@ const API = {
       ['COUNT', 'u32', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
       ['set_for(&joined, &upgrades)', 'u32', 'The set for somebody who joined at that time, when you save no numbers.'],
       ['Peek::of_set(text, set)', 'Option<Peek>', 'Like `Peek::of`, with the designs up to that set. There are `Peek::from_id_of_set` and `candidates_of_set` too.'],
-      ['NEWEST_SET, DEFAULT_SET', 'u32', () => `The newest set, now ${NEWEST_SET}, and the one you get without asking: 1.`],
+      ['NEWEST_SET, DEFAULT_SET', 'u32', () => `The newest set, now ${NEWEST_SET}, and the one you get without asking: 2.`],
     ]],
     ['', 'No dependencies and no `std`, only `alloc`.'],
   ],
@@ -656,7 +656,7 @@ const API = {
       ['rankOf(number)', 'number', 'Which rank a Peek has, as a position in `RANKS`.'],
       ['starsOf(number)', 'number', 'How many stars a Peek has. They decide the rank.'],
       ['partsOf(number)', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`, each `{ name, chance, stars }`.'],
-      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`."],
+      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`, or how its hair is dyed, like `'dyed tips'`."],
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
@@ -691,8 +691,8 @@ const API = {
   ],
   pip: [
     ['Get a Peek', [
-      ['Peek.from_id(id, set=1)', 'Peek', 'For a user id that counts up: 0, 1, 2 and so on. All different until a rank is full.'],
-      ['Peek.of(text, set=1)', 'Peek', 'For an email, user id or other text.'],
+      ['Peek.from_id(id, set=2)', 'Peek', 'For a user id that counts up: 0, 1, 2 and so on. All different until a rank is full.'],
+      ['Peek.of(text, set=2)', 'Peek', 'For an email, user id or other text.'],
       ['Peek(number)', 'Peek', 'Brings back a saved number. Raises a `ValueError` if there is no such Peek.'],
       ['peek.number', 'int', 'What to save.'],
     ]],
@@ -711,12 +711,12 @@ const API = {
       ['peek.rank', 'int', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars', 'int', 'How many stars it has. They decide the rank.'],
       ['peek.parts', 'Parts', 'Its four parts: `pose`, `wear`, `head` and `eyes`.'],
-      ['peek.wears', 'str | None', 'What it wears, like `"crown"`.'],
+      ['peek.wears', 'str | None', 'What it wears, like `"crown"`, or how its hair is dyed, like `"dyed tips"`.'],
       ['POSES, WEAR, HEADS, EYES', '', 'All the choices for each part: `name`, `chance` and `stars`.'],
     ]],
     ['Find a free one', [
-      ['peek.next_free(is_taken, set=1)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
-      ['peek.candidates(set=1)', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
+      ['peek.next_free(is_taken, set=2)', 'Peek | None', 'The first Peek that is not taken, starting with this one.'],
+      ['peek.candidates(set=2)', 'Iterator[Peek]', 'The Peeks `next_free` tries, in order. For async checks.'],
     ]],
     ['Move it', [
       ['peek.frame(offset, size=12)', 'bytes', 'Like `rgba`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
