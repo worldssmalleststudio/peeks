@@ -73,15 +73,16 @@ async function givePeek(user) {
       await db.setPeek(user.id, number); // the column is UNIQUE
       return number;
     } catch (error) {
-      if (!db.isUniqueViolation(error)) throw error;
-      // Someone else took it a moment ago. Go round again.
+      // If someone else took it a moment ago, go round again. If not, something else is wrong.
+      if (!(await db.peekExists(number))) throw error;
     }
   }
 }
 ```
 
 - **Only your database can promise that a face is not shared.** Two people can sign up at the same moment and both be told
-  that a number is free, so the column needs a unique constraint and the code needs the retry.
+  that a number is free, so the column needs a unique constraint and the code needs the retry. Asking again if the number is
+  taken works with any database, but not inside a transaction: PostgreSQL, for one, answers nothing more there after an error.
 - `nextFree` asks about one number at a time. To ask your database only once, look up many together:
 
   ```js
