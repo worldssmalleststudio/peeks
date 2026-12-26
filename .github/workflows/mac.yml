@@ -1,0 +1,16 @@
+# Not for every change: GitHub has few Macs, and a job that never gets one would mark the change as failed.
+name: Mac
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  languages:
+    uses: ./.github/workflows/languages.yml
+    with:
+      os: '["macos-latest"]'
+      rust: '["stable"]'
+      python: '["3.14"]'
+      node: '[24]'

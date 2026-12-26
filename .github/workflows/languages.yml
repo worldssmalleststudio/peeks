@@ -1,0 +1,71 @@
+# The tests of the three packages, for ci.yml and mac.yml. The inputs are lists in JSON.
+name: Languages
+on:
+  workflow_call:
+    inputs:
+      os: { type: string, required: true }
+      rust: { type: string, required: true }
+      python: { type: string, required: true }
+      node: { type: string, required: true }
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        rust: ${{ fromJSON(inputs.rust) }}
+    runs-on: ${{ matrix.os }}
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal --component rustfmt,clippy --target thumbv7em-none-eabi
+      - run: cargo test --locked --all-features
+        working-directory: rust
+      - name: Builds without the png feature and without std
+        run: cargo build --locked --target thumbv7em-none-eabi
+        working-directory: rust
+      - if: matrix.rust == 'stable'
+        run: cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings
+        working-directory: rust
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        python: ${{ fromJSON(inputs.python) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -W error -m unittest discover tests -v
+        working-directory: python
+      - run: pip install ./python && cd / && python -c "from peeks import Peek; print(Peek.of('mia@example.com').svg())"
+  js:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        node: ${{ fromJSON(inputs.node) }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - name: Once with the oldest React that package.json promises
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm install --no-save react@18 react-dom@18
+      - run: npm test
+      - run: npm run demo
