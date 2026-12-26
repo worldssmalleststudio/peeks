@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 28,509,087 of them, the same on the web,
+A little pixel face for every person, made from their email or user id. There are 33,117,663 of them, the same on the web,
 [in Rust and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```js
@@ -29,7 +29,7 @@ number and its SVG take 7.2 KB, and what you do not import is left out.
 | `peekEdge(number)` | The edge it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
 | `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
 | `setFor(joined, upgrades)`, `NEWEST_SET` | The set for somebody who joined at that time, and the newest there is. |
-| `PEEK_COUNT` | 28,509,087. They fit in a 32-bit integer. |
+| `PEEK_COUNT` | 33,117,663. They fit in a 32-bit integer. |
 
 For a numeric user id that does not count up, use `peekNumber(String(id))`. Names of ranks and parts may change, so compare
 positions.

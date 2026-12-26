@@ -157,6 +157,12 @@ const hat = (variants) => (pair, variant) => {
 };
 const accented = (colours) => (pair, variant) => colours(accents(pair)[variant]);
 const PETALS = ['ff7eb0', WHITE, '8b6bf0'];
+const PANS = [
+  { S: 'a9b4c6', L: 'e6ecf5', D: '6f7b91', H: '4a5368' },
+  { S: 'e5383b', L: 'ff9c94', D: 'a81f2b', H: BLACK },
+  { S: '2f7bff', L: 'a9ccff', D: '1c4fb0', H: BLACK },
+];
+const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' };
 
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
@@ -266,6 +272,22 @@ export const ACCESSORIES = [
     colours: hat(['e5383b', '3f8cff', GOLD].map((A) => ({ K: BLACK, A }))),
     picture: ['...KKKKKK...', '...KKKKKK...', '...KKKKKK...', '...AAAAAA...', '.KKKKKKKKKK.'],
   },
+  {
+    name: 'cooking pot', wear: 2, variants: 3, colours: hat(PANS),
+    picture: ['............', '....SSSS....', '..HHLSSSHH..', '....LSSS....', '...DDDDDD...'],
+  },
+  {
+    name: 'saucepan', wear: 2, variants: 3, colours: hat(PANS),
+    picture: ['............', '............', '...LSSS.....', '...LSSSHHHH.', '..DDDDDD....'],
+  },
+  {
+    name: 'flower pot', wear: 2, variants: 1, colours: hat([CLAY]),
+    picture: ['............', '....TTTT....', '....LTTT....', '....LTTT....', '...DDDDDD...'],
+  },
+  {
+    name: 'potted plant', wear: 2, variants: 1, colours: hat([CLAY]),
+    picture: ['....GG.GG...', '.....GE.....', '...DDDDDD...', '....LTTT....', '....LTTT....'],
+  },
 ];
 
 // ---------- sets and blocks ----------
@@ -326,12 +348,12 @@ const [{ POSES, WEAR, HEADS, EYES }] = SETS;
 every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
   const parts = [pose, wear, head, eyes];
   if (fitting(...parts).join() !== parts.join()) return;
-  if (!wear) release(1, parts, null, 1);
-  if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 1);
-  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, 1);
-  if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 1);
+  if (!wear) release(1, parts, null, 2);
+  if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 2);
+  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, /flower pot|plant/.test(name) ? 1 : 2);
+  if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 2);
   // Only shades fit when stepping in.
-  if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 1);
+  if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 2);
 }))));
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];

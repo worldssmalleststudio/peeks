@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **28,509,087 different Peeks:** 224,481 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **33,117,663 different Peeks:** 260,769 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -115,8 +115,8 @@ given out before a rank is full.
 | Common | 0 | 58 in 100 | 1,287,195 |
 | Uncommon | 1 | 27 in 100 | 2,160,390 |
 | Rare | 2 | 10 in 100 | 5,942,970 |
-| Epic | 3 or 4 | 4.3 in 100 | 6,681,960 |
-| Mythic | 5 or more | 0.56 in 100 | 9,742,800 |
+| Epic | 3 or 4 | 4.3 in 100 | 8,823,720 |
+| Mythic | 5 or more | 0.56 in 100 | 11,774,160 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
