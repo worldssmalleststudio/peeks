@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { View, calm, copy, moving, onSeen, paintCode, rgba, sample, tile, wake } = PeeksKit;
+const { View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length, FACES = PEEK_COUNT / PAIRS.length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
@@ -87,11 +87,10 @@ wallCv.setAttribute('aria-hidden', 'true');
 wallEl.append(wallCv);
 const wallCx = wallCv.getContext('2d');
 const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
-const backOut = (t) => { const c = 2.1, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 19;
 let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
-let wallSeen = false, wallNear = false, wallDirty = false, wallActive = 0;
+let wallSeen = false, wallNear = false, wallDirty = false;
 
 const wall = PAIRS.map(({ hair, face }, i) => {
   const b = document.createElement('button');
@@ -146,18 +145,11 @@ function wallEnsureCanvas() {
 }
 
 function wallEnsurePixels(n) {
-  const faceKey = n - pairOf(n) * (PEEK_COUNT / PAIRS.length);
+  const faceKey = n - pairOf(n) * FACES;
   if (wallPaintedN === faceKey && wallPx) return;
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
   const pose = POSES.indexOf(partsOf(n).pose);
-  for (let i = 0; i < PAIRS.length; i++) {
-    const raw = peekPixels(withPair(n, i)), o = i * 144;
-    if (LITTLE) {
-      for (let p = 0, q = 0; p < 144; p++, q += 4) wallPx[o + p] = (0xFF000000 | (raw[q + 2] << 16) | (raw[q + 1] << 8) | raw[q]) >>> 0;
-    } else {
-      for (let p = 0, q = 0; p < 144; p++, q += 4) wallPx[o + p] = ((raw[q] << 24) | (raw[q + 1] << 16) | (raw[q + 2] << 8) | 0xFF) >>> 0;
-    }
-  }
+  for (let i = 0; i < PAIRS.length; i++) packPixels(withPair(n, i), wallPx, i * 144);
   if (pose === 2) wallFrom = 'top';
   else if (pose) {
     const hair = PAIR_HAIR[0];
@@ -227,7 +219,7 @@ function wallPaintAll() {
 
 const wallAnim = {
   step(now) {
-    if (!wallOut) { wallActive = 0; return false; }
+    if (!wallOut) return false;
     let minX = wallW, minY = wallH, maxX = 0, maxY = 0, active = 0;
     for (let i = 0; i < wall.length; i++) {
       const s = wall[i], p = s.plan;
@@ -248,7 +240,6 @@ const wallAnim = {
       if (t < 1) active++; else s.plan = null;
     }
     if (minX < maxX && minY < maxY) wallCx.putImageData(wallIm, 0, 0, minX, minY, maxX - minX, maxY - minY);
-    wallActive = active;
     return active > 0;
   },
 };
@@ -256,7 +247,6 @@ const wallAnim = {
 function wallHop(s) {
   if (!wallSeen || s.plan || s.off !== 0 || calm.matches || !wallEnsureCanvas()) return;
   s.plan = { kind: 'hop', start: performance.now(), ms: 260 };
-  wallActive++;
   wake(wallAnim);
 }
 
@@ -301,7 +291,7 @@ function drawWall(mode) {
     wallBlitTile(s);
   }
   wallCx.putImageData(wallIm, 0, 0);
-  if (anyActive) { wallActive = wall.length; wake(wallAnim); }
+  if (anyActive) wake(wallAnim);
   markWall();
 }
 function markWall() {
@@ -355,7 +345,6 @@ $('copy-line').addEventListener('click', () => copy($('copy-line'), $('line').te
 /* A stadium. User 0 is in the front row, drawn 8 screen pixels per Peek pixel; every row behind is smaller,
    always by a whole number, so no face is ever blurred. The far rows thin out in an ordered dither. */
 const DARK = rgba('#111113'), SEAT = rgba('#1F1F24');
-const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 const hasRIC = typeof requestIdleCallback === 'function';
 const crowd = { w: 0, h: 0, rows: [], seats: [], count: 0, at: 0, has: new Map(), done: false, started: false, show: -1, job: 0, idle: 0, counts: [0, 0, 0, 0, 0] };
 const ccv = $('crowd-cv'), ccx = ccv.getContext('2d', { alpha: false });
@@ -507,12 +496,7 @@ function dealSeat(i) {
   const v = peekNumberFromId(i), tier = rankOf(v);
   crowd.has.set(v, i); crowd.n[i] = v; crowd.tier[i] = tier; crowd.filled[i] = 1;
   crowd.counts[tier]++;
-  const raw = peekPixels(v), px = crowd.px, o = i * 144;
-  if (LITTLE) {
-    for (let p = 0, q = 0; p < 144; p++, q += 4) px[o + p] = (0xFF000000 | (raw[q + 2] << 16) | (raw[q + 1] << 8) | raw[q]) >>> 0;
-  } else {
-    for (let p = 0, q = 0; p < 144; p++, q += 4) px[o + p] = ((raw[q] << 24) | (raw[q + 1] << 16) | (raw[q + 2] << 8) | 0xFF) >>> 0;
-  }
+  packPixels(v, crowd.px, i * 144);
   const on = crowd.show < 0 || tier === crowd.show;
   crowd.lit[i] = on ? 1 : 0;
   sit(i, on);

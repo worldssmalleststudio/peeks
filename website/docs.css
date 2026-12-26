@@ -4,8 +4,8 @@
 .docs code { font-size: 0.92em; font-weight: 500; }
 .page { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: 0 clamp(24px, 3vw, 64px); padding: 64px var(--gut) 0; }
 .toc { position: sticky; top: 64px; align-self: start; display: grid; padding: clamp(40px, 4.4vw, 84px) 0 24px; }
-.toc a { position: relative; padding: 7px 0 7px 18px; font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--soft); text-decoration: none; }
-.toc a { transition: color 160ms; } .toc a[aria-current] { color: var(--ink); }
+.toc a { position: relative; padding: 7px 0 7px 18px; font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--soft); text-decoration: none; transition: color 160ms; }
+.toc a[aria-current] { color: var(--ink); }
 .toc .dot { position: absolute; left: 0; top: 0; width: 8px; height: 8px; background: var(--ink); will-change: transform; transition: transform 280ms var(--out); }
 .still .toc .dot, .still .mark { transition: none; }
 @media (hover: hover) { .toc a:hover { color: var(--ink); } }
@@ -41,16 +41,15 @@
 
 /* code */
 .block { background: var(--carbon); color: var(--on-dark); min-width: 0; }
-.block .langs { display: flex; gap: 22px; padding: 0 20px; }
+.block .langs { position: relative; display: flex; gap: 22px; padding: 0 20px; }
 .block .langs button { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; min-height: 52px; color: #96969C; transition: color 160ms; }
 .block .langs button[aria-selected=true] { color: var(--on-dark); }
-.block .langs { position: relative; } .mark { position: absolute; left: 0; bottom: 0; width: 100px; height: 4px; background: var(--yellow); transform-origin: 0 0; will-change: transform; transition: transform 260ms cubic-bezier(0.34, 1.35, 0.64, 1); pointer-events: none; }
+.mark { position: absolute; left: 0; bottom: 0; width: 100px; height: 4px; background: var(--yellow); transform-origin: 0 0; will-change: transform; transition: transform 260ms cubic-bezier(0.34, 1.35, 0.64, 1); pointer-events: none; }
 @media (hover: hover) { .block .langs button:hover { color: var(--on-dark); } }
 .block :focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
 .block .cmd code { font-size: clamp(16px, 1.1vw, 20px); font-weight: 600; }
 .block .src { padding: 22px 20px 26px; }
-.block .src pre { font-size: clamp(14px, 0.86vw, 17px); } .block .src code { font-size: 1em; font-weight: 400; }
-.block .src pre { padding-right: 0; }
+.block .src pre { font-size: clamp(14px, 0.86vw, 17px); padding-right: 0; } .block .src code { font-size: 1em; font-weight: 400; }
 .block .src .act { top: 12px; background: #1D1D21; padding-left: 10px; }
 .pairs + .block { margin-top: 28px; }
 .shown { display: flex; align-items: center; gap: 18px; padding: 18px 20px; background: var(--carbon); font-size: 15px; color: var(--soft-dark); }
@@ -66,7 +65,6 @@
 .grid .few { display: flex; gap: 6px; } .grid .few canvas { width: 48px; height: 48px; }
 .grid .dim { color: var(--soft); font-weight: 400; }
 .rolls4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(20px, 2.4vw, 48px); margin-top: clamp(28px, 3vw, 56px); }
-.rolls4 h3 { margin: 0 0 4px; }
 .rolls4 .grid td { padding: 9px 12px 9px 0; font-weight: 400; } .rolls4 .grid td:not(:first-child) { text-align: right; white-space: nowrap; } .rolls4 .grid td:last-child { padding-right: 0; color: var(--soft); width: 5.4em; }
 
 /* colour pairs */
@@ -86,7 +84,6 @@
 .api { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
 .api dt, .api dd { margin: 0; padding: 13px 24px 13px 0; box-shadow: inset 0 1px 0 var(--line); min-width: 0; }
 .api dt { overflow-wrap: anywhere; } .api dt code { font-size: 15px; font-weight: 600; } .api dt span { color: var(--soft); font: 400 15px/1.5 var(--mono); }
-.api h3 { grid-column: 1 / -1; margin: 28px 0 10px; }
 
 @media (min-width: 1700px) { .page { font-size: 18px; } }
 /* eight in a row, or two rows of four */
@@ -103,7 +100,6 @@
   .rolls4, .api { grid-template-columns: minmax(0, 1fr); }
   .api dd { box-shadow: none; padding-top: 0; margin-top: -6px; }
   .grid td, .grid th { padding-right: 16px; }
-  .block .src .act { margin-top: 0; }
   .faces { gap: 14px 10px; } .faces[data-ids] canvas { width: 72px; height: 72px; } .faces[data-ids] { display: grid; grid-template-columns: repeat(4, 72px); justify-content: space-between; }
   .scroll { overflow: visible; } .scroll .grid, .scroll tbody { display: block; } .scroll thead { display: none; }
   .scroll tr { display: grid; gap: 6px; padding: 16px 0; box-shadow: inset 0 1px 0 var(--line); }

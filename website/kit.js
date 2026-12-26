@@ -189,5 +189,5 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
-return { LITTLE, View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+return { View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

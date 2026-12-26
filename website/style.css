@@ -5,7 +5,7 @@
 
 :root {
   --paper: #F7F7F5; --white: #FFFFFF; --ink: #141416; --soft: #5C5C61; --line: #DDDDD8;
-  --carbon: #111113; --carbon-2: #18181B; --on-dark: #F4F4F2; --soft-dark: #A3A3A8;
+  --carbon: #111113; --on-dark: #F4F4F2; --soft-dark: #A3A3A8;
   --yellow: #F5E027; --yellow-deep: #C9B500;
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --gut: clamp(20px, 2.5vw, 48px);
@@ -84,7 +84,7 @@ h1 { font-size: clamp(48px, 16.4cqw, 190px); line-height: 0.92; letter-spacing: 
 .field::before { content: ''; position: absolute; inset: 2px; background: var(--white); }
 .field input { position: relative; width: 100%; height: 100%; border: 0; background: none; padding: 0 20px; font-size: 32px; font-weight: 500; letter-spacing: -0.03em; outline: 0; }
 .field input::placeholder { color: #75757A; }
-.field:focus-within::before { inset: 4px; box-shadow: none; }
+.field:focus-within::before { inset: 4px; }
 .read { --u: calc(var(--side) / 12); position: absolute; z-index: 1; left: calc(100% - var(--u) * 1.4); bottom: calc(var(--u) * 0.5); width: max-content; max-width: calc(var(--u) * 5.8); padding: 16px 24px 18px 20px; pointer-events: none; box-shadow: 0 1px 2px rgb(20 20 22 / 0.14), 0 18px 36px -14px rgb(20 20 22 / 0.34); }
 .read::after { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--rim) var(--rim), calc(100% - var(--rim)) var(--rim), calc(100% - var(--rim)) calc(100% - var(--rim)), var(--rim) calc(100% - var(--rim)), var(--rim) var(--rim)); }
 .read-rank { display: flex; align-items: baseline; gap: 14px; font-size: 28px; letter-spacing: -0.03em; line-height: 1.2; }
@@ -167,7 +167,7 @@ section[id] { scroll-margin-top: 64px; }
 .filter::after { top: auto; height: var(--rim); }
 .filter:not(.stuck)::before, .filter:not(.stuck)::after { display: none; }
 .filter.stuck button { color: #DEDEE1; } .filter.stuck button[aria-pressed=true] { color: var(--on-dark); }
-.filter button { display: flex; align-items: baseline; gap: 8px; min-height: 48px; padding: 0; font-weight: 500; color: var(--soft-dark); box-shadow: inset 0 0 0 var(--yellow); transition: color 120ms, box-shadow 140ms var(--out); align-items: center; }
+.filter button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; font-weight: 500; color: var(--soft-dark); box-shadow: inset 0 0 0 var(--yellow); transition: color 120ms, box-shadow 140ms var(--out); }
 .filter b { font-weight: 500; font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: left; }
 .filter button[aria-pressed=true] { color: var(--on-dark); box-shadow: inset 0 -4px 0 var(--yellow); }
 @media (hover: hover) { .filter button:hover { color: var(--on-dark); } }
