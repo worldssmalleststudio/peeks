@@ -11,7 +11,7 @@ from typing import Any, Literal, NamedTuple
 from urllib.parse import quote
 
 from . import _tables as _t
-from ._blocks import BY_PARTS, WALKS, Block, block_of, number_at, position_of, same_drawing
+from ._blocks import BY_PARTS, DYED_HAIR, WALKS, Block, block_of, number_at, position_of, same_drawing
 from ._draw import GRID, cells_at, draw, move, rectangles
 from ._numbers import SPACES, roller, shuffle, whole
 
@@ -135,6 +135,8 @@ class Peek:
             return i
 
         pose, wear, head, eyes = map(choose, _t.CHANCES[set - 1])
+        if head == 2 and (pose or wear or eyes == 2):
+            head = 0  # dyed hair is for a Peek that wears nothing and just looks in
         if wear == 1:
             head = 0  # small things need flat hair
         if wear == 0 and pose in (1, 2):
@@ -212,8 +214,10 @@ class Peek:
 
     @property
     def wears(self) -> str | None:
-        """What this Peek wears, for example `"crown"`. Colours do not matter."""
+        """What this Peek wears, for example `"crown"`, or how its hair is dyed. Colours do not matter."""
         accessory = self._block.accessory
+        if accessory <= DYED_HAIR:
+            return _t.DYED[DYED_HAIR - accessory][0]
         return None if accessory < 0 else _t.ACCESSORIES[accessory][0]
 
     @property

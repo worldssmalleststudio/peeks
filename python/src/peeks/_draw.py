@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 
 from . import _tables as _t
-from ._blocks import CAT_MOUTH, NOTHING, Block
+from ._blocks import CAT_MOUTH, DYED_HAIR, NOTHING, Block
 
 GRID = 12
 
 # The haircuts with room below them for Boom, and for UwU or a cat mouth.
 _FOR_BOOM = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
 _FOR_CATS = tuple(shape for shape in _t.HAIRCUTS if max(shape[1:11]) < "7")
+# The ones that can be dyed, also with enough hair in every column.
+_FOR_DYE = tuple(shape for shape in _FOR_CATS if min(shape) > "2")
 _HAIRCUTS = (_t.HAIRCUTS, _t.HAIRCUTS, _FOR_BOOM, _FOR_CATS)
 # Without an accessory, ordinary eyes with a cat mouth have a block of their own.
 _CAT_LOOKS = tuple(look for look in _t.LOOKS[0] if look[3] > 4)
@@ -31,7 +33,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     """Draws a Peek as 144 cells, row by row. The pair and the face are positions in the block.
 
     Each is an index into the colours: 0 hair, 1 face, 2 ink, 3 cheek, 4 tongue, and from 5 on the colours of the
-    accessory.
+    accessory or the dye.
     """
     pose, _, head, sort = block.parts
     accessory = block.accessory
@@ -46,6 +48,8 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
 
     side = digit(2) if pose == 1 else 0
     own: tuple[int, ...] = ()
+    dye: list[int] = []
+    pair += block.first_pair
     over = _t.ACCESSORIES[accessory][1] if accessory >= 0 else 0
     if over:
         shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _t.HEAD_SHAPES)[head]
@@ -89,7 +93,19 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         _body(cells, shape, down)
         _face(cells, 2, 7, 5 + down, eyes, cheeks, mouth)
     else:
-        if head:
+        if accessory <= DYED_HAIR:
+            way = DYED_HAIR - accessory
+            pattern = digit(_t.DYED[way][1])
+            top, least = _body(cells, _FOR_DYE[digit(len(_FOR_DYE))]), 0
+            which = digit(4)
+            dyed = _dyed(way, pattern, top)
+            _put(cells, dyed, 5)
+            dyes = _t.DYE_OF[pair]
+            # White comes first, and would vanish into a white page at the edge.
+            if dyes[0] == 0 and any(i % GRID in (0, 11) for i in dyed):
+                which += 1
+            dye = [_t.DYES[dyes[which]]]
+        elif head:
             i = digit(len(_t.HEAD_SHAPES[1]))
             down = digit(3)
             top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
@@ -120,13 +136,12 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         if n:
             _mirror(cells)
 
-    pair += block.first_pair
     colours = list(_t.COLOURS[pair])
     for track in own:
         # one colour for everyone, or one per pair
         each = _t.TRACKS[track]
         colours.append(each[0 if len(each) == 1 else pair])
-    return colours, cells
+    return colours + dye, cells
 
 
 def _body(cells: bytearray, shape: str, down: int = 0) -> list[int]:
@@ -135,6 +150,23 @@ def _body(cells: bytearray, shape: str, down: int = 0) -> list[int]:
     for x, row in enumerate(top):
         cells[row * GRID + x :: GRID] = b"\1" * (GRID - row)
     return top
+
+
+def _dyed(way: int, pattern: int, top: list[int]) -> list[int]:
+    """The cells that are dyed in one of the patterns of a way in `DYED`. The face starts at a row in each column."""
+    if way == 0:  # a stripe
+        if pattern < GRID:
+            return list(range(pattern, top[pattern] * GRID, GRID))
+        # two columns wide: straight, or slanted to one side or the other
+        kind, left = divmod(pattern - GRID, 11)
+        slant = (0, 1, -1)[kind]
+        cells = ((x, y) for y in range(GRID) for x in (left + slant * (y // 2), left + slant * (y // 2) + 1))
+        return [y * GRID + x for x, y in cells if 0 <= x < GRID and y < top[x]]
+    if way == 1:  # a patch
+        return [y * GRID + x for x in range(pattern, pattern + 3) for y in range(1 if x == pattern + 1 else 2, top[x])]
+    if way == 2:  # half
+        return [y * GRID + x for x in range(6 * pattern, 6 * pattern + 6) for y in range(top[x])]
+    return [y * GRID + x for x, end in enumerate(top) for y in range(end - (2 if end > 4 else 1), end)]
 
 
 def _face(cells: bytearray, a: int, b: int, y: int, eyes: int, cheeks: int, mouth: int) -> None:
