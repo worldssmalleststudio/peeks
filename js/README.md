@@ -72,6 +72,13 @@ const choices = pairsOf(number).map((pair) => withPair(number, pair));
 
 Draw the choices, and save the number that was picked. The face and the rank stay the same.
 
+## Keep everybody's face
+
+New designs come in sets, and a number always gives the same picture. So save the number at sign-up and draw from that. If
+you save nothing, pass the set: `peekNumber(user.email, setFor(user.joined, UPGRADES))`, or `<Peek name={user.email} set={2} />`
+in React. Without one it is set 1, until a new major version, or a new 0.x before 1.0.
+[More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
+
 ## Nobody shares a face
 
 Two people can get the same Peek, so your app has to look in its own database.

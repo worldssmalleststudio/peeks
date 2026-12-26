@@ -122,9 +122,28 @@ given out before a rank is full.
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
 
-## Will my face ever change?
+## Keep everybody's face
 
-Until the first release, it might. After that, no: new designs come in sets, and a number always gives the same picture.
+New designs will come. Each release of them is a **set**, and a new set never changes a number that already exists. How
+people keep their face depends on what your app remembers, best first:
+
+1. **Save the number at sign-up, and draw from it.** It gives the same picture forever, in every later version. You need this
+   anyway if nobody may share a face.
+2. **If you save nothing, pass the set.** People who joined before your app upgraded get set 1, and later people the newest.
+   `setFor` works it out from the day somebody joined and the days your own app upgraded:
+
+   ```js
+   import { peekNumber, setFor } from 'peeks';
+
+   const UPGRADES = []; // when this app went over to set 2, then to set 3: ['2027-03-01']
+   const number = peekNumber(user.email, setFor(user.joined, UPGRADES));
+   ```
+
+   Those are the dates of your app, not of a Peeks release. Nobody but you knows them.
+3. **If you pass only a name, you get set 1**, and that stays so until a new major version, or a new 0.x version as long as
+   there is no 1.0. Other updates never change a face, but nobody gets the new designs either. A name alone cannot tell old and new people apart.
+
+Until the first release, faces may still change. There is only one set so far.
 
 ## Working on Peeks
 

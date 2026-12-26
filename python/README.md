@@ -31,6 +31,22 @@ peek = Peek.of("mia@example.com")
 choices = [peek.with_pair(pair) for pair in peek.pairs]
 ```
 
+## Keep everybody's face
+
+New designs come in sets, and a number always gives the same picture. So save the number at sign-up and draw from that. If
+you save nothing, pass the set:
+
+```python
+from datetime import date
+from peeks import Peek, set_for
+
+UPGRADES = []  # when your app went over to set 2, then to set 3
+peek = Peek.of("mia@example.com", set_for(date(2026, 12, 31), UPGRADES))
+```
+
+Without one it is set 1, until a new major version, or a new 0.x before 1.0.
+[More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
+
 ## Nobody shares a face
 
 Two people can get the same Peek, so your app has to look in its own database. `next_free` goes through the others of the

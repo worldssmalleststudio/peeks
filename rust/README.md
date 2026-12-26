@@ -33,6 +33,22 @@ let choices: Vec<Peek> = peek.pairs().filter_map(|pair| peek.with_pair(pair)).co
 assert_eq!(choices.len(), 127);
 ```
 
+## Keep everybody's face
+
+New designs come in sets, and a number always gives the same picture. So save the number at sign-up and draw from that. An
+`i32` is large enough. If you save nothing, pass the set:
+
+```rust
+use peeks::{set_for, Peek};
+
+let upgrades = []; // when your app went over to set 2, then to set 3
+let peek = Peek::of_set("mia@example.com", set_for(&"2026-12-31", &upgrades)).unwrap();
+assert_eq!(peek, Peek::of("mia@example.com"));
+```
+
+Without one it is set 1, until a new major version, or a new 0.x before 1.0.
+[More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
+
 ## Nobody shares a face
 
 Two people can get the same Peek, so your app has to look in its own database. `next_free` goes through the others of the
