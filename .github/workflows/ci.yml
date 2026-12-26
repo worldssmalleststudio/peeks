@@ -1,0 +1,79 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        rust: ['1.85', stable] # the first is the oldest one Cargo.toml promises
+    runs-on: ${{ matrix.os }}
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal --component rustfmt,clippy --target thumbv7em-none-eabi
+      - run: cargo test --locked --all-features
+        working-directory: rust
+      - name: Builds without the png feature and without std
+        run: cargo build --locked --target thumbv7em-none-eabi
+        working-directory: rust
+      - if: matrix.rust == 'stable'
+        run: cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings
+        working-directory: rust
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.11', '3.14']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -W error -m unittest discover tests -v
+        working-directory: python
+      - run: pip install ./python && cd / && python -c "from peeks import Peek; print(Peek.of('mia@example.com').svg())"
+  js:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24]
+        include:
+          - { os: ubuntu-latest, node: 22, react: 18 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - if: matrix.react
+        run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
+      - run: npm test
+      - run: npm run demo
+  tables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: js
+      - name: The tables, vectors and picture are what the design gives
+        run: node design/settle.mjs && git diff --exit-code
