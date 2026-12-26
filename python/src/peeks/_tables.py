@@ -223,10 +223,12 @@ LOOKS = (
 )
 
 # What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.
-# The name, the picture, the one for stepping in, and for each variant the tracks of its letters.
-ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
+# The name, what it goes over (1 the eyes, with a crooked smile below, 2 the eyes, 3 one eye), the picture, the one for
+# stepping in, and for each variant the tracks of its letters.
+ACCESSORIES: tuple[tuple[str, int, str, str, tuple[tuple[int, ...], ...]], ...] = (
     (
         "shades",
+        1,
         (
             "............"
             "............"
@@ -259,6 +261,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "glasses3d",
+        1,
         (
             "............"
             "............"
@@ -278,6 +281,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "ninja",
+        0,
         (
             "............"
             "aaaaaaaaaaaa"
@@ -297,6 +301,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "bow",
+        0,
         (
             "............"
             "......aa.aa."
@@ -316,6 +321,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "flower",
+        0,
         (
             "............"
             "..a........."
@@ -335,6 +341,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "sprout",
+        0,
         (
             "............"
             "...a...aa..."
@@ -354,6 +361,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "beanie",
+        0,
         (
             ".....aa....."
             "...bbbbbb..."
@@ -373,6 +381,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "headband",
+        0,
         (
             "............"
             "............"
@@ -392,6 +401,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "party",
+        0,
         (
             "aaaaabbaaaaa"
             "aaaaaccaaaaa"
@@ -411,6 +421,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "chick",
+        0,
         (
             "aaaaabbbaaaa"
             "aaaaabcbdaaa"
@@ -430,6 +441,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "star",
+        0,
         (
             "aaaaaaaabaaa"
             "aaaaaaabbbaa"
@@ -449,6 +461,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "crown",
+        0,
         (
             "............"
             "..a..aa..a.."
@@ -468,6 +481,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "wizard",
+        0,
         (
             "aaaaaabbbaaa"
             "aaaabbcbbaaa"
@@ -487,6 +501,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "halo",
+        0,
         (
             "....aaaa...."
             "..aa....aa.."
@@ -506,6 +521,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "flames",
+        0,
         (
             ".....a......"
             "...a.ba.a..."
@@ -525,6 +541,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "frog",
+        0,
         (
             "abbbaaaabbba"
             "abcdaaaadcba"
@@ -544,6 +561,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "flowers",
+        0,
         (
             "aaaaaaaaaaaa"
             "aaaaaaaaaaaa"
@@ -563,6 +581,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "propeller",
+        0,
         (
             "aabbbccdddaa"
             "aaaaaccaaaaa"
@@ -582,6 +601,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "cowboy",
+        0,
         (
             "aaabbaabbaaa"
             "aaabbbbbbaaa"
@@ -601,6 +621,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "tophat",
+        0,
         (
             "aaabbbbbbaaa"
             "aaabbbbbbaaa"
@@ -620,6 +641,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "cooking pot",
+        0,
         (
             "aaaaaaaaaaaa"
             "aaaabbbbaaaa"
@@ -639,6 +661,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "saucepan",
+        0,
         (
             "aaaaaaaaaaaa"
             "aaaaaaaaaaaa"
@@ -658,6 +681,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "flower pot",
+        0,
         (
             "aaaaaaaaaaaa"
             "aaaabbbbaaaa"
@@ -677,6 +701,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "potted plant",
+        0,
         (
             "aaaabbabbaaa"
             "aaaaabcaaaaa"
@@ -696,6 +721,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "sock",
+        0,
         (
             "aaaabbbbccaa"
             "aaaacbbbccaa"
@@ -715,6 +741,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "fried egg",
+        0,
         (
             "aaaaaaaaaaaa"
             "aaaaaaaaaaaa"
@@ -734,6 +761,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "shoe",
+        0,
         (
             "aaaaaaaaaaaa"
             "aabbbaaaaaaa"
@@ -753,6 +781,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "upside-down shoe",
+        0,
         (
             "aaaaaaaaaaaa"
             "aaabbbbbbbba"
@@ -772,6 +801,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "traffic cone",
+        0,
         (
             "aaaaabbaaaaa"
             "aaaaabbaaaaa"
@@ -791,6 +821,7 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
     ),
     (
         "cat",
+        0,
         (
             "aaaaaaaaaaaa"
             "abaaaaacaaca"
@@ -812,9 +843,6 @@ ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (
 
 # The one that covers all but the eyes.
 NINJA = 2
-
-# The ones before this are glasses, which go on any head and hide the eyes.
-GLASSES = 2
 
 # The colours of accessories: one for everyone, or one per pair.
 TRACKS: tuple[tuple[int, ...], ...] = (

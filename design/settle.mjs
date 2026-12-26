@@ -385,14 +385,13 @@ writeFileSync(
     python(ABOUT.cuts, `CUTS = ${tupled(SHAPES.cuts.map(double), 6)}`),
     python(ABOUT.looks, `LOOKS = (\n${LOOKS.map((l) => `    (\n${lines(l.map(tuple), 8, '        ')}    ),\n`).join('')})`),
     python(
-      `${ABOUT.accessories}\n# The name, the picture, the one for stepping in, and for each variant the tracks of its letters.`,
-      `ACCESSORIES: tuple[tuple[str, str, str, tuple[tuple[int, ...], ...]], ...] = (\n${accessories.map((a) => {
+      `${ABOUT.accessories}\n# The name, what it goes over (1 the eyes, with a crooked smile below, 2 the eyes, 3 one eye), the picture, the one for\n# stepping in, and for each variant the tracks of its letters.`,
+      `ACCESSORIES: tuple[tuple[str, int, str, str, tuple[tuple[int, ...], ...]], ...] = (\n${accessories.map((a) => {
         const picture = (p) => `        (\n${rowsOf(p).map((r) => `            "${r}"`).join('\n')}\n        ),\n`;
-        return `    (\n        "${a.name}",\n${picture(a.picture)}${a.stepping ? picture(a.stepping) : '        "",\n'}        ${tuple(a.variants.map(tuple))},\n    ),\n`;
+        return `    (\n        "${a.name}",\n        ${a.over},\n${picture(a.picture)}${a.stepping ? picture(a.stepping) : '        "",\n'}        ${tuple(a.variants.map(tuple))},\n    ),\n`;
       }).join('')})`,
     ),
     python(ABOUT.ninja, `NINJA = ${ninja}`),
-    python(ABOUT.glasses, `GLASSES = ${glasses}`),
     python('The colours of accessories: one for everyone, or one per pair.', `TRACKS: tuple[tuple[int, ...], ...] = ${tupled(allTracks.map(([colours, pairs]) => tuple((pairs.length ? pairs.map((i) => colours[i]) : colours).map(hex))))}`),
     python(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     python(ABOUT.count, `COUNT = ${peeks}`),

@@ -23,7 +23,7 @@ _NINJA_LOOKS = tuple(look for look in _t.LOOKS[1] if look[2:] == (0, 1))
 # The cells of each accessory, as an index and a colour.
 _PICTURES = tuple(
     tuple(tuple((i, ord(letter) - 97 + 5) for i, letter in enumerate(picture) if letter != ".") for picture in pictures)
-    for _, *pictures, _ in _t.ACCESSORIES
+    for _, _, *pictures, _ in _t.ACCESSORIES
 )
 
 
@@ -46,21 +46,25 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
 
     side = digit(2) if pose == 1 else 0
     own: tuple[int, ...] = ()
-    if 0 <= accessory < _t.GLASSES:
+    over = _t.ACCESSORIES[accessory][1] if accessory >= 0 else 0
+    if over:
         shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _t.HEAD_SHAPES)[head]
-        _body(cells, shapes[digit(len(shapes))])
-        own = _t.ACCESSORIES[accessory][3][0]
+        _body(cells, shapes[digit(len(shapes))].replace("7", "6"))
+        variants = _t.ACCESSORIES[accessory][4]
+        own = variants[digit(len(variants))]
         for i, colour in _PICTURES[accessory][stepping]:
             cells[i] = colour
         cheeks, mouth = divmod(digit(9) + 1, 5)  # never neither
         if stepping:
-            _lower_face(cells, 2, 7, 9, cheeks, mouth, crooked=True)
+            _lower_face(cells, 2, 7, 9, cheeks, mouth, over)
         else:
-            _lower_face(cells, 2, 9, 10, cheeks, mouth, crooked=True)
+            _lower_face(cells, 2, 9, 10, cheeks, mouth, over)
+        if over == 3 and digit(2):
+            _mirror(cells)
     elif accessory >= 0:
         ninja = accessory == _t.NINJA
         _body(cells, _t.CUTS[0 if ninja else digit(len(_t.CUTS))])
-        variants = _t.ACCESSORIES[accessory][3]
+        variants = _t.ACCESSORIES[accessory][4]
         own = variants[digit(len(variants))]
         looks = _NINJA_LOOKS if ninja else (_NEAR_LOOKS if stepping else _t.LOOKS)[sort]
         eyes, gap, cheeks, mouth = looks[digit(len(looks))]
@@ -114,8 +118,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         if digit(2):
             cells[10 * GRID + 10 : 10 * GRID + 12] = b"\1\1"  # a hand
         if n:
-            for i in range(0, len(cells), GRID):
-                cells[i : i + GRID] = cells[i : i + GRID][::-1]
+            _mirror(cells)
 
     pair += block.first_pair
     colours = list(_t.COLOURS[pair])
@@ -169,8 +172,13 @@ def _put(cells: bytearray, where: Iterable[int], colour: int) -> None:
             cells[i] = colour
 
 
-def _lower_face(cells: bytearray, a: int, b: int, y: int, cheeks: int, mouth: int, crooked: bool = False) -> None:
-    """Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked."""
+def _mirror(cells: bytearray) -> None:
+    for i in range(0, len(cells), GRID):
+        cells[i : i + GRID] = cells[i : i + GRID][::-1]
+
+
+def _lower_face(cells: bytearray, a: int, b: int, y: int, cheeks: int, mouth: int, over: int = 0) -> None:
+    """Cheeks outside columns a and b, and a mouth in the middle. A smile below something `over` the eyes is flatter."""
     cat = mouth > 4
     row = (y + cat) * GRID
     if cheeks:
@@ -185,10 +193,11 @@ def _lower_face(cells: bytearray, a: int, b: int, y: int, cheeks: int, mouth: in
             _put(cells, (below, below + 1), 4)
         return
     if mouth == 2:
-        if not crooked:
+        if over != 1:
             cells[middle - 1] = 2
+        cells[middle + 2 - (GRID if over == 1 else 0)] = 2
+        if not over:
             middle += GRID
-        cells[middle + 2 - GRID] = 2
     if mouth:
         cells[middle] = cells[middle + 1] = 2
     if mouth > 2:  # tongue out, or open
