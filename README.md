@@ -88,8 +88,10 @@ async function givePeek(user) {
   ```js
   const numbers = candidates(peekNumber(user.email), 50); // the same ones in the same order
   const taken = new Set(await db.takenPeeks(numbers)); // SELECT peek FROM users WHERE peek IN (...)
-  const number = numbers.find((n) => !taken.has(n)); // undefined if all 50 are taken: ask for more
+  const number = numbers.find((n) => !taken.has(n)); // undefined if all 50 are taken
   ```
+
+  For the next 50, ask for more and leave out the ones you had: `candidates(first, 100).slice(50)`, with the same first number.
 
   In Rust that is `peek.candidates().take(50)`, and in Python `islice(peek.candidates(), 50)`.
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
