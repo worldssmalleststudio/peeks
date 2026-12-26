@@ -52,6 +52,15 @@ others.
 It draws one `<svg>`, passes other props on to it, and has no state, so it works in server components. `motion` loads its
 code the first time it is used, if your bundler splits code at `import()`.
 
+A number that does not exist throws a `RangeError`, and in React that can take the whole page down. An older version of this
+package also throws for the numbers of a newer set. So check a number that you did not make yourself:
+
+```jsx
+import { isPeekNumber } from 'peeks';
+
+{isPeekNumber(user.peek) ? <Peek number={user.peek} /> : <Initials user={user} />}
+```
+
 In a list, `motion="hop"` leaves out the sliding in. Set `hop` while somebody points at the row, and the Peek hops then:
 
 ```jsx

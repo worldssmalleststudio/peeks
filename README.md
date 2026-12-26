@@ -170,6 +170,9 @@ people keep their face depends on what your app remembers, best first:
 3. **If you pass only a name, you get set 2**, and that stays so until a new major version, or a new 0.x version as long as
    there is no 1.0. Other updates never change a face, but nobody gets the new designs either. A name alone cannot tell old and new people apart.
 
+**Upgrade what draws the numbers before what gives them out.** An older version of Peeks does not know the numbers of a newer
+set and refuses to draw them. So if several apps share the saved numbers, first upgrade the ones that show faces.
+
 ### The sets so far
 
 | Set | | Different Peeks |
