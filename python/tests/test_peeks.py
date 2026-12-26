@@ -1,5 +1,7 @@
 """The same checks as js/test and rust/tests, on the same file: spec/vectors.json. Nothing needs to be installed.
 
+The Rust tests check the odds of parts and ranks, and that nobody shares.
+
 Run it from python/ with `python -m unittest discover tests`.
 """
 
@@ -9,17 +11,19 @@ import struct
 import sys
 import unittest
 import zlib
-from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from itertools import islice
 from pathlib import Path
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
-from peeks import COUNT, EYES, HEADS, NEWEST_SET, PAIRS, POSES, RANKS, WEAR, Peek, motion, set_for
+from peeks import COUNT, NEWEST_SET, PAIRS, RANKS, Peek, motion, set_for
 
 VECTORS = json.loads((Path(__file__).parents[2] / "spec/vectors.json").read_text("utf-8"))
 BLOCKS = json.loads((Path(__file__).parents[2] / "spec/tables.json").read_text("utf-8"))["blocks"]
+# The full check looks at very many more Peeks. It takes minutes, see test.sh.
+FULL = bool(os.environ.get("PEEKS_FULL"))
 SETS = range(1, NEWEST_SET + 1)
 FACES = [n for b in BLOCKS if b["set"] == 1 for n in range(b["start"], b["start"] + b["faces"])]
 
@@ -51,22 +55,20 @@ def digests(numbers):
     return [fnv(colours(Peek(n))) for n in numbers]
 
 
-def walk(case):
-    """Goes through every Peek there is to offer, and says what is wrong."""
-    offers = dict(case["offers"])
+def walk(case, limit):
+    """Goes through the Peeks there are to offer, up to a limit, and says what is wrong."""
+    offers = {i: number for i, number in case["offers"] if i < limit}
     seen = bytearray(COUNT)
     tried = last = 0
-    for tried, last in enumerate(Peek(case["number"])._walk(case["set"]), 1):  # the numbers of candidates(), but faster
+    numbers = islice(Peek(case["number"])._walk(case["set"]), limit)  # the numbers of candidates(), but faster
+    for tried, last in enumerate(numbers, 1):
         if seen[last]:
             return f"{last} is offered twice"
         seen[last] = 1
         if offers.pop(tried - 1, last) != last:
             return f"offer {tried - 1} is {last}"
-    return None if (tried, last, offers) == (case["tried"], case["last"], {}) else f"{tried} offers, {last} is the last"
-
-
-def sign_ups(numbers):
-    return [Peek.of(f"user{i}@example.com") for i in numbers]
+    end = (tried, last) if tried == limit else (case["tried"], case["last"])
+    return None if (tried, last, offers) == (*end, {}) else f"{tried} offers, {last} is the last"
 
 
 def read_png(file):
@@ -143,15 +145,11 @@ class Vectors(unittest.TestCase):
         peeks = [Peek(case["number"]) for case, block in zip(VECTORS["pictures"], BLOCKS) if block["set"] == 1]
         self.assertEqual(fnv_of(fnv(colours(p, offset)) for p in peeks for offset in range(-14, 15)), case["digest"])
 
-    def test_every_free_number(self):
-        """One goes to the very last. For the others the order at the start will do, the Rust and web tests do the rest."""
-        long, *others = VECTORS["next"]
-        self.assertIsNone(walk(long))
-        for case in others:
-            peeks = Peek(case["number"]).candidates(case["set"])
-            first = [peek.number for _, peek in zip(range(1000), peeks)]
-            for i, number in case["offers"][:6]:
-                self.assertEqual(first[i], number)
+    def test_order_of_free_numbers(self):
+        """The full check goes to the very last one. Otherwise the first case goes past the end of its rank."""
+        for i, case in enumerate(VECTORS["next"]):
+            with self.subTest(case["number"]):
+                self.assertIsNone(walk(case, (COUNT if FULL else 2_000_000) if i == 0 else 10_000))
 
 
 class Api(unittest.TestCase):
@@ -224,59 +222,6 @@ class Api(unittest.TestCase):
                     self.assertNotEqual(PAIRS[after.pair].hair, PAIRS[before.pair].hair)
                     self.assertFalse(PAIRS[after.pair].dark)
                 before = after
-
-
-class Spread(unittest.TestCase):
-    def fits(self, counts, shares):
-        """Fails if the counts are further from the shares than chance explains."""
-        scale = sum(counts) / sum(shares)
-        chi = sum((count - share * scale) ** 2 / (share * scale) for count, share in zip(counts, shares, strict=True))
-        free = len(counts) - 1
-        self.assertLess((chi - free) / (2 * free) ** 0.5, 4, counts[:10])
-
-    def test_sign_ups_get_the_odds_and_nobody_shares(self):
-        """200,000 of them."""
-        with ProcessPoolExecutor(os.cpu_count()) as pool:
-            chunks = pool.map(sign_ups, (range(i, i + 5000) for i in range(0, 200_000, 5000)))
-            everyone = [peek for some in chunks for peek in some]
-        ranks, pairs = [0] * len(RANKS), [0] * BLOCKS[0]["named"]
-        parts = {id(part): 0 for part in (*POSES, *WEAR)}
-        free_parts = {id(part): 0 for part in (*HEADS, *EYES)}
-        taken = set()
-        moved = 0
-        for peek in everyone:
-            rank = peek.rank
-            ranks[rank] += 1
-            pairs[peek.pair] += 1
-            pose, wear, head, eyes = peek.parts
-            parts[id(pose)] += 1
-            parts[id(wear)] += 1
-            if pose is POSES[0] and wear is WEAR[0]:  # elsewhere head and eyes sometimes give way
-                free_parts[id(head)] += 1
-                free_parts[id(eyes)] += 1
-            mine = peek.next_free(taken.__contains__)
-            self.assertEqual(mine.rank, rank)
-            self.assertNotIn(mine, taken)
-            taken.add(mine)
-            moved += mine != peek
-        self.assertEqual(len(taken), 200_000)
-        self.assertGreater(moved, 1000, "the run must really have had clashes")
-        self.fits(ranks, [rank.chance for rank in RANKS])
-        self.fits(pairs, [1] * len(pairs))
-        for counts, choices in ((parts, POSES), (parts, WEAR), (free_parts, HEADS), (free_parts, EYES)):
-            self.fits([counts[id(part)] for part in choices], [part.chance for part in choices])
-
-    def test_ids_that_count_up_never_share_and_get_the_exact_ranks(self):
-        seen = set()
-        for block in range(10):
-            counts = [0] * len(RANKS)
-            for id in range(block * 10_000, block * 10_000 + 10_000):
-                peek = Peek.from_id(id)
-                counts[peek.rank] += 1
-                seen.add(peek.number)
-            for count, rank in zip(counts, RANKS):
-                self.assertLess(abs(count - rank.chance * 10), 1)
-        self.assertEqual(len(seen), 100_000)
 
 
 if __name__ == "__main__":
