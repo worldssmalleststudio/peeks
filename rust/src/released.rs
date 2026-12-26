@@ -11,12 +11,20 @@ struct Released {
     numbers: u64,
 }
 
-const RELEASED: [Released; 1] = [Released {
-    layout: 0xe541_761e_c3c2_4d2a,
-    step: 1009,
-    pictures: 0xd246_e100_ea83_59ab,
-    numbers: 0x8ac6_8c53_7b3d_54b6,
-}];
+const RELEASED: [Released; 2] = [
+    Released {
+        layout: 0xe541_761e_c3c2_4d2a,
+        step: 1009,
+        pictures: 0xd246_e100_ea83_59ab,
+        numbers: 0x8ac6_8c53_7b3d_54b6,
+    },
+    Released {
+        layout: 0xef63_fc1c_4660_3182,
+        step: 5003,
+        pictures: 0x3d51_e9db_dfdf_8742,
+        numbers: 0x9b4a_4aaf_bd70_bba0,
+    },
+];
 
 /// FNV-1a, 64-bit, over whole numbers.
 fn fnv(values: impl IntoIterator<Item = u32>) -> u64 {
