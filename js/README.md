@@ -11,7 +11,7 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
-number and its SVG take 8.2 KB, and what you do not import is left out.
+number and its SVG take 8.8 KB, and what you do not import is left out.
 
 | | |
 | --- | --- |

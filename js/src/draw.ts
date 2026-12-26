@@ -1,14 +1,14 @@
-import { CAT_MOUTH, blockOf } from './blocks.js';
+import { CAT_MOUTH, DYED_HAIR, blockOf } from './blocks.js';
 import { colourOf, pairOf } from './pairs.js';
 import {
-  ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
+  ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
   TRACKS,
 } from './tables.js';
 
 export const GRID = 12;
 
 export interface Drawing {
-  /** Six hexadecimal digits each: hair, face, ink, cheek, tongue, and from 5 on those of the accessory. */
+  /** Six hexadecimal digits each: hair, face, ink, cheek, tongue, and from 5 on those of the accessory or the dye. */
   readonly colours: readonly string[];
   /** The 144 cells, row by row. Each is an index into the colours. */
   readonly cells: Uint8Array;
@@ -25,6 +25,21 @@ const highBetween = (from: number, to: number) => HAIRCUTS.filter((rows) => Math
 /** The haircuts with room for Boom below them, and with room for a cat mouth. */
 const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(3, 9);
 const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(1, 11);
+/** The haircuts that can be dyed: also with enough hair in every column. */
+const DYED_HAIRCUTS = /* @__PURE__ */ CAT_HAIRCUTS.filter((rows) => Math.min(...rows) > 2);
+/** If a cell is dyed, for one of the patterns of each way in DYED. The face starts at the row `end` of the column. */
+const DYE_PATTERNS: readonly ((pattern: number, x: number, y: number, end: number) => boolean)[] = [
+  (pattern, x, y) => {
+    if (pattern < GRID) return x === pattern;
+    // two columns wide: straight, or slanted to one side or the other
+    const slant = [0, 1, -1][Math.floor((pattern - GRID) / 11)]!;
+    const left = ((pattern - GRID) % 11) + slant * (y >> 1);
+    return x === left || x === left + 1;
+  },
+  (left, x, y) => x >= left && x < left + 3 && y > +(x !== left + 1),
+  (right, x) => +(x > 5) === right,
+  (_, x, y, end) => y >= end - (end > 4 ? 2 : 1),
+];
 
 type Look = readonly [eyes: number, gap: number, cheeks: number, mouth: number];
 const ALL_LOOKS = /* @__PURE__ */ LOOKS.map((list) =>
@@ -155,6 +170,7 @@ export function draw(n: number): Drawing {
   const side = pose === 1 ? next(2) : 0;
   const worn = ACCESSORIES[accessory];
   let variant = 0;
+  let dye: string[] = [];
   if (worn?.over) {
     body(shape(pick((stepping ? STEP_SHAPES : HEAD_SHAPES)[head]!)).map((row) => Math.min(row, 6)));
     variant = next(worn.variants.length);
@@ -187,7 +203,7 @@ export function draw(n: number): Drawing {
     const down = next(2);
     body(shape(digits, down));
     face(2, 5 + down, [eyes, 0, cheeks, mouth], 7);
-  } else if (head) {
+  } else if (head === 1) {
     const which = next(HEAD_SHAPES[1]!.length);
     const down = next(3) - 1;
     const look = pick(ALL_LOOKS[sort]!);
@@ -197,10 +213,27 @@ export function draw(n: number): Drawing {
     face(a, Math.max(below(rows, a, look[0]), which < FIRST_HIGH_HEAD ? 0 : down + 6), look);
   } else {
     const cat = accessory === CAT_MOUTH;
-    const rows = pick(cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
-    const look = pick(cat ? CAT_LOOKS : sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
+    const way = DYED_HAIR - accessory;
+    const dyed = DYED[way];
+    const pattern = dyed ? next(dyed[1]) : 0;
+    const rows = pick(dyed ? DYED_HAIRCUTS : cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
+    const which = dyed ? next(4) : 0;
+    const look = pick(cat ? CAT_LOOKS : dyed || sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
     const a = 2 + look[1];
     body(rows);
+    if (dyed) {
+      let edge = false;
+      rows.forEach((end, x) => {
+        for (let y = 0; y < end; y++) {
+          if (!DYE_PATTERNS[way]!(pattern, x, y, end)) continue;
+          set(x, y, 5);
+          edge ||= x % 11 === 0;
+        }
+      });
+      // White comes first, and would vanish into a white page at the edge.
+      const dyes = DYE_OF.split(' ')[pair]!;
+      dye = [DYES.split(' ')[+dyes[which + +(edge && dyes[0] === '0')]!]!];
+    }
     face(a, below(rows, a, look[0]), look);
   }
 
@@ -219,7 +252,7 @@ export function draw(n: number): Drawing {
     if (n) mirror();
   }
   const own = worn ? worn.variants[variant]!.map((track) => TRACKS[track]!) : [];
-  return { colours: [...COLOURS, ...own].map((packed) => colourOf(packed, pair)), cells };
+  return { colours: [...COLOURS, ...own, ...dye].map((packed) => colourOf(packed, pair)), cells };
 }
 
 /**

@@ -1,6 +1,6 @@
 import {
-  ACCESSORIES, BLOCK_ACCESSORIES, BLOCK_FACES, BLOCK_PARTS, BLOCK_RUNS, BLOCK_STARS, BLOCK_WEIGHTS, EYES, HEADS,
-  PEEK_COUNT, POSES, WEAR, type Part,
+  ACCESSORIES, BLOCK_ACCESSORIES, BLOCK_FACES, BLOCK_PARTS, BLOCK_RUNS, BLOCK_STARS, BLOCK_WEIGHTS, DYED, EYES,
+  HEADS, PEEK_COUNT, POSES, WEAR, type Part,
 } from './tables.js';
 
 /** One drawing in a range of colour pairs. A number in it is `start + (pair - firstPair) * faces + face`. */
@@ -11,7 +11,7 @@ export interface Block {
   wear: number;
   head: number;
   eyes: number;
-  /** Position in ACCESSORIES, NOTHING or CAT_MOUTH. */
+  /** Position in ACCESSORIES, NOTHING, CAT_MOUTH, or DYED_HAIR and below. */
   accessory: number;
   weight: number;
   stars: number;
@@ -23,9 +23,10 @@ export interface Block {
   pairs: number;
   named: number;
 }
-// What the characters - and . are in BLOCK_ACCESSORIES.
+// What the characters - . and , are in BLOCK_ACCESSORIES. The first way in DYED is DYED_HAIR, the next is one less.
 export const NOTHING = -3;
 export const CAT_MOUTH = -2;
+export const DYED_HAIR = -4;
 
 /** What one character of a packed table stands for. */
 export const valueAt = (packed: string, i: number) => packed.charCodeAt(i) - 48;
@@ -80,9 +81,10 @@ export function partsOf(n: number): Parts {
   return { pose: POSES[pose]!, wear: WEAR[wear]!, head: HEADS[head]!, eyes: EYES[eyes]! };
 }
 
-/** What a Peek wears, for example `'crown'`, or `null` for nothing. Colours do not matter. */
+/** What a Peek wears, for example `'crown'`, or how its hair is dyed, or `null` for nothing. Colours do not matter. */
 export function wears(n: number): string | null {
-  return ACCESSORIES[blockOf(n).accessory]?.name ?? null;
+  const { accessory } = blockOf(n);
+  return ACCESSORIES[accessory]?.name ?? DYED[DYED_HAIR - accessory]?.[0] ?? null;
 }
 
 /** The edge of the picture that a Peek comes in from. */

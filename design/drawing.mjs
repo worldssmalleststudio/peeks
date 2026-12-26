@@ -5,6 +5,7 @@ export const SALT = 'v700160:';
 
 // ---------- colours ----------
 
+const [WHITE, BLACK, GOLD] = ['ffffff', '1b1726', 'ffc83d'];
 const FACE = {
   cream: 'fff3e4', peach: 'ffdac6', tan: 'ffc9a3', butter: 'ffe9a8', mint: 'c4f0d6', jade: 'a8e6c4',
   aqua: 'bdefea', sky: 'c3ddff', lilac: 'ded3ff', rose: 'ffd3e0', lime: 'e6f4b4',
@@ -60,7 +61,6 @@ const brightness = (c) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-const [WHITE, BLACK] = ['ffffff', '1b1726'];
 const light = ([hair, face]) => {
   const warm = [FACE.rose, FACE.tan, FACE.peach].includes(face);
   return [hair, face, mix(hair, '140e22', 78), warm ? 'ff6b8e' : 'ff86a0', 'ff5f86'];
@@ -116,6 +116,31 @@ export const SHAPES = {
   firstHighHead: FIRST_HIGH_HEAD,
 };
 
+// ---------- dyed hair ----------
+
+/** A second colour in the hair. */
+export const DYES = [WHITE, GOLD, 'ff7eb0', '7fd3ff', '7be0a8', 'b79bff', 'e5383b', '2f62d6', '6c44cc'];
+/**
+ * The dyes for each pair, as positions in DYES. They stand out from both hair and face. White vanishes into a white page, so
+ * hair that is dyed up to the edge of the picture leaves it out. Those pairs have five, so that there are always four.
+ */
+export const DYE_OF = `
+  3478 03578 3578 03578 03578 04578 3578 03578 03578 03578 01578 2578 02578 02357 03578 02457 02567 05678 02357 02567
+  01267 3578 03578 2578 2578 02578 02578 02568 2568 02356 02568 2356 02568 2568 2568 02356 04568 01256 2356 02356
+  02356 02568 01256 2346 02356 02356 01246 2346 01246 02346 01246 01267 02567 02356 04567 01267 01256 02356 2356 01256
+  01246 2346 02356 02456 01256 01246 02456 02356 02356 01256 04578 3478 03578 03578 01578 02567 01678 2567 02567 05678
+  3478 01478 03478 02457 2357 02357 02357 01245 01245 1345 02345 01246 01256 02456 02356 01256 1246 02356 01246 2568
+  2568 02568 02568 01256 2345 01256 02456 03457 3457 01247 01257 02568 02356 02356 01256 1256 4578 2678 1246 2578
+  5678 2678 5678 04678 03478 5678 1678
+`.trim().split(/\s+/);
+/** How it is dyed, and how many patterns there are for each haircut. SPEC.md says what they look like. */
+export const DYED = [
+  { name: 'dyed stripe', patterns: 45, weight: 6 },
+  { name: 'dyed patch', patterns: 10, weight: 2 },
+  { name: 'dyed half', patterns: 2, weight: 2 },
+  { name: 'dyed tips', patterns: 1, weight: 1 },
+];
+
 // ---------- faces ----------
 
 // Eyes: 0 flat, 1 tall, 2 dots, 3 big, 4 and 5 a wink, 6 smiling, 7 Boom, 8 UwU. The gap moves them in.
@@ -148,7 +173,7 @@ export const LOOKS = [
 
 // ---------- things to wear ----------
 
-const [GOLD, AMBER] = ['ffc83d', 'e09a12'];
+const AMBER = 'e09a12';
 const ACCENTS = ['e5492f', '2f62d6', '2fb887', 'f0588e', '8b6bf0', 'ff9a2e'];
 /** The accents, from the one that stands out most from this hair and face. */
 const accents = ([hair, face]) => {
@@ -405,6 +430,7 @@ export const SETS = [
 export const DEFAULT_SET = 2;
 /** What the parts become when they do not go together. */
 export function fitting(pose, wear, head, eyes) {
+  if (head === 2 && (pose || wear || eyes === 2)) head = 0; // dyed hair is for a Peek that wears nothing and just looks in
   if (wear === 1) head = 0; // small things need flat hair
   if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
@@ -420,7 +446,8 @@ export function fitting(pose, wear, head, eyes) {
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
-/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, or a cat mouth. */
+/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, a
+ * cat mouth, or how its hair is dyed. */
 export const release = (set, parts, extra, weight, colours = everyColour) =>
   BLOCKS.push({ set, parts, extra, weight, colours });
 

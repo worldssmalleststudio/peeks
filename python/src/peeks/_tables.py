@@ -1078,8 +1078,8 @@ CHANCES = (
 )
 
 # A block is one drawing in a range of colour pairs. They are in the order of their numbers.
-# Set, pose, wear, head, eyes, accessory (-1 is nothing, -2 a cat mouth), weight, stars, first number, faces, first pair,
-# pairs, and pairs that can be given by name.
+# Set, pose, wear, head, eyes, accessory (-1 is nothing, -2 a cat mouth, -4 and below the ones in DYED), weight, stars,
+# first number, faces, first pair, pairs, and pairs that can be given by name.
 BLOCKS = (
     (1, 0, 0, 0, 0, -1, 8, 0, 0, 11193, 0, 127, 115), (1, 0, 0, 0, 0, -2, 2, 0, 1421511, 2988, 0, 127, 115),
     (1, 0, 0, 0, 1, -1, 8, 1, 1800987, 2952, 0, 127, 115), (1, 0, 0, 0, 2, -1, 8, 5, 2175891, 96, 0, 127, 115),
