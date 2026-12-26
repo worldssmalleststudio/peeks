@@ -2,7 +2,8 @@
 (() => {
 'use strict';
 const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, SCHEME, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
-const { View, calm, copy, moving, paintCode, tile } = PeeksKit;
+const { View, calm, copy, moving, onSeen, paintCode, tile } = PeeksKit;
+const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const fmt = (n) => n.toLocaleString('en-US');
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -36,58 +37,117 @@ function seat(c, n) {
 }
 function peek(n) { const c = tile(); c.setAttribute('aria-hidden', 'true'); seat(c, n); return c; }
 /* on paper everybody is in */
-addEventListener('beforeprint', () => views.forEach((v) => v.set(v.a.n)));
+addEventListener('beforeprint', () => {
+  ensureTried(true);
+  ensureWalk();
+  ensureRankScan(true);
+  blocks.forEach((b) => { if (b.dirty) b.show(); });
+  views.forEach((v) => { if (v.n !== undefined) v.set(v.n); });
+});
 
 /* Point at one and it hops, together with every other one in the row that is the same Peek. Poke it and it ducks and comes back. */
 function face(n, label, cls, next) {
   const f = make('figure', cls), c = peek(n), v = views.get(c); f.append(c); if (label !== undefined) f.append(make('figcaption', '', label));
-  f.addEventListener('pointerenter', () => { v.hop(); let k = 0; for (const o of all('canvas', f.parentNode)) if (o !== c && views.get(o).a.n === v.a.n) views.get(o).hop(++k * 45); });
+  f.addEventListener('pointerenter', () => { v.hop(); let k = 0; for (const o of all('canvas', f.parentNode)) if (o !== c && views.get(o).n === v.n) views.get(o).hop(++k * 45); });
   c.addEventListener('click', () => v.duck(next && next()));
   return f;
 }
 
 const logo = new View($('logo')); logo.set(MIA);
 $('logo').parentNode.addEventListener('pointerenter', () => logo.hop());
-{ const c = make('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(new ImageData(peekPixels(MIA, 48), 48), 0, 0); $('favicon').href = c.toDataURL(); }
+const scheduleIdle = (fn, ms = 120) => (hasRIC ? requestIdleCallback(fn, { timeout: ms }) : setTimeout(fn, 0));
+const scheduleSlice = (fn) => requestAnimationFrame(fn);
+scheduleIdle(() => {
+  const c = make('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(new ImageData(peekPixels(MIA, 48), 48), 0, 0); $('favicon').href = c.toDataURL();
+}, 400);
 const NUMBERS = { room: fmt(ROOM), count: fmt(PEEK_COUNT), pairs: PAIRS.length, dark: PAIRS.length - LIGHT, scheme: SCHEME };
 all('[data-n]').forEach((e) => { e.textContent = NUMBERS[e.dataset.n]; });
-all('[data-ids]').forEach((e) => e.dataset.ids.split(' ').forEach((id) => e.append(face(peekNumberFromId(+id), e.dataset.label ? 'Id ' + id : 'User ' + id))));
+all('[data-ids]').forEach((e) => {
+  const frag = document.createDocumentFragment();
+  e.dataset.ids.split(' ').forEach((id) => frag.append(face(peekNumberFromId(+id), e.dataset.label ? 'Id ' + id : 'User ' + id)));
+  e.append(frag);
+});
 
 /* ---------- names and emails ---------- */
 
-[WHO, ' MIA@Example.com ', 'mia', 'mia2@example.com'].forEach((t) => $('same-text').append(face(peekNumber(t), `"${t}"`)));
+{
+  const frag = document.createDocumentFragment();
+  [WHO, ' MIA@Example.com ', 'mia', 'mia2@example.com'].forEach((t) => frag.append(face(peekNumber(t), `"${t}"`)));
+  $('same-text').append(frag);
+}
+let triedStarted = false;
+function ensureTried(sync = false) {
+  if (triedStarted) return;
+  triedStarted = true;
+  const seen = new Set(), tried = 10000;
+  let i = 1;
+  const finish = () => {
+    $('tried').textContent = `Your browser just tried ${fmt(tried)} made-up emails. ${fmt(tried - seen.size)} of them got a Peek that was already taken.`;
+  };
+  if (sync) {
+    for (; i <= tried; i++) seen.add(peekNumber(`user${i}@example.com`));
+    finish();
+    return;
+  }
+  const chunk = () => {
+    const stop = performance.now() + 6;
+    while (i <= tried) {
+      seen.add(peekNumber(`user${i}@example.com`));
+      i++;
+      if ((i & 63) === 0 && performance.now() >= stop) break;
+    }
+    if (i <= tried) scheduleSlice(chunk);
+    else finish();
+  };
+  scheduleSlice(chunk);
+}
 {
   /* the chance that two people match, taking every Peek of a rank as equally likely */
   const two = RANKS.reduce((sum, r) => sum + (r.chance / 1000) ** 2 / r.room, 0);
   const rough = (x) => { const u = 10 ** Math.floor(Math.log10(x)); return Math.round(x / u) * u; };
+  const frag = document.createDocumentFragment();
   for (const n of [100, 1000, 10000, 100000]) {
     const pairs = n * (n - 1) / 2 * two, any = 1 - Math.exp(-pairs), tr = make('tr');
     tr.append(make('td', '', fmt(n)), make('td', '', any < 0.01 ? 'Under 1%' : any > 0.99 ? 'Practically certain' : `About ${Math.round(any * 10) * 10}%`), make('td', '', pairs < 1 ? 'Under 1' : 'About ' + fmt(rough(pairs))));
-    $('odds').append(tr);
+    frag.append(tr);
   }
-  /* after the first paint, because it takes a moment */
-  setTimeout(() => {
-    const seen = new Set(), tried = 10000;
-    for (let i = 1; i <= tried; i++) seen.add(peekNumber(`user${i}@example.com`));
-    $('tried').textContent = `Your browser just tried ${fmt(tried)} made-up emails. ${fmt(tried - seen.size)} of them got a Peek that was already taken.`;
-  }, 60);
+  $('odds').append(frag);
+  onSeen($('of'), () => ensureTried(false), '600px 0px');
 }
-(async () => {
-  const taken = new Set([MIA]);
-  $('walk').append(face(MIA, 'Taken', 'first'));
-  for (let i = 0; i < 5; i++) { const n = await nextFree(MIA, (x) => taken.has(x)); taken.add(n); $('walk').append(face(n, ['1st', '2nd', '3rd', '4th', '5th'][i])); }
-})();
-[12, 24, 48, 96, 120].forEach((s) => { const f = face(MIA, String(s)); f.firstChild.style.width = f.firstChild.style.height = s + 'px'; $('sizes').append(f); });
+let walkStarted = false;
+function ensureWalk() {
+  if (walkStarted) return;
+  walkStarted = true;
+  (async () => {
+    const taken = new Set([MIA]);
+    const frag = document.createDocumentFragment();
+    frag.append(face(MIA, 'Taken', 'first'));
+    for (let i = 0; i < 5; i++) { const n = await nextFree(MIA, (x) => taken.has(x)); taken.add(n); frag.append(face(n, ['1st', '2nd', '3rd', '4th', '5th'][i])); }
+    $('walk').append(frag);
+  })();
+}
+onSeen($('next-free'), ensureWalk, '450px 0px');
+{
+  const frag = document.createDocumentFragment();
+  [12, 24, 48, 96, 120].forEach((s) => { const f = face(MIA, String(s)); f.firstChild.style.width = f.firstChild.style.height = s + 'px'; frag.append(f); });
+  $('sizes').append(frag);
+}
 
 /* ---------- colour pairs ---------- */
 
-const swatches = PAIRS.map((p, i) => {
-  const b = make('button'); b.type = 'button'; b.setAttribute('aria-label', `Pair ${i}, hair ${p.hair}, face ${p.face}`);
-  b.append(peek(withPair(MIA, i)), make('span', '', i));
-  b.addEventListener('pointerenter', () => views.get(b.firstChild).hop());
-  b.addEventListener('click', () => { pick(i); views.get(b.firstChild).hop(); }); $('pair-grid').append(b);
-  return b;
-});
+const swatches = (() => {
+  const frag = document.createDocumentFragment();
+  const list = PAIRS.map((p, i) => {
+    const b = make('button'); b.type = 'button'; b.setAttribute('aria-label', `Pair ${i}, hair ${p.hair}, face ${p.face}`);
+    b.append(peek(withPair(MIA, i)), make('span', '', i));
+    b.addEventListener('pointerenter', () => views.get(b.firstChild).hop());
+    b.addEventListener('click', () => { pick(i); views.get(b.firstChild).hop(); });
+    frag.append(b);
+    return b;
+  });
+  $('pair-grid').append(frag);
+  return list;
+})();
 let picked = pairOf(MIA);
 const big = seat($('picked').querySelector('canvas'), MIA);
 $('picked').addEventListener('pointerenter', () => big.hop());
@@ -97,38 +157,102 @@ function pick(i) {
   picked = i;
   swatches.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
   all('dd', $('picked')).forEach((d, k) => { d.textContent = [i + (PAIRS[i].dark ? ' (dark)' : ''), PAIRS[i].hair, PAIRS[i].face][k]; });
-  blocks.filter((b) => b.key === 'pair').forEach((b) => b.show());
+  blocks.filter((b) => b.key === 'pair').forEach((b) => { if (b.near) b.show(); else b.dirty = true; });
 }
 
 /* ---------- ranks ---------- */
 
+const rankFew = RANKS.map(() => []), rankLeast = RANKS.map(() => Infinity), rankWorn = new Map();
+const rankBoxes = [], rankStarCells = [];
+/* somebody else from the list who is not on screen */
+const otherFrom = (list, row) => { const here = new Set(row.map((c) => views.get(c).n)), free = list.filter((n) => !here.has(n)); return free[Math.floor(Math.random() * free.length)]; };
 {
-  const few = RANKS.map(() => []), least = RANKS.map(() => Infinity), worn = new Map();
-  for (let id = 0; id < 10000; id++) {
-    const n = peekNumberFromId(id), r = rankOf(n);
-    if (few[r].length < 24) few[r].push(n);
-    least[r] = Math.min(least[r], starsOf(n));
-    const w = wears(n);
-    if (w && partsOf(n).pose === POSES[0]) { if (!worn.has(w)) worn.set(w, []); worn.get(w).push(n); }
-  }
-  /* somebody else from the list who is not on screen */
-  const other = (list, row) => { const here = new Set(row.map((c) => views.get(c).a.n)), free = list.filter((n) => !here.has(n)); return free[Math.floor(Math.random() * free.length)]; };
+  const tbody = $('rank-table').tBodies[0], frag = document.createDocumentFragment();
+  const defaultStars = ['0', '1', '2', '3 to 4', '5 or more'];
   RANKS.forEach((r, i) => {
-    const tr = make('tr'), eg = make('td'), box = make('div', 'few'), top = least[i + 1] - 1;
-    few[i].slice(0, 4).forEach((n) => { const c = peek(n); c.addEventListener('click', () => views.get(c).duck(other(few[i], all('canvas', box)))); box.append(c); }); eg.append(box);
+    const tr = make('tr'), eg = make('td'), box = make('div', 'few');
+    eg.append(box); rankBoxes.push(box);
     tr.addEventListener('pointerenter', () => all('canvas', box).forEach((c, k) => views.get(c).hop(k * 45)));
     const chance = make('td', '', `${(r.chance / 10).toFixed(1)}% `); chance.append(make('span', 'dim', `1 in ${fmt(+(1000 / r.chance).toPrecision(2))}`));
-    tr.append(make('td', '', r.name), eg, chance, make('td', '', i === RANKS.length - 1 ? `${least[i]} or more` : top > least[i] ? `${least[i]} to ${top}` : least[i]), make('td', '', fmt(r.room)));
-    $('rank-table').tBodies[0].append(tr);
+    const starsTd = make('td', '', defaultStars[i] || ''); rankStarCells.push(starsTd);
+    tr.append(make('td', '', r.name), eg, chance, starsTd, make('td', '', fmt(r.room)));
+    frag.append(tr);
   });
+  tbody.append(frag);
+
+  const rollsFrag = document.createDocumentFragment();
   for (const [title, list] of [['Way in', POSES], ['Wearing', WEAR], ['Head', HEADS], ['Eyes', EYES]]) {
     const d = make('div'), t = make('table', 'grid'), h = make('thead'), hr = make('tr'), b = make('tbody');
     hr.append(make('th', '', title)); for (const x of ['Chance', 'Stars']) { const th = make('th', '', x); th.style.textAlign = 'right'; th.style.paddingRight = x === 'Stars' ? 0 : '12px'; hr.append(th); } h.append(hr);
     for (const p of list) { const tr = make('tr'); tr.append(make('td', '', p.name), make('td', '', p.chance / 10 + '%'), make('td', '', p.stars ? '+' + p.stars : '0')); b.append(tr); }
-    t.append(h, b); d.append(t); $('rolls').append(d);
+    t.append(h, b); d.append(t); rollsFrag.append(d);
   }
-  [...worn].sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach(([w, list]) => { const f = face(list[0], w, undefined, () => other(list, [f.firstChild])); $('wear').append(f); });
+  $('rolls').append(rollsFrag);
 }
+
+let rankScanStarted = false, rankScanId = 0, rankRowsFilled = [false, false, false, false, false], wearFilled = false;
+function fillRankRow(i) {
+  if (rankRowsFilled[i] || rankFew[i].length < 4) return;
+  rankRowsFilled[i] = true;
+  const box = rankBoxes[i], frag = document.createDocumentFragment();
+  rankFew[i].slice(0, 4).forEach((n) => {
+    const c = peek(n);
+    c.addEventListener('click', () => views.get(c).duck(otherFrom(rankFew[i], all('canvas', box))));
+    frag.append(c);
+  });
+  box.append(frag);
+}
+function finishRankScan() {
+  for (let i = 0; i < RANKS.length; i++) {
+    fillRankRow(i);
+    const top = rankLeast[i + 1] - 1;
+    rankStarCells[i].textContent = i === RANKS.length - 1 ? `${rankLeast[i]} or more` : top > rankLeast[i] ? `${rankLeast[i]} to ${top}` : rankLeast[i];
+  }
+  if (!wearFilled) {
+    wearFilled = true;
+    const frag = document.createDocumentFragment();
+    [...rankWorn].sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach(([w, list]) => {
+      const f = face(list[0], w, undefined, () => otherFrom(list, [f.firstChild]));
+      frag.append(f);
+    });
+    $('wear').append(frag);
+  }
+}
+function ensureRankScan(sync = false) {
+  if (rankScanId >= 10000) return;
+  if (sync) {
+    rankScanStarted = true;
+    for (; rankScanId < 10000; rankScanId++) {
+      const n = peekNumberFromId(rankScanId), r = rankOf(n);
+      if (rankFew[r].length < 24) rankFew[r].push(n);
+      const st = starsOf(n); if (st < rankLeast[r]) rankLeast[r] = st;
+      const w = wears(n);
+      if (w && partsOf(n).pose === POSES[0]) { if (!rankWorn.has(w)) rankWorn.set(w, []); rankWorn.get(w).push(n); }
+    }
+    finishRankScan();
+    return;
+  }
+  if (rankScanStarted) return;
+  rankScanStarted = true;
+  const step = () => {
+    const stop = performance.now() + 6;
+    while (rankScanId < 10000) {
+      const n = peekNumberFromId(rankScanId++), r = rankOf(n);
+      if (rankFew[r].length < 24) {
+        rankFew[r].push(n);
+        if (rankFew[r].length === 4) fillRankRow(r);
+      }
+      const st = starsOf(n); if (st < rankLeast[r]) rankLeast[r] = st;
+      const w = wears(n);
+      if (w && partsOf(n).pose === POSES[0]) { if (!rankWorn.has(w)) rankWorn.set(w, []); rankWorn.get(w).push(n); }
+      if ((rankScanId & 63) === 0 && performance.now() >= stop) break;
+    }
+    if (rankScanId < 10000) scheduleSlice(step);
+    else finishRankScan();
+  };
+  scheduleSlice(step);
+}
+onSeen($('ranks'), () => ensureRankScan(false), '900px 0px');
 
 /* on a phone each table row is a small list, so every cell carries its heading */
 all('.scroll table').forEach((t) => { const heads = all('th', t).map((h) => h.textContent); all('tbody tr', t).forEach((r) => [...r.cells].forEach((c, i) => { c.dataset.th = heads[i]; })); });
@@ -449,19 +573,22 @@ const blocks = all('[data-code]').map((el, at) => {
       all('.act', panel).forEach((b) => b.addEventListener('click', () => who.hop()));
     }
   }
+  const block = { key, el, show, bar, measure, line, swap, now, near: at < 2, dirty: true };
   function show() {
+    block.dirty = false;
     const l = now();
     tabs.forEach((b, i) => { const on = langs[i] === l; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) panel.setAttribute('aria-labelledby', b.id); });
     if (!api) { const [install, text] = CODE[key][l]; if (cmd) cmd.textContent = install; paintCode(src, text()); return; }
-    panel.textContent = '';
+    const frag = document.createDocumentFragment();
     for (const [title, rows] of API[l]) {
-      if (typeof rows === 'string') { panel.append(rich(make('p', 'after'), rows)); continue; }
-      const dl = make('dl', 'api'); panel.append(make('h3', '', title), dl);
+      if (typeof rows === 'string') { frag.append(rich(make('p', 'after'), rows)); continue; }
+      const dl = make('dl', 'api'); frag.append(make('h3', '', title), dl);
       for (const [name, gives, text] of rows) {
         const dt = make('dt'); dt.append(make('code', '', name)); if (gives) dt.append(' ', make('span', '', gives));
         dl.append(dt, rich(make('dd'), text));
       }
     }
+    panel.replaceChildren(frag);
   }
   /* cached tab geometry avoids forced reflows when switching languages */
   const tabMetrics = new Map();
@@ -482,15 +609,25 @@ const blocks = all('[data-code]').map((el, at) => {
     for (const e of api ? [panel] : [cmd, src.parentNode]) if (e) e.animate([{ opacity: 0, transform: `translateX(${way * 12}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     if (who) who.duck();
   }
-  return { key, el, show, bar, measure, line, swap, now };
+  return block;
 });
+const blockByEl = new Map(blocks.map((b) => [b.el, b]));
+const blockIO = new IntersectionObserver((es) => {
+  for (const e of es) {
+    const b = blockByEl.get(e.target);
+    if (!b) continue;
+    b.near = e.isIntersecting;
+    if (b.near && b.dirty) b.show();
+  }
+}, { rootMargin: '500px 0px' });
+blocks.forEach((b) => blockIO.observe(b.el));
 const sayEls = all('[data-say]'), onlyEls = all('[data-only]').map((e) => ({ e, langs: new Set(e.dataset.only.split(' ')) }));
 /* one choice for the whole page, and the tab you pressed stays where it is */
 function choose(l, from) {
   const y = from ? from.getBoundingClientRect().top : 0;
   const was = blocks.map((b) => b.now()), order = Object.keys(LANGS), way = Math.sign(order.indexOf(l) - order.indexOf(lang));
   lang = l; try { localStorage.peeksLang = l; } catch { /* fine without */ }
-  blocks.forEach((b) => b.show());
+  blocks.forEach((b) => { if (b.near) b.show(); else b.dirty = true; });
   const l3 = l === 'react' ? 'npm' : l;
   for (let i = 0; i < sayEls.length; i++) sayEls[i].textContent = SAY[sayEls[i].dataset.say][l3];
   for (let i = 0; i < onlyEls.length; i++) onlyEls[i].e.hidden = !onlyEls[i].langs.has(l);

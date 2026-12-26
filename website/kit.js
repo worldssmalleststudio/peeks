@@ -19,9 +19,24 @@ function rgba(hex) {
   return v;
 }
 
-/* A Peek plus the edge it looks in from. */
+/* Pack 12x12 RGBA bytes into a destination Uint32Array with zero intermediate typed-array allocations. */
+function packPixels(n, dst, offset = 0) {
+  const raw = peekPixels(n);
+  if (LITTLE) {
+    for (let p = 0, q = 0; p < 144; p++, q += 4) dst[offset + p] = (0xFF000000 | (raw[q + 2] << 16) | (raw[q + 1] << 8) | raw[q]) >>> 0;
+  } else {
+    for (let p = 0, q = 0; p < 144; p++, q += 4) dst[offset + p] = ((raw[q] << 24) | (raw[q + 1] << 16) | (raw[q + 2] << 8) | 0xFF) >>> 0;
+  }
+}
+
+/* Bounded cache of decoded 12x12 Peek sprites + entry edge so repeated Peeks skip peekPixels/partsOf. */
+const artCache = new Map();
 function art(n) {
-  const px = new Uint32Array(peekPixels(n).buffer), hair = rgba(PAIRS[pairOf(n)].hair), pose = POSES.indexOf(partsOf(n).pose);
+  let entry = artCache.get(n);
+  if (entry) return entry;
+  const px = new Uint32Array(144);
+  packPixels(n, px, 0);
+  const hair = rgba(PAIRS[pairOf(n)].hair), pose = POSES.indexOf(partsOf(n).pose);
   let from = 'bottom';
   if (pose === 2) from = 'top';
   else if (pose) {
@@ -29,7 +44,10 @@ function art(n) {
     for (let y = 0; y < 12; y++) { if (px[y * 12] !== hair) l++; if (px[y * 12 + 11] !== hair) r++; }
     from = l >= r ? 'left' : 'right';
   }
-  return { n, px, hair, from };
+  entry = { n, px, hair, from };
+  if (artCache.size >= 256) artCache.delete(artCache.keys().next().value);
+  artCache.set(n, entry);
+  return entry;
 }
 
 /* Which source pixel shows at x,y when the face sits `off` pixels back behind its edge. */
@@ -38,7 +56,7 @@ function sample(a, x, y, off) {
     if (a.from === 'bottom') y -= off; else if (a.from === 'top') y += off;
     else if (a.from === 'left') x += off; else x -= off;
     if (off > 0) { if (x < 0 || y < 0 || x > 11 || y > 11) return a.hair; }
-    else { x = Math.min(11, Math.max(0, x)); y = Math.min(11, Math.max(0, y)); }
+    else { if (x < 0) x = 0; else if (x > 11) x = 11; if (y < 0) y = 0; else if (y > 11) y = 11; }
   }
   return a.px[y * 12 + x];
 }
@@ -56,20 +74,50 @@ const backOut = (t) => { const c = 2.1, u = t - 1; return 1 + (c + 1) * u * u * 
 
 class View {
   constructor(canvas, onDraw) {
-    this.cv = canvas; this.cx = canvas.getContext('2d'); this.im = this.cx.createImageData(12, 12);
-    this.out = new Uint32Array(this.im.data.buffer); this.a = null; this.off = 0; this.onDraw = onDraw; this.plan = null;
+    this.cv = canvas; this.cx = null; this.im = null; this.out = null;
+    this.n = undefined; this.a = null; this.off = 0; this.onDraw = onDraw; this.plan = null;
+  }
+  ensure() {
+    if (!this.cx) {
+      this.cx = this.cv.getContext('2d', { alpha: false });
+      this.im = this.cx.createImageData(12, 12);
+      this.out = new Uint32Array(this.im.data.buffer);
+    }
+    if (!this.a && this.n !== undefined) this.a = art(this.n);
   }
   paint() {
+    this.ensure();
     if (!this.a) return;
-    for (let y = 0, i = 0; y < 12; y++) for (let x = 0; x < 12; x++) this.out[i++] = sample(this.a, x, y, this.off);
+    if (this.off === 0) this.out.set(this.a.px);
+    else if (this.off >= 12) this.out.fill(this.a.hair);
+    else {
+      for (let y = 0, i = 0; y < 12; y++) for (let x = 0; x < 12; x++) this.out[i++] = sample(this.a, x, y, this.off);
+    }
     this.cx.putImageData(this.im, 0, 0);
     if (this.onDraw) this.onDraw(this);
   }
-  set(n) { this.plan = null; this.a = art(n); this.off = 0; this.paint(); }
-  hide(n) { this.plan = null; if (n !== undefined) this.a = art(n); this.off = 12; this.paint(); }
+  set(n) {
+    this.plan = null;
+    if (n !== undefined) { this.n = n; this.a = art(n); }
+    this.off = 0;
+    this.paint();
+  }
+  /* When offscreen and never painted yet, solid hair CSS background avoids 2D context + GPU backing allocation. */
+  hide(n) {
+    this.plan = null;
+    if (n !== undefined) { this.n = n; this.a = null; }
+    this.off = 12;
+    if (!this.cx && !this.onDraw && this.n !== undefined) {
+      this.cv.style.backgroundColor = PAIRS[pairOf(this.n)].hair;
+      return;
+    }
+    if (this.n !== undefined) this.a = art(this.n);
+    this.paint();
+  }
   /* swap now, then rise the last `from` pixels */
   pop(n, from = 5, delay = 0, ms = 0) {
-    if (n !== undefined) this.a = art(n);
+    if (n !== undefined) { this.n = n; this.a = art(n); }
+    else if (!this.a && this.n !== undefined) this.a = art(this.n);
     if (calm.matches) { this.off = 0; this.plan = null; this.paint(); return; }
     this.off = from; this.paint();
     this.plan = { kind: 'up', from, start: performance.now() + delay, ms: ms || 170 + from * 24 };
@@ -77,8 +125,9 @@ class View {
   }
   /* go down behind the edge, then come back up as n (or stay down) */
   duck(n, delay = 0) {
-    if (calm.matches) { if (n === null) this.hide(); else this.set(n === undefined ? this.a.n : n); return; }
-    this.plan = { kind: 'down', from: this.off, start: performance.now() + delay, ms: 150, next: n === undefined ? this.a.n : n };
+    const target = n === undefined ? this.n : n;
+    if (calm.matches) { if (n === null) this.hide(); else this.set(target); return; }
+    this.plan = { kind: 'down', from: this.off, start: performance.now() + delay, ms: 150, next: target };
     wake(this);
   }
   hop(delay = 0) { if (!this.plan && this.off === 0 && !calm.matches) { this.plan = { kind: 'hop', start: performance.now() + delay, ms: 260 }; wake(this); } }
@@ -113,16 +162,18 @@ function onSeen(el, fn, margin = '0px') {
 
 /* ---------- code ---------- */
 
+const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(use|let|import|from|const|await|lambda|export|assert|for|in)\b|(\b\d+\b)/g;
 function paintCode(el, text) {
-  el.textContent = '';
-  const re = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(use|let|import|from|const|await|lambda|export|assert|for|in)\b|(\b\d+\b)/g;
+  const frag = document.createDocumentFragment();
+  CODE_RE.lastIndex = 0;
   let at = 0, m;
-  while ((m = re.exec(text))) {
-    el.append(text.slice(at, m.index));
+  while ((m = CODE_RE.exec(text))) {
+    if (m.index > at) frag.append(text.slice(at, m.index));
     const s = document.createElement('span'); s.className = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'd'; s.textContent = m[0];
-    el.append(s); at = re.lastIndex;
+    frag.append(s); at = CODE_RE.lastIndex;
   }
-  el.append(text.slice(at));
+  if (at < text.length) frag.append(text.slice(at));
+  el.replaceChildren(frag);
 }
 async function copy(btn, text) {
   let ok = true;
@@ -138,5 +189,5 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
-return { View, calm, copy, moving, onSeen, paintCode, rgba, sample, tile, wake };
+return { LITTLE, View, backOut, calm, copy, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();
