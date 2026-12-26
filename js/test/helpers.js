@@ -22,8 +22,21 @@ export function facesOf(set) {
   return out;
 }
 
-/** The faces of a set, and then every so many of its numbers, over all the pairs. */
-export function sample(set, step) {
+/** The full check looks at very many more Peeks. It takes minutes, see test.sh. */
+export const FULL = Boolean(process.env.PEEKS_FULL);
+
+/** Up to 300 faces of every block of a set, spread over all its faces and pairs, and others in each block. */
+export function sample(set) {
+  return BLOCKS.flatMap((b, at) =>
+    Array.from({ length: b.set === set ? Math.min(b.faces, 300) : 0 }, (_, i) => {
+      const face = ((i + at * 300) * 3001) % b.faces;
+      return b.start + ((i + at) % b.pairs) * b.faces + face;
+    }),
+  );
+}
+
+/** For the full check: the faces of a set, and then every so many of its numbers, over all the pairs. */
+export function bigSample(set, step) {
   const mine = BLOCKS.filter((b) => b.set === set);
   const last = mine.at(-1);
   const out = facesOf(set);

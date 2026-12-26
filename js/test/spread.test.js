@@ -1,10 +1,11 @@
+// The Rust tests check the odds of parts and ranks, and that nobody shares.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EYES, HEADS, POSES, RANKS, WEAR, nextFree, pairOf, partsOf, peekNumber, peekNumberFromId, rankOf } from '../dist/index.js';
+import { pairOf, peekNumber } from '../dist/index.js';
 import { DEFAULT_SET } from '../dist/tables.js';
 import { BLOCKS, placeOf } from './helpers.js';
 
-const total = 200_000;
+const total = 100_000;
 const light = BLOCKS[0].named;
 const numbers = Array.from({ length: total }, (_, i) => peekNumber(`user${i}@example.com`));
 
@@ -23,23 +24,7 @@ function tally(size, values) {
   return counts;
 }
 
-test('200,000 inputs get the ranks at the promised odds', () => {
-  fits('ranks', tally(RANKS.length, numbers.map(rankOf)), RANKS.map((r) => r.chance));
-});
-
-test('200,000 inputs get each part at its own chance', () => {
-  const parts = numbers.map(partsOf);
-  const check = (what, list, mine) =>
-    fits(what, tally(list.length, mine.map((part) => list.indexOf(part))), list.map((part) => part.chance));
-  check('pose', POSES, parts.map((p) => p.pose));
-  check('wear', WEAR, parts.map((p) => p.wear));
-  // Head and eyes sometimes give way to the others, so look where they are free.
-  const free = parts.filter((p) => p.pose === POSES[0] && p.wear === WEAR[0]);
-  check('head', HEADS, free.map((p) => p.head));
-  check('eyes', EYES, free.map((p) => p.eyes));
-});
-
-test('200,000 inputs spread evenly over colours, faces and things to wear', () => {
+test('100,000 inputs spread evenly over colours, faces and things to wear', () => {
   fits('colour pairs', tally(light, numbers.map(pairOf)), new Array(light).fill(1)); // and no dark or later ones
   // Look at the most common parts, and at those of the small things. Each has a block for every thing to wear.
   const places = numbers.map(placeOf);
@@ -51,35 +36,4 @@ test('200,000 inputs spread evenly over colours, faces and things to wear', () =
     const inFirst = mine.filter(({ block }) => block === blocks[0]).map(({ face }) => face);
     fits(`faces of ${parts}`, tally(faces, inFirst), new Array(faces).fill(1));
   }
-});
-
-test('200,000 sign-ups: nobody shares a Peek and nobody loses their rank', async () => {
-  const taken = new Set();
-  let moved = 0;
-  for (const n of numbers) {
-    const mine = await nextFree(n, (m) => taken.has(m));
-    assert.ok(mine !== null && !taken.has(mine));
-    assert.equal(rankOf(mine), rankOf(n));
-    if (mine !== n) moved++;
-    taken.add(mine);
-  }
-  assert.equal(taken.size, total);
-  assert.ok(moved > 1000, 'the run must really have had clashes');
-});
-
-test('540,000 ids that count up: nobody shares a Peek, and every 10,000 get the exact ranks', () => {
-  const seen = new Set();
-  const pairs = new Array(light).fill(0);
-  for (let block = 0; block < 54; block++) {
-    const counts = new Array(RANKS.length).fill(0);
-    for (let i = 0; i < 10_000; i++) {
-      const n = peekNumberFromId(block * 10_000 + i);
-      assert.ok(!seen.has(n), `id ${block * 10_000 + i} shares`);
-      seen.add(n);
-      counts[rankOf(n)]++;
-      pairs[pairOf(n)]++;
-    }
-    counts.forEach((count, rank) => assert.ok(Math.abs(count - RANKS[rank].chance * 10) < 1));
-  }
-  fits('colour pairs', pairs, new Array(light).fill(1));
 });

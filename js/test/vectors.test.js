@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { NEWEST_SET, PEEK_COUNT, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg } from '../dist/index.js';
 import * as motion from '../dist/motion.js';
-import { BLOCKS, EDGES, describe, facesOf, fnv, framesDigest, picture, walk } from './helpers.js';
+import { BLOCKS, EDGES, FULL, describe, facesOf, fnv, framesDigest, picture, walk } from './helpers.js';
 
 const vectors = JSON.parse(readFileSync(new URL('../../spec/vectors.json', import.meta.url), 'utf8'));
 
@@ -35,9 +35,16 @@ test('scaled pixels', () => {
   for (const { number, size, digest } of vectors.scaled) assert.equal(fnv(peekPixels(number, size)), digest);
 });
 
-test('order of free numbers, in set 1 to the very last one', async () => {
-  for (const { number, set, limit, ...expected } of vectors.next) {
-    assert.deepEqual(await walk(nextFree, number, set, expected.offers.map(([i]) => i), limit), expected);
+// The full check goes to the very last one in set 1. Otherwise the first case goes past the end of its rank.
+test('order of free numbers', async () => {
+  for (const [i, { number, set, limit, ...expected }] of vectors.next.entries()) {
+    const at = expected.offers.map(([i]) => i);
+    if (FULL) assert.deepEqual(await walk(nextFree, number, set, at, limit), expected);
+    else {
+      const first = i ? 100_000 : 2_000_000;
+      const { offers } = await walk(nextFree, number, set, at, first);
+      assert.deepEqual(offers, expected.offers.filter(([i]) => i < first));
+    }
   }
 });
 

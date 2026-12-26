@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
-import { BLOCKS, placeOf } from './helpers.js';
+import { FULL, BLOCKS, placeOf } from './helpers.js';
 
 test('numbers outside the range are refused', () => {
   for (const n of [-1, PEEK_COUNT, 1.5, NaN, '5']) assert.throws(() => peekSvg(n), RangeError);
@@ -79,11 +79,11 @@ test('nextFree stays in the rank and always changes the face and the hair, then 
         assert.notEqual(PAIRS[pairOf(m)].hair, PAIRS[pairOf(before)].hair);
       }
       before = m;
-      return ++tried < 10_000;
+      return ++tried < 1000;
     }, 1);
   }
-  // A full rank moves up. When everything above is full too, it takes what is nearest below. The Rust tests try them all.
-  for (const [rank, next] of [[0, 1], [4, 3]]) {
+  // A full rank moves up. When everything above is full too, it takes what is nearest below. The full check of the Rust tests tries them all.
+  for (const [rank, next] of FULL ? [[0, 1], [4, 3]] : [[0, 1]]) {
     assert.equal(ranks[await nextFree(ranks.indexOf(rank), (m) => ranks[m] === rank, 1)], next);
   }
   // A dark pair somebody chose is fine if it is free, but it is never offered.

@@ -20,7 +20,7 @@
   "scripts": {
     "build": "tsc",
     "prepack": "npm run build",
-    "test": "npm run build && node --test \"test/*.test.js\"",
+    "test": "npm run build && node --test --test-concurrency=2 \"test/*.test.js\"",
     "demo": "npm run build && node ../demo/build.mjs",
     "vectors": "npm run build && node scripts/vectors.mjs"
   },
