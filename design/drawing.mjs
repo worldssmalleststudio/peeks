@@ -1,0 +1,303 @@
+// What a Peek looks like. Everything else is made from this, see settle.mjs.
+
+/** Goes in front of every text before hashing. */
+export const SALT = 'v408931413:';
+
+// ---------- colours ----------
+
+const FACE = {
+  cream: 'fff3e4', peach: 'ffdac6', tan: 'ffc9a3', butter: 'ffe9a8', mint: 'c4f0d6', jade: 'a8e6c4',
+  aqua: 'bdefea', sky: 'c3ddff', lilac: 'ded3ff', rose: 'ffd3e0', lime: 'e6f4b4',
+};
+/** Hair, and the faces that go with it. */
+export const LIGHT_PAIRS = [
+  'ff8468 cream butter',
+  'e5492f cream peach butter rose',
+  'c9522f cream peach butter tan mint',
+  '7e4828 cream peach butter tan rose',
+  '5e3524 peach tan butter mint sky',
+  'd98a00 cream butter',
+  '55751c cream lime butter peach',
+  '1f5b49 jade cream butter peach lime',
+  '1f7d5c mint cream lime butter rose',
+  '0f7c78 aqua cream butter peach mint',
+  '2f62d6 sky cream butter peach lilac',
+  '3f6fe8 cream sky butter rose',
+  '212c4f sky peach butter rose lilac',
+  '2c4a7c sky tan cream mint',
+  '6c44cc lilac cream butter rose mint',
+  '4c2f70 lilac rose tan peach aqua',
+  'db3f6e rose cream butter peach sky',
+  '2b2f3a mint lilac cream aqua tan',
+  'f0588e cream rose butter',
+  '8c2f4b rose cream peach butter',
+  'a63d9b rose lilac cream butter',
+  '3b3fa8 lilac sky rose butter',
+  '1b8fa8 aqua cream butter rose',
+  '3e8e41 lime cream butter peach',
+  '5a6472 sky cream mint rose',
+  'b8336a peach cream lilac aqua',
+  '14505c jade tan butter aqua',
+].flatMap((line) => {
+  const [hair, ...faces] = line.split(' ');
+  return faces.map((name) => [hair, FACE[name]]);
+});
+/** A dark face with light hair. Never given by name, only chosen. */
+export const DARK_PAIRS = [
+  'c3ddff 2f62d6', 'ffd3e0 db3f6e', 'c4f0d6 1f7d5c', 'ded3ff 6c44cc', 'ffdac6 c9522f', 'ffe9a8 7e4828',
+  'bdefea 0f7c78', 'ffd25e 212c4f', 'ffa6c9 4c2f70', 'ff8468 212c4f', 'ffcb47 2b2f3a', 'cdbbff 2b2f3a',
+].map((line) => line.split(' '));
+
+const channels = (c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
+/** `t` percent of the way from one colour to another. */
+const mix = (a, b, t) => {
+  const to = channels(b);
+  return channels(a).map((v, i) => Math.floor((v * (100 - t) + to[i] * t) / 100).toString(16).padStart(2, '0')).join('');
+};
+const apart = (a, b) => channels(a).reduce((sum, v, i) => sum + Math.abs(v - channels(b)[i]), 0);
+const brightness = (c) => {
+  const [r, g, b] = channels(c).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const [WHITE, BLACK] = ['ffffff', '1b1726'];
+/** Hair, face, ink, cheek and tongue of every pair. */
+export const COLOURS = [
+  ...LIGHT_PAIRS.map(([hair, face]) => {
+    const warm = [FACE.rose, FACE.tan, FACE.peach].includes(face);
+    return [hair, face, mix(hair, '140e22', 78), warm ? 'ff6b8e' : 'ff86a0', 'ff5f86'];
+  }),
+  ...DARK_PAIRS.map(([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)]),
+];
+
+// ---------- hair ----------
+
+// The row where the face starts, for each column. A Peek has one of these at one of three heights.
+const PLAIN_HEADS = [
+  '665555555566', '666554455666', '666655544445', '544445556666', '655444444556', '666543345666', '665544556655',
+  '566556655665', '444456654444', '345555555543', '444455556666', '666655554444', '444444666666', '666666444444',
+  '555543345555',
+];
+const HAIRCUTS = [
+  ...PLAIN_HEADS,
+  '444555566677', '777666555444', '656565656565', '766655556667', '555667766555', '776655555555', '555555556677',
+  '544566665445', '665566556655', '655566665556', '433344555666', '666555443334', '554444444455', '765544445567',
+  '666777777666', '665544445566', '544455554445', '665555665555', '444566665444', '655544445556', '566655556665',
+  '455566665554', '664444446666', '555444555666', '665566665566', '776544445677', '544566654455', '666544566654',
+  '456665566654', '667755557766', '556677665544',
+];
+/** With ears or a tuft. They show which way is up. */
+const EARED_HEADS = [
+  '533555555335', '533355555555', '555555553335',
+  // round head, round ears, cat ears, bunny, one bent ear, curls, crown, tall tuft, twin buns, big round, side bun
+  '654333333456', '543345543345', '534555555435', '551155551155', '551155553355', '544554455445', '553553355355',
+  '555552255555', '533355553335', '755433334557', '433345555555',
+];
+/** From this eared head on, the eyes stay below the ears. */
+const FIRST_HIGH_HEAD = 3;
+/** Under a hat, never flat. */
+const CUTS = ['766555555667', '666665555555', '555555566666', '555566665555', '566556655665', '665566665566'];
+/** Stepping in from the left. The last two columns stay empty. */
+const PLAIN_STEPS = ['4332222334', '4333333334', '4322223345'];
+const EARED_STEPS = ['3113331134', '2133333124', '3223223223', '3300330033', '4333123334', '3113333334', '3212222123'];
+
+const moved = (shape, by) => shape.replace(/./g, (row) => Number(row) + by);
+export const SHAPES = {
+  // Not lower than leaves room for a mouth, and each only once.
+  haircuts: [
+    ...new Set(
+      HAIRCUTS.flatMap((shape) =>
+        [-1, 0, 1].filter((by) => Math.max(...shape.slice(1, 11)) + by < 8).map((by) => moved(shape, by)),
+      ),
+    ),
+  ],
+  heads: [PLAIN_HEADS, EARED_HEADS],
+  steps: [PLAIN_STEPS, EARED_STEPS],
+  cuts: CUTS,
+  firstHighHead: FIRST_HIGH_HEAD,
+};
+
+// ---------- faces ----------
+
+// Eyes: 0 flat, 1 tall, 2 dots, 3 big, 4 and 5 a wink, 6 smiling, 7 Boom. The gap moves them in.
+// Mouth: 0 none, 1 small, 2 smile, 3 tongue out, 4 open.
+const looks = [];
+for (let eyes = 0; eyes < 6; eyes++)
+  for (let gap = 0; gap < 3; gap++)
+    for (let cheeks = 0; cheeks < 2; cheeks++)
+      for (let mouth = 0; mouth < 5; mouth++) {
+        if (eyes === 3 && gap === 2) continue; // big eyes need room
+        if (eyes > 3 && (gap === 0 || mouth === 0)) continue; // a wink needs a mouth
+        if (mouth === 2 && (gap > 0 || eyes > 3)) continue; // a wide smile must not touch the eyes
+        if (!cheeks && !mouth) continue; // never a blank face
+        looks.push([eyes, gap, cheeks, mouth]);
+      }
+const smiling = [0, 1].flatMap((cheeks) => [1, 3, 4].map((mouth) => [6, 0, cheeks, mouth]));
+/** The looks for each choice of eyes. */
+export const LOOKS = [
+  [...looks.filter(([eyes]) => eyes < 4), ...smiling],
+  looks.filter(([eyes]) => eyes > 3),
+  [[7, 2, 0, 0]],
+];
+
+// ---------- things to wear ----------
+
+const [GOLD, AMBER] = ['ffc83d', 'e09a12'];
+const ACCENTS = ['e5492f', '2f62d6', '2fb887', 'f0588e', '8b6bf0', 'ff9a2e'];
+/** The accents, from the one that stands out most from this hair and face. */
+const accents = ([hair, face]) => {
+  const score = (c) => Math.min(apart(hair, c), apart(face, c));
+  return [...ACCENTS].sort((a, b) => score(b) - score(a));
+};
+/** Lighter hair around a hat that has nearly the same colour. */
+const around = (near, [hair]) => (near ? { '.': mix(hair, WHITE, 45) } : {});
+/** Most hats: one set of colours for everybody. */
+const hat = (variants) => (pair, variant) => {
+  const colours = variants[variant];
+  return { ...colours, ...around(apart(pair[0], Object.values(colours)[0]) < 110, pair) };
+};
+const accented = (colours) => (pair, variant) => colours(accents(pair)[variant]);
+const PETALS = ['ff7eb0', WHITE, '8b6bf0'];
+
+/**
+ * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
+ * shows what is below. `stars` is a position in WEAR. The ones with `on: 'head'` go on any head, and hide the eyes.
+ */
+export const ACCESSORIES = [
+  {
+    name: 'bow', wear: 1, variants: 3, colours: accented((c) => ({ A: c, D: mix(c, BLACK, 35) })),
+    picture: ['............', '......AA.AA.', '......AADAA.', '......AD.DA.'],
+  },
+  {
+    name: 'flower', wear: 1, variants: 3, colours: accented((c) => ({ A: c, C: c === 'ff9a2e' ? WHITE : GOLD })),
+    picture: ['............', '..A.........', '.ACA........', '..A.........'],
+  },
+  {
+    name: 'sprout', wear: 1, variants: 3,
+    colours: ([hair], variant) => {
+      const all = [['7bd88f', '3e9e5c'], [GOLD, AMBER], ['ff9ec0', 'd65a8a'], [WHITE, 'c9d2e3']];
+      const nearest = all.reduce((a, b) => (apart(hair, b[0]) < apart(hair, a[0]) ? b : a));
+      const [L, D] = all.filter((c) => c !== nearest)[variant];
+      return { L, D };
+    },
+    picture: ['............', '...L...LL...', '...LL.LL....', '.....D......', '.....D......'],
+  },
+  {
+    name: 'beanie', wear: 1, variants: 3, colours: accented((c) => ({ A: c, D: mix(c, BLACK, 28), W: WHITE })),
+    picture: ['.....WW.....', '...AAAAAA...', '..AAAAAAAA..', '.AAAAAAAAAA.', '.DDDDDDDDDD.'],
+  },
+  {
+    name: 'headband', wear: 1, variants: 3, colours: accented((c) => ({ A: c, L: mix(c, WHITE, 45) })),
+    picture: ['............', '............', 'LLLLLLLLLLLL', 'AAAAAAAAAAAA'],
+  },
+  {
+    name: 'party', wear: 1, variants: 3,
+    colours: hat(['ff7eb0', '3f8cff', '2fb887'].map((A) => ({ Y: GOLD, A, W: WHITE }))),
+    picture: ['.....YY.....', '.....AA.....', '....AWWA....', '....AAAA....', '...WWAAWW...'],
+  },
+  {
+    name: 'chick', wear: 1, variants: 1, colours: hat([{ Y: GOLD, K: BLACK, O: 'ff9a2e', D: AMBER }]),
+    picture: ['.....YYY....', '.....YKYO...', '..Y.YYYYY...', '..YYDDYYY...', '...YYYYY....'],
+  },
+  {
+    name: 'star', wear: 1, variants: 3, colours: hat([GOLD, 'ff9ec0', '7fd3ff'].map((Y) => ({ Y }))),
+    picture: ['........Y...', '.......YYY..', '......YYYYY.', '.......YYY..', '.......Y.Y..'],
+  },
+  {
+    name: 'crown', wear: 2, variants: 3, colours: accented((A) => ({ Y: GOLD, D: AMBER, A })),
+    picture: ['............', '..Y..YY..Y..', '..Y..YY..Y..', '..YYYAAYYY..', '..DDDDDDDD..'],
+  },
+  {
+    name: 'wizard', wear: 2, variants: 3,
+    colours: (pair, variant) => {
+      const H = ['5b3fd6', '27315f', '8e2f5c'][variant];
+      return { H, Y: GOLD, W: WHITE, ...around(Math.abs(brightness(pair[0]) - brightness(H)) < 0.05, pair) };
+    },
+    picture: ['......HHH...', '....HHYHH...', '...HHHHHH...', '..YYYWWYYY..', 'HHHHHHHHHHHH'],
+  },
+  {
+    name: 'halo', wear: 2, variants: 1, colours: () => ({ Y: GOLD }),
+    picture: ['....YYYY....', '..YY....YY..', '....YYYY....'],
+  },
+  {
+    name: 'flames', wear: 2, variants: 2,
+    colours: (_, variant) =>
+      [{ R: 'f2542d', O: 'ff9a2e', Y: 'ffd84d' }, { R: '2f7bff', O: '7fd3ff', Y: WHITE }][variant],
+    picture: ['.....R......', '...R.OR.R...', '.R.OROO.OR..', '.OROOOOROOR.', 'RYYYYYYYYYYR'],
+  },
+  {
+    name: 'frog', wear: 2, variants: 1, colours: hat([{ G: '6cc24a', W: WHITE, K: BLACK, D: '3f8f34' }]),
+    picture: ['.GGG....GGG.', '.GWK....KWG.', 'GGGGGGGGGGGG', 'GGGGGGGGGGGG', 'GDDDDDDDDDDG'],
+  },
+  {
+    name: 'flowers', wear: 2, variants: 3,
+    colours: hat([0, 1, 2].map((i) => ({ G: '6cc24a', Y: GOLD, P: PETALS[i], W: PETALS[(i + 1) % 3], B: PETALS[(i + 2) % 3] }))),
+    picture: ['............', '............', '.P...W...B..', 'PYPGWYWGBYBG', 'GPGGGWGGGBGG'],
+  },
+  {
+    name: 'propeller', wear: 2, variants: 1, colours: hat([{ R: 'e5383b', Y: GOLD, K: '8d97ab', A: '3f8cff' }]),
+    picture: ['..RRRKKYYY..', '.....KK.....', '...AAYYRR...', '..AAAYYRRR..', '.AAAAYYRRRR.'],
+  },
+  {
+    name: 'cowboy', wear: 2, variants: 2, colours: hat([{ B: '9a5b2e', D: '6e3d1c' }, { B: '3a3340', D: 'c9d2e3' }]),
+    picture: ['...BB..BB...', '...BBBBBB...', '...BBBBBB...', 'B..DDDDDD..B', 'BBBBBBBBBBBB'],
+  },
+  {
+    name: 'tophat', wear: 2, variants: 3,
+    colours: hat(['e5383b', '3f8cff', GOLD].map((A) => ({ K: BLACK, A }))),
+    picture: ['...KKKKKK...', '...KKKKKK...', '...KKKKKK...', '...AAAAAA...', '.KKKKKKKKKK.'],
+  },
+  {
+    // It covers all but the eyes, and only winks.
+    name: 'ninja', wear: 2, variants: 3,
+    colours: (pair, variant) => ({ M: mix(pair[0], BLACK, 72), A: accents(pair)[variant] }),
+    picture: [
+      '............', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM', 'AAAAAAAAAAAA', 'AAAAAAAAAAAA', 'MMMMMMMMMMMM',
+      'M..........M', 'M..........M', 'M..........M', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM', 'MMMMMMMMMMMM',
+    ],
+  },
+  {
+    name: 'shades', wear: 2, on: 'head', variants: 1, colours: () => ({ K: BLACK, W: WHITE, S: '8da2c8' }),
+    picture: [...Array(6).fill('............'), 'KKKKKKKKKKKK', '.KWKK..KWKK.', '.KKSK..KKSK.'],
+    /** The only glasses that fit when stepping in. */
+    stepping: [...Array(5).fill('............'), 'KKKKKKKKKK..', '.KWK..KWK...', '.KKS..KKS...'],
+  },
+  {
+    name: 'glasses3d', wear: 2, on: 'head', variants: 1, colours: () => ({ W: WHITE, R: 'ff3b3b', B: '2fa8ff' }),
+    picture: [...Array(6).fill('............'), 'WWWWWWWWWWWW', 'WRRRWWWWBBBW', 'WRRRW..WBBBW', 'WWWWW..WWWWW'],
+  },
+];
+
+// ---------- chances and stars ----------
+
+/** The chance is out of 1,000. */
+export const PARTS = {
+  POSES: [
+    { name: 'Front', chance: 906, stars: 0 },
+    { name: 'Turned', chance: 45, stars: 1 },
+    { name: 'Hanging', chance: 45, stars: 1 },
+    { name: 'Stepping in', chance: 4, stars: 5 },
+  ],
+  WEAR: [
+    { name: 'Nothing', chance: 845, stars: 0 },
+    { name: 'Something small', chance: 120, stars: 1 },
+    { name: 'Something special', chance: 35, stars: 3 },
+  ],
+  HEADS: [
+    { name: 'Plain hair', chance: 840, stars: 0 },
+    { name: 'Ears or a tuft', chance: 160, stars: 1 },
+  ],
+  EYES: [
+    { name: 'Both open', chance: 899, stars: 0 },
+    { name: 'Wink or twitch', chance: 100, stars: 1 },
+    { name: 'Boom', chance: 1, stars: 5 },
+  ],
+};
+/** What the parts become when they do not go together. */
+export function fitting(pose, wear, head, eyes) {
+  if (wear === 1) head = 0; // small things need flat hair
+  if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
+  if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
+  if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
+  return [pose, wear, head, eyes];
+}

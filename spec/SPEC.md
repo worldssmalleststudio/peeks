@@ -1,0 +1,170 @@
+# Peeks v1
+
+This is all you need to draw the same Peeks in another language. The tables are in [`tables.json`](tables.json), and names
+`like this` below are keys in it.
+
+**v1 is not final yet, and numbers may still change.** Once it is released, nothing here will change, so nobody's face
+changes when they update. A later design will be v2, with its own names in the code.
+
+All arithmetic is on whole numbers. `/` rounds down and `%` is the remainder. Lists count from 0.
+
+## 1. From text to a number
+
+**Tidy the text.**
+
+1. Remove white space from both ends: `09` to `0D`, `20`, `A0`, `1680`, `2000` to `200A`, `2028`, `2029`, `202F`, `205F`,
+   `3000` and `FEFF`. This is what `trim` does in JavaScript. Many languages have a slightly different list: U+0085, for
+   example, stays.
+2. Turn it into lowercase with the full Unicode rules that do not depend on a language. `İ` becomes `i` and U+0307, and
+   `Σ` at the end of a word becomes `ς`. Capitals from Unicode 16 or later stay on platforms that do not know them.
+3. Put the `salt` in front, and take it all as UTF-8. Half of a surrogate pair becomes U+FFFD.
+
+Nothing else changes. `ë` as one code point and `e` followed by a combining mark are different texts.
+
+**Roll.** This is on unsigned 32-bit numbers that wrap around. Start with
+`a = DEADBEEF`, `b = 41C6CE57`, `c = 9E3779B9`, `d = 85EBCA6B`, and for each byte `k` do these in order:
+
+```
+a = (a XOR k) * 9E3779B1      b = (b XOR k) * 5F356495      c = (c XOR k) * 38B34AE5      d = (d XOR k) * A1E38B93
+a = a XOR (b >> 13)           b = b XOR (c >> 11)           c = c XOR (d >> 15)           d = d XOR (a >> 12)
+```
+
+The numbers after the multiplication signs are hexadecimal, the shifts are decimal. Then take 16 numbers from this
+generator (sfc32) and throw them away:
+
+```
+t = a + b + d
+a = b XOR (b >> 9)
+b = c + (c << 3)
+c = (c rotated left by 21) + t
+d = d + 1
+the number is t
+```
+
+From here on, `roll(m)` is the next number, `% m`.
+
+**Choose the parts.** For pose, wear, head and eyes, in that order, take `roll(1000)`. Go through that list in `parts`,
+taking each `chance` off the roll, and stop at the first that is more than what is left. After all four rolls, change what
+does not go together, in this order:
+
+1. Wear 1 makes head 0.
+2. Wear 0 with pose 1 or 2 makes head 1.
+3. Eyes 2 become 0 with head 1 or pose 3.
+4. Wear 2 with head 1 makes eyes 0.
+
+**Choose the Peek.** Of the `kinds` with these four `parts`, take the one at position `roll(how many there are)`. Then, with
+64-bit numbers and the first roll first:
+
+`i = (roll(2097152) * 4294967296 + roll(4294967295)) % (faces * lightPairs)`
+
+The pair is `i % lightPairs`, the face is `start + i / lightPairs`, and the number is `pair * F + face`. `F` is the number of
+faces of all kinds together, 224481.
+
+## 2. From a number to its parts
+
+There are 28,509,087 Peeks, numbered from 0. `number / F` is the colour pair and `number % F` is the face. To change
+somebody's colours, change the pair. Pairs from `lightPairs` on have a dark face. They are never given by name.
+
+A face belongs to the last kind whose `start` is not above it. The kind has the four parts, the `accessory` as a position in
+`accessories`, and the stars, which are those of its parts together. The names of parts are only
+labels and may change.
+
+## 3. Drawing
+
+The picture is 12 by 12 cells, x to the right and y down. Start with every cell as hair.
+
+Subtract the `start` of the kind from the face to get `n`. Then take digits off `n`, lowest first: "a digit of 3" is `n % 3`,
+then `n = n / 3`. A digit "from" a list is a position in it. Take them in this order:
+
+1. With pose 1, the side: a digit of 2.
+2. The digits of the head, from one of the sections below.
+3. With pose 3, the hand and then the mirror: both a digit of 2.
+
+A **shape** is a text with one digit per column: the row where the face starts. Drawing it fills the column with face from
+there down.
+
+### Face
+
+It has two columns `a` and `b`, a row `y`, and a look from `looks`: four digits for eyes, gap, cheeks and mouth. "Two" means
+a cell and the one to its right. "Tall" means a cell and the one below. All of these are ink.
+
+| Eyes | |
+| --- | --- |
+| 0 | two at `(a-1, y)` and at `(b, y)` |
+| 1 | tall at `(a, y)` and `(b, y)` |
+| 2 | `(a, y)` and `(b, y)` |
+| 3 | tall at columns `a-1`, `a`, `b` and `b+1` |
+| 4 | tall at `(a, y)`, two at `(b, y+1)` |
+| 5 | two at `(a-1, y+1)`, tall at `(b, y)` |
+| 6 | for both columns `x`: `(x, y)`, `(x-1, y+1)` and `(x+1, y+1)` |
+| 7 | as 3, then two at `(5, y+2)`, `(4, y+3)` and `(6, y+3)`, and `(4, y+4)` and `(7, y+4)` |
+
+Cheeks and mouth start at row `m`: `y+1` for eyes 0 and 2, `y+2` for the others.
+
+- Cheeks 1: `(a-1, m)` and `(b+1, m)`.
+- The mouth is at column `c = (a+b-1)/2`. 0 is none, and 1 is two at `(c, m)`.
+- Mouth 2 is `(c-1, m)`, `(c+2, m)` and two at `(c, m+1)`. Below glasses it is `(c+2, m-1)` and two at `(c, m)`.
+- Mouth 3 is as 1, and two in the tongue colour at `(c, m+1)`. Mouth 4 is the same in ink.
+
+A look is a digit from the list in `looks` for the eyes part. The columns are `a = 2 + gap` and `b = 9 - gap`.
+
+### Head: nothing to wear, pose 0 to 2
+
+- With head 0: a shape from `haircuts`, then a look. With eyes 2, only haircuts with every digit below 7 in columns 3 to 8 count.
+- With head 1: a shape from the second list of `heads`, a digit `d` of 3, then a look. Add `d - 1` to every row of the shape.
+
+`y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 also look at `a+1` and
+`b-1`. For the heads from `firstHighHead` on, `y` is at least `d + 5`.
+
+### Head: nothing to wear, pose 3
+
+A shape from the list in `steps` for the head part, the eyes from `0 1 2`, or from `4 5` with eyes 1, the mouth from `1 3 4`,
+cheeks of 2, and a digit `d` of 2. Add `d` to every row of the shape. Then draw the face with `a = 2`, `b = 7` and `y = 5 + d`.
+
+### Head: an accessory
+
+An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a letter is a colour of its own.
+
+**Glasses** are those from position `glasses` on. Digits: a shape from the list in `heads` for the head part, then `k` of 9.
+Draw the shape, then the picture. Then draw only cheeks `(k+1) / 5` and mouth `(k+1) % 5`, with `a = 2`, `b = 9` and `m = 10`.
+With pose 3, the shape comes from `steps`, the picture is `stepping`, and `b = 7` and `m = 9`.
+
+**All others.** Digits: a shape from `cuts`, one of the `variants`, and a look. Draw the shape, the picture, and the face with
+`y = 7`.
+
+- With pose 3, only looks with a gap above 0 count. Afterwards, move the picture two cells to the left. Columns 10 and 11
+  become hair, and so does `(9, 5)`.
+- The one at position `ninja` always has the first cut and takes no digit for it. Only looks with cheeks 0 and mouth 1
+  count, and only the eyes are drawn, with `y = 6`.
+
+### Pose
+
+- Pose 1: cell `(x, y)` moves to `(11-y, x)` for side 0, and to `(y, 11-x)` for side 1.
+- Pose 2: cell `(x, y)` moves to `(11-x, 11-y)`.
+- Pose 3: hand 1 is face at `(10, 10)` and `(11, 10)`. Then mirror 1 flips the picture left to right.
+
+### Colours
+
+The line of the pair in `colours` has hair, face, ink, cheek and tongue. The letters of an accessory, from `a`, take theirs
+from the `tracks` that its variant lists. Such a track has `colours`, and in `pairs` which one each pair takes. If `pairs` is
+empty, there is only one.
+
+## 4. Output
+
+**Scaled pixels.** Pixel `p` of a picture `size` pixels wide shows cell `((2p + 1) * 12) / (2 * size)`, which is the cell
+under the middle of the pixel.
+
+**SVG.** One line, with no spaces between elements:
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"[ width="S" height="S"] shape-rendering="crispEdges"
+```
+
+then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` without one or with an empty one. Then
+`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue and the letters in order, then `</svg>`.
+
+- Each path covers exactly the cells of its colour. One without cells is left out.
+- Cells become rectangles written `Mx yhWvHh-Wz`. Go through the cells row by row. From each one that is not covered yet,
+  go right as far as you can, then down while the whole width still fits.
+- In the title, `&`, `<`, `>` and `"` become `&amp;`, `&lt;`, `&gt;` and `&quot;`. Characters that XML 1.0 does not allow
+  become U+FFFD.
