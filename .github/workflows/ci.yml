@@ -86,5 +86,5 @@ jobs:
           node-version: 24
       - run: npm ci
         working-directory: js
-      - name: Everybody keeps their face when a second set comes out
+      - name: Everybody keeps their face when another set comes out
         run: npm run build --prefix js && node design/pretend.mjs
