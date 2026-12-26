@@ -6,13 +6,14 @@
   "homepage": "https://github.com/worldssmalleststudio/peeks#readme",
   "repository": { "type": "git", "url": "git+https://github.com/worldssmalleststudio/peeks.git", "directory": "js" },
   "bugs": "https://github.com/worldssmalleststudio/peeks/issues",
-  "keywords": ["avatar", "identicon", "profile picture", "pixel art", "svg"],
+  "keywords": ["avatar", "identicon", "profile picture", "pixel art", "svg", "react"],
   "license": "MIT OR Apache-2.0",
   "author": "World's Smallest Studio",
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" }
   },
   "files": ["dist", "LICENSE-MIT", "LICENSE-APACHE"],
   "scripts": {
@@ -22,7 +23,12 @@
     "vectors": "npm run build && node scripts/vectors.mjs"
   },
   "engines": { "node": ">=22" },
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.1.2"
   }
 }
