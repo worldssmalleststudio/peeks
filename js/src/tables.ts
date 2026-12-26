@@ -65,6 +65,8 @@ export const LOOKS = [
 
 export interface Accessory {
   name: string;
+  /** If it goes over the eyes: 1 for glasses with a crooked smile below, 2 for other glasses, 3 for an eye patch. */
+  over?: number;
   picture: string;
   /** The picture for stepping in, if that is another one. */
   stepping?: string;
@@ -75,6 +77,7 @@ export interface Accessory {
 export const ACCESSORIES: readonly Accessory[] = [
   {
     name: 'shades',
+    over: 1,
     picture:
       '............' +
       '............' +
@@ -105,6 +108,7 @@ export const ACCESSORIES: readonly Accessory[] = [
   },
   {
     name: 'glasses3d',
+    over: 1,
     picture:
       '............' +
       '............' +
@@ -600,9 +604,6 @@ export const ACCESSORIES: readonly Accessory[] = [
 
 /** The one that covers all but the eyes. */
 export const NINJA = 2;
-
-/** The ones before this are glasses, which go on any head and hide the eyes. */
-export const GLASSES = 2;
 
 /** The colours of accessories, written like COLOURS. One without a space is the same for every pair. */
 export const TRACKS = [

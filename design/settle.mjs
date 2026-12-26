@@ -23,7 +23,7 @@ const trackOf = (list) => {
   const colours = [...new Set(list)];
   return indexIn(tracks, JSON.stringify([colours, colours.length > 1 ? list.map((c) => colours.indexOf(c)) : []]));
 };
-const accessories = ACCESSORIES.map(({ name, variants, colours, picture, stepping }) => {
+const accessories = ACCESSORIES.map(({ name, over = 0, variants, colours, picture, stepping }) => {
   const drawn = Array.from({ length: variants }, (_, variant) => COLOURS.map((pair) => colours(pair, variant)));
   const letters = [];
   // Next to a hat of nearly the same colour, the hair is lighter in the five rows above the face.
@@ -37,6 +37,7 @@ const accessories = ACCESSORIES.map(({ name, variants, colours, picture, steppin
   const pictures = [finish(picture), stepping && finish(stepping)];
   return {
     name,
+    over,
     picture: pictures[0],
     stepping: pictures[1],
     variants: drawn.map((_, variant) => letters.map((l) => trackOf(JSON.parse(l)[variant]))),
@@ -47,8 +48,8 @@ const maxColours = 5 + Math.max(...accessories.map((a) => a.variants[0].length))
 if (maxColours > 16) throw new Error('A picture may have 16 colours at most, for PNG');
 const thing = (name) => accessories.findIndex((a) => a.name === name);
 const ninja = thing('ninja');
-const glasses = ACCESSORIES.filter((a) => a.on === 'head').length;
-if (ACCESSORIES.slice(glasses).some((a) => a.on === 'head')) throw new Error('Glasses come first');
+const glasses = ACCESSORIES.filter((a) => a.over).length;
+if (ACCESSORIES.slice(glasses).some((a) => a.over)) throw new Error('Glasses come first');
 
 // ---------- blocks ----------
 
@@ -61,7 +62,7 @@ function facesOf({ parts: [pose, , head, eyes], accessory }) {
   const looks = LOOKS[eyes].filter(([, gap]) => gap > 0 || !stepping);
   const hasCat = ([, , , mouth]) => mouth > 4;
   const heads = (stepping ? SHAPES.steps : SHAPES.heads)[head].length;
-  const variants = accessories[accessory]?.variants.length;
+  const { over, variants: { length: variants } = [] } = accessories[accessory] ?? {};
   const upright = () => {
     if (accessory === CAT_MOUTH) return roomy(1, 11) * looks.filter(hasCat).length;
     if (accessory === NOTHING) {
@@ -70,7 +71,7 @@ function facesOf({ parts: [pose, , head, eyes], accessory }) {
       if (eyes === 0) return SHAPES.haircuts.length * looks.filter((look) => !hasCat(look)).length;
       return [, SHAPES.haircuts.length, roomy(3, 9), roomy(1, 11)][eyes] * looks.length;
     }
-    if (accessory < glasses) return heads * 9;
+    if (over) return heads * variants * 9 * (over === 3 ? 2 : 1);
     if (accessory === ninja) return variants * looks.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1).length;
     return SHAPES.cuts.length * variants * looks.length;
   };
@@ -284,6 +285,8 @@ writeFileSync(
     js(ABOUT.looks, `LOOKS = ${list(looks.map((l) => (l.length > 1 ? `'${l.join(' ')}'` : quote(l[0]))))}`),
     `export interface Accessory {
   name: string;
+  /** If it goes over the eyes: 1 for glasses with a crooked smile below, 2 for other glasses, 3 for an eye patch. */
+  over?: number;
   picture: string;
   /** The picture for stepping in, if that is another one. */
   stepping?: string;
@@ -292,10 +295,9 @@ writeFileSync(
 }`,
     js(ABOUT.accessories, `ACCESSORIES: readonly Accessory[] = ${list(accessories.map((a) => {
       const picture = (key) => a[key] ? `\n    ${key}:\n${rowsOf(a[key]).map((r) => `      '${r}'`).join(' +\n')},` : '';
-      return `{\n    name: ${quote(a.name)},${picture('picture')}${picture('stepping')}\n    variants: ${JSON.stringify(a.variants).replaceAll(',', ', ')},\n  }`;
+      return `{\n    name: ${quote(a.name)},${a.over ? `\n    over: ${a.over},` : ''}${picture('picture')}${picture('stepping')}\n    variants: ${JSON.stringify(a.variants).replaceAll(',', ', ')},\n  }`;
     }))}`),
     js(ABOUT.ninja, `NINJA = ${ninja}`),
-    js(ABOUT.glasses, `GLASSES = ${glasses}`),
     js('The colours of accessories, written like COLOURS. One without a space is the same for every pair.', `TRACKS = ${list(allTracks.map(packed))}`),
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),

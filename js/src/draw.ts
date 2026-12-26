@@ -1,7 +1,7 @@
 import { CAT_MOUTH, blockOf } from './blocks.js';
 import { colourOf, pairOf } from './pairs.js';
 import {
-  ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, GLASSES, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
+  ACCESSORIES, COLOURS, CUTS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
   TRACKS,
 } from './tables.js';
 
@@ -73,8 +73,11 @@ export function draw(n: number): Drawing {
   const put = (picture: string) => {
     for (let i = 0; i < cells.length; i++) if (picture[i] !== '.') cells[i] = picture.charCodeAt(i) - 97 + 5;
   };
-  /** Cheeks outside columns a and b, and a mouth in the middle. Below glasses a smile is crooked. */
-  const lowerFace = (a: number, b: number, y: number, cheeks: number, mouth: number, crooked = false) => {
+  const mirror = () => {
+    for (let row = 0; row < cells.length; row += GRID) cells.subarray(row, row + GRID).reverse();
+  };
+  /** Cheeks outside columns a and b, and a mouth in the middle. A smile below something `over` the eyes is flatter. */
+  const lowerFace = (a: number, b: number, y: number, cheeks: number, mouth: number, over = 0) => {
     const cat = +(mouth > 4);
     y += cat;
     if (cheeks) {
@@ -90,8 +93,9 @@ export function draw(n: number): Drawing {
       return;
     }
     if (mouth === 2) {
-      if (!crooked) set(x - 1, y++, 2);
-      set(x + 2, y - 1, 2);
+      if (over !== 1) set(x - 1, y, 2);
+      set(x + 2, over === 1 ? y - 1 : y, 2);
+      if (!over) y++;
     }
     if (mouth) flat(x, y);
     if (mouth > 2) flat(x, y + 1, mouth === 3 ? 4 : 2); // tongue out, or open
@@ -151,12 +155,14 @@ export function draw(n: number): Drawing {
   const side = pose === 1 ? next(2) : 0;
   const worn = ACCESSORIES[accessory];
   let variant = 0;
-  if (worn && accessory < GLASSES) {
-    body(shape(pick((stepping ? STEP_SHAPES : HEAD_SHAPES)[head]!)));
+  if (worn?.over) {
+    body(shape(pick((stepping ? STEP_SHAPES : HEAD_SHAPES)[head]!)).map((row) => Math.min(row, 6)));
+    variant = next(worn.variants.length);
     put(stepping ? worn.stepping! : worn.picture);
     const mouth = next(9) + 1; // plus 5 with cheeks, and never neither
-    if (stepping) lowerFace(2, 7, 9, +(mouth > 4), mouth % 5, true);
-    else lowerFace(2, 9, 10, +(mouth > 4), mouth % 5, true);
+    if (stepping) lowerFace(2, 7, 9, +(mouth > 4), mouth % 5, worn.over);
+    else lowerFace(2, 9, 10, +(mouth > 4), mouth % 5, worn.over);
+    if (worn.over === 3 && next(2)) mirror();
   } else if (worn) {
     const ninja = accessory === NINJA;
     body(shape(ninja ? CUTS[0]! : pick(CUTS)));
@@ -210,7 +216,7 @@ export function draw(n: number): Drawing {
     cells.reverse(); // upside down
   } else if (stepping) {
     if (next(2)) flat(10, 10, 1); // a hand
-    if (n) for (let row = 0; row < cells.length; row += GRID) cells.subarray(row, row + GRID).reverse();
+    if (n) mirror();
   }
   const own = worn ? worn.variants[variant]!.map((track) => TRACKS[track]!) : [];
   return { colours: [...COLOURS, ...own].map((packed) => colourOf(packed, pair)), cells };

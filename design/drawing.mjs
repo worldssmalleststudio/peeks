@@ -174,18 +174,19 @@ const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' }
 
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
- * shows what is below. `wear` is a position in WEAR. The ones with `on: 'head'` go on any head, and hide the eyes. They
- * come first, so that new things can go on the end. `set` is the release it came with, if that is not the first.
+ * shows what is below. `wear` is a position in WEAR. `set` is the release it came with, if that is not the first. The ones
+ * with an `over` go on any head and hide the eyes. It is 1 for glasses with a crooked smile below, 2 for other glasses, and
+ * 3 for an eye patch.
  */
 export const ACCESSORIES = [
   {
-    name: 'shades', wear: 2, on: 'head', variants: 1, colours: () => ({ K: BLACK, W: WHITE, S: '8da2c8' }),
+    name: 'shades', wear: 2, over: 1, variants: 1, colours: () => ({ K: BLACK, W: WHITE, S: '8da2c8' }),
     picture: [...Array(6).fill('............'), 'KKKKKKKKKKKK', '.KWKK..KWKK.', '.KKSK..KKSK.'],
     /** The only glasses that fit when stepping in. */
     stepping: [...Array(5).fill('............'), 'KKKKKKKKKK..', '.KWK..KWK...', '.KKS..KKS...'],
   },
   {
-    name: 'glasses3d', wear: 2, on: 'head', variants: 1, colours: () => ({ W: WHITE, R: 'ff3b3b', B: '2fa8ff' }),
+    name: 'glasses3d', wear: 2, over: 1, variants: 1, colours: () => ({ W: WHITE, R: 'ff3b3b', B: '2fa8ff' }),
     picture: [...Array(6).fill('............'), 'WWWWWWWWWWWW', 'WRRRWWWWBBBW', 'WRRRW..WBBBW', 'WWWWW..WWWWW'],
   },
   {
@@ -381,7 +382,7 @@ export const release = (set, parts, extra, weight, colours = everyColour) =>
 const named = (...names) => ACCESSORIES.filter(({ name }) => names.includes(name));
 const FIRST = ACCESSORIES.filter(({ set }) => !set);
 const SMALL = FIRST.filter(({ wear }) => wear === 1);
-const HATS = FIRST.filter((a) => a.wear === 2 && a.on !== 'head' && a.name !== 'ninja');
+const HATS = FIRST.filter((a) => a.wear === 2 && !a.over && a.name !== 'ninja');
 const every = (list, run) => list.forEach((_, i) => run(i));
 const [{ POSES, WEAR, HEADS, EYES }] = SETS;
 every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
