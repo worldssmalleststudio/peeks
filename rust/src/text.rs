@@ -39,12 +39,13 @@ fn choose(input: &str, set: u32) -> Peek {
     if wear == 2 && head == 1 {
         eyes = 0; // only glasses go with ears, and they hide the eyes
     }
-    // They are in the order of their sets, and then of their parts.
     let parts = [pose, wear, head, eyes];
     let fits = (1..=set).flat_map(|set| {
-        let first = BLOCKS.partition_point(|b| (b.set, b.parts) < (set, parts));
-        let rest = BLOCKS[first..].iter();
-        rest.take_while(move |b| (b.set, b.parts) == (set, parts))
+        let mine = &BLOCKS[BLOCKS.partition_point(|b| b.set < set)..];
+        // Within a set, the blocks with the same parts are next to each other.
+        let first = mine.iter().position(|b| b.set == set && b.parts == parts);
+        let rest = mine[first.unwrap_or(mine.len())..].iter();
+        rest.take_while(move |b| b.set == set && b.parts == parts)
     });
     let i = roll.choose(fits.clone().map(|b| b.weight));
     let block = { fits }.nth(i).expect("some block has these parts");

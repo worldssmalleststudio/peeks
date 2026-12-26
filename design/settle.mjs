@@ -79,8 +79,9 @@ function facesOf({ parts: [pose, , head, eyes], accessory }) {
 let peeks = 0;
 const blocks = [];
 SETS.forEach((_, i) => {
-  // Within a set they are in the order of their parts.
-  const mine = BLOCKS.filter(({ set }) => set === i + 1).sort((a, b) => (a.parts.join() < b.parts.join() ? -1 : +(a.parts.join() > b.parts.join())));
+  const mine = BLOCKS.filter(({ set }) => set === i + 1);
+  const together = mine.filter((b, at) => b.parts.join() !== mine[at - 1]?.parts.join()).map((b) => b.parts.join());
+  if (new Set(together).size < together.length) throw new Error('Blocks with the same parts have to be next to each other');
   for (const { extra, colours: [firstPair, pairs, named], ...rest } of mine) {
     const block = { ...rest, accessory: extra === null ? NOTHING : extra === 'cat mouth' ? CAT_MOUTH : thing(extra), stars: STARS(rest) };
     const faces = facesOf(block);
