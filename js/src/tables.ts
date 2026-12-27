@@ -172,7 +172,7 @@ export const DYED = [45, 10, 2, 1];
 /** What those are called. */
 export const DYED_NAMES = ['dyed stripe', 'dyed patch', 'dyed half', 'dyed tips'];
 
-/** Tears and stickers. In each are, with an underscore between them: the name; 
+/** Tears and stickers. In each are, with an underscore between them: the name;
  * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, and the lowest
  * row, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are. */
 export const MARKS = [

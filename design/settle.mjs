@@ -439,7 +439,7 @@ writeFileSync(
     js(ABOUT.dyeOf, `DYE_OF =\n  ${quote(DYE_OF.join(' '))}`),
     js(ABOUT.dyed, `DYED = [${DYED.map((d) => d.patterns).join(', ')}]`),
     js('What those are called.', `DYED_NAMES = [${DYED.map((d) => quote(d.name)).join(', ')}]`),
-    js(`${ABOUT.marks} In each are, with an underscore between them: the name; \n * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, and the lowest\n * row, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are.`, `MARKS = ${list(marks.map((m) => quote(packedMark(m))))}`),
+    js(`${ABOUT.marks} In each are, with an underscore between them: the name;\n * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, and the lowest\n * row, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are.`, `MARKS = ${list(marks.map((m) => quote(packedMark(m))))}`),
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     js(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
