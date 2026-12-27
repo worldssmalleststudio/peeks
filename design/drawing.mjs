@@ -460,7 +460,8 @@ export const MARKS = [
   {
     name: 'face paint', eyes: 5, column: 1, follows: 1, row: 1, lowest: 10, sides: '0', variants: 3,
     colours: sticker([['d81b1b'], ['1f5fe0'], ['14803c']]),
-    picture: ['AA', 'AA'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4]).filter(([, gap, , mouth]) => gap < 2 || !mouth),
+    // Below flat eyes it would be a second pair of them, and with eyes closer together a part of the mouth.
+    picture: ['AA'], looks: wearing([1, 2, 3], [1, 2, 3, 4]).filter(([, gap]) => !gap),
   },
 ];
 
