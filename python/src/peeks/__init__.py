@@ -136,8 +136,8 @@ class Peek:
             return i
 
         pose, wear, head, eyes = map(choose, _t.CHANCES[set - 1])
-        if head == 2 and (pose or wear or eyes == 2):
-            head = 0  # dyed hair is for a Peek that wears nothing and just looks in
+        if head > 1 and (pose or wear or eyes == 2):
+            head = 0  # dyed hair and tape are for a Peek that wears nothing and just looks in
         if wear == 1:
             head = 0  # small things need flat hair
         if wear == 0 and pose in (1, 2):
@@ -149,7 +149,7 @@ class Peek:
         if wear == 2 and head == 1:
             eyes = 0  # only glasses go with ears, and they hide the eyes
         if eyes > 3 and pose:
-            eyes = 0  # tears and stickers are for a Peek that just looks in
+            eyes = 0  # tears, stickers and mufflers are for a Peek that just looks in
         blocks = [block for block in BY_PARTS[pose, wear, head, eyes] if block.set <= set]
         block = blocks[choose([block.weight for block in blocks])]
         high = roll(1 << 21)
@@ -223,12 +223,12 @@ class Peek:
         """
         accessory = self._block.accessory
         if accessory <= DYED_HAIR:
-            return _t.DYED[DYED_HAIR - accessory][0]
+            return (*_t.DYED, *_t.TAPES)[DYED_HAIR - accessory][0]
         return self.on_face if accessory < 0 else _t.ACCESSORIES[accessory][0]
 
     @property
     def on_face(self) -> str | None:
-        """The tears or the sticker on the face, for example `"big tear"`. Colours do not matter."""
+        """The tears, the sticker or the muffler on the face, for example `"big tear"`. Colours do not matter."""
         block, _, face = self._place
         choices = count_marks(block)
         # It is the highest digit of the face.

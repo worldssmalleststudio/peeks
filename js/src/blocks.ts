@@ -24,6 +24,7 @@ export interface Block {
   named: number;
 }
 // What the characters / . - , and + are in BLOCK_THINGS. The first way in DYED is DYED_HAIR, the next is one less.
+// After those come the four in TAPES.
 export const NOTHING = -1;
 export const CAT_MOUTH = -2;
 export const MORE_HAIRCUTS = -3;

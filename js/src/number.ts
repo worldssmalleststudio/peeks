@@ -56,13 +56,13 @@ export function peekNumber(text: string, set: number = DEFAULT_SET): number {
   const wear = choose(wearing!);
   let head = choose(heads!);
   let eyes = choose(eyeChances!);
-  if (head === 2 && (pose || wear || eyes === 2)) head = 0; // dyed hair is for a Peek that wears nothing and just looks in
+  if (head > 1 && (pose || wear || eyes === 2)) head = 0; // dyed hair and tape are for a Peek that wears nothing and just looks in
   if (wear === 1) head = 0; // small things need flat hair
   if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
   if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
-  if (eyes > 3 && pose) eyes = 0; // tears and stickers are for a Peek that just looks in
+  if (eyes > 3 && pose) eyes = 0; // tears, stickers and mufflers are for a Peek that just looks in
   const blocks = BLOCKS.filter(
     (b) => b.pose === pose && b.wear === wear && b.head === head && b.eyes === eyes && b.set <= set,
   );

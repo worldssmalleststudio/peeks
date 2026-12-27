@@ -23,7 +23,7 @@ mod text;
 pub use motion::Edge;
 pub use sets::set_for;
 pub use svg::Svg;
-use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED};
+use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED, TAPES};
 pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 
 /// How many sets of designs there are. Every release of new designs adds one.
@@ -70,8 +70,20 @@ enum Extra {
     MoreHaircutsCat,
     /// Position in [`DYED`].
     Dyed(usize),
+    /// Position in [`TAPES`].
+    Tape(usize),
     /// Position in [`ACCESSORIES`].
     Accessory(usize),
+}
+
+/// Tape in the hair. It also comes mirrored, together with the haircut.
+struct Tape {
+    name: &'static str,
+    /// How many colours it has.
+    colours: usize,
+    /// The rows, on the left side. A dot shows what is below, and A to D are its colours.
+    picture: &'static [&'static [u8]],
+    haircuts: &'static [&'static [u8; 12]],
 }
 
 impl Block {
@@ -120,17 +132,19 @@ struct Mark {
     name: &'static str,
     /// The position in [`EYES`].
     eyes: usize,
-    /// If it is on the hair, and so needs a head with nothing on it.
+    /// If it needs a head with only hair.
     hair: bool,
     column: usize,
     /// If it moves with the eyes: 0 is no, 1 with their gap, and 2 also with how wide they are.
     follows: usize,
-    /// The row it starts in, counted from the first below the eyes, and the last one it may start in.
+    /// The row it starts in, counted from the first below the eyes, and the last and the first one it may
+    /// start in.
     row: i32,
     lowest: i32,
+    highest: i32,
     /// The choices of sides: 0 both, 1 left, 2 right.
     sides: &'static [u8],
-    /// The rows, as they are on the left. A dot shows what is below, and A and B are its colours.
+    /// The rows, as they are on the left. A dot shows what is below, and A to C are its colours.
     picture: &'static [&'static [u8]],
     looks: &'static [[u8; 4]],
     /// For each variant, the tracks that give the letters their colours.
@@ -270,17 +284,18 @@ impl Peek {
         }
     }
 
-    /// What this Peek wears, for example `"crown"`, or how its hair is dyed. If it is neither, what
+    /// What this Peek wears, for example `"crown"`, or how its hair is dyed or taped. If it is neither, what
     /// [`Peek::on_face`] says. Colours do not matter.
     pub fn wears(self) -> Option<&'static str> {
         match self.block().extra {
             Extra::Accessory(i) => Some(ACCESSORIES[i].name),
             Extra::Dyed(i) => Some(DYED[i].0),
+            Extra::Tape(i) => Some(TAPES[i].name),
             _ => self.on_face(),
         }
     }
 
-    /// The tears or the sticker on the face, for example `"big tear"`. Colours do not matter.
+    /// The tears, the sticker or the muffler on the face, for example `"big tear"`. Colours do not matter.
     pub fn on_face(self) -> Option<&'static str> {
         let (block, _, face) = self.place();
         let choices = marks::count(block);

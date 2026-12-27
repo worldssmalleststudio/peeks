@@ -1,8 +1,8 @@
-//! Tears and stickers.
+//! Tears, stickers and mufflers.
 use crate::tables::MARKS;
 use crate::{Block, Extra, Mark};
 
-/// A tear or a sticker on one face.
+/// A tear, a sticker or a muffler on one face.
 pub(crate) struct Chosen {
     pub mark: &'static Mark,
     /// Eyes, gap, cheeks and mouth.
@@ -17,13 +17,13 @@ fn count_of(mark: &Mark) -> usize {
     mark.looks.len() * mark.variants.len() * mark.sides.len()
 }
 
-/// How many choices a block has. What is on the hair needs a head with nothing on it.
+/// How many choices a block has. Some need a head with only hair.
 pub(crate) fn count(block: &Block) -> usize {
     let [_, _, head, eyes] = block.parts;
-    let on_hair = head != 1 && !matches!(block.extra, Extra::Accessory(_));
+    let only_hair = matches!(head, 0 | 2) && !matches!(block.extra, Extra::Accessory(_));
     let marks = MARKS.iter().filter(|mark| mark.eyes == eyes);
     marks
-        .filter(|mark| on_hair || !mark.hair)
+        .filter(|mark| only_hair || !mark.hair)
         .map(count_of)
         .sum()
 }

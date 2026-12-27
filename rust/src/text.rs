@@ -24,8 +24,8 @@ fn choose(input: &str, set: u32) -> Peek {
     let mut roll = Roller::new(&input.trim_matches(space).to_lowercase());
     let [pose, wear, mut head, mut eyes] =
         CHANCES[set as usize - 1].map(|chances| roll.choose(chances.iter().copied()));
-    if head == 2 && (pose != 0 || wear != 0 || eyes == 2) {
-        head = 0; // dyed hair is for a Peek that wears nothing and just looks in
+    if head > 1 && (pose != 0 || wear != 0 || eyes == 2) {
+        head = 0; // dyed hair and tape are for a Peek that wears nothing and just looks in
     }
     if wear == 1 {
         head = 0; // small things need flat hair
@@ -43,7 +43,7 @@ fn choose(input: &str, set: u32) -> Peek {
         eyes = 0; // only glasses go with ears, and they hide the eyes
     }
     if eyes > 3 && pose > 0 {
-        eyes = 0; // tears and stickers are for a Peek that just looks in
+        eyes = 0; // tears, stickers and mufflers are for a Peek that just looks in
     }
     let parts = [pose, wear, head, eyes];
     let fits = (1..=set).flat_map(|set| {

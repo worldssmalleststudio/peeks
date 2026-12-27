@@ -2,7 +2,7 @@
 use crate::marks::{self, Chosen};
 use crate::tables::{
     ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS,
-    MAX_COLOURS, MORE_HAIRCUTS, NINJA, STEP_SHAPES, TRACKS,
+    MAX_COLOURS, MORE_HAIRCUTS, MUFFLER_HAIRCUTS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
 use crate::{rgba, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
@@ -27,7 +27,7 @@ impl Peek {
 
     /// Draws the 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink,
     /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory or the dye, and then those
-    /// of a tear or a sticker.
+    /// of a tear, a sticker or a muffler.
     pub(crate) fn draw(self) -> ([u32; MAX_COLOURS], [u8; 144]) {
         let (block, _, face) = self.place();
         let [pose, _, head, eyes] = block.parts;
@@ -37,7 +37,7 @@ impl Peek {
         let side = if pose == 1 { digits.next(2) } else { 0 };
         let mut own: &[usize] = &[];
         let mut dye = None;
-        // With a tear or a sticker, that and its look are one digit.
+        // With a tear, a sticker or a muffler, that and its look are one digit.
         let choices = marks::count(block);
         let mut mark = None;
 
@@ -107,18 +107,44 @@ impl Peek {
                 cells.body(shape, down as i32);
                 cells.face([2, 7], 5 + down, [eyes, 0, cheeks, mouth]);
             }
+            Extra::Tape(i) => {
+                let tape = &TAPES[i];
+                let mirrored = digits.next(2) == 1;
+                let first = digits.next(4);
+                own = &TAPE_TRACKS[first..first + tape.colours];
+                let mut top = cells.body(digits.pick(tape.haircuts), 0);
+                cells.letters(tape.picture, |x| x, 0, 0);
+                if mirrored {
+                    cells.mirror();
+                    top.reverse();
+                }
+                let look = if choices > 0 {
+                    mark.insert(marks::choose(eyes, digits.next(choices))).look
+                } else {
+                    digits.look(eyes, |_| true)
+                };
+                let (a, b) = (2 + look[1], 9 - look[1]);
+                if let Some(mark) = &mark {
+                    let y = below_all(&top);
+                    cells.face([a, b], y, look);
+                    cells.mark(mark, y, own.len() as u8);
+                } else {
+                    let hair = top[a - 1..=a + 1].iter().chain(&top[b - 1..=b + 1]);
+                    cells.face([a, b], hair.fold(0, |y, &row| y.max(row)) + 1, look);
+                }
+            }
             _ => {
                 let later = matches!(block.extra, Extra::MoreHaircuts | Extra::MoreHaircutsCat);
                 let cat = matches!(block.extra, Extra::CatMouth | Extra::MoreHaircutsCat);
                 let (top, least);
                 if let Extra::Dyed(way) = block.extra {
                     let pattern = digits.next(DYED[way].1);
-                    let shape = if choices > 0 {
-                        digits.pick(&CUTS)
+                    // A row higher, there is room for any eyes above a muffler.
+                    top = if choices > 0 {
+                        cells.body(digits.pick(&CUTS), -i32::from(eyes > 5))
                     } else {
-                        digits.deep_haircut()
+                        cells.body(digits.deep_haircut(), 0)
                     };
-                    top = cells.body(shape, 0);
                     least = 0;
                     let which = digits.next(4);
                     let edge = cells.dye(way, pattern, &top);
@@ -127,7 +153,12 @@ impl Peek {
                     let which = which + usize::from(edge && dyes[0] == 0);
                     dye = Some(DYES[dyes[which]]);
                 } else if head == 0 && choices > 0 {
-                    top = cells.body(digits.deep_haircut(), 0);
+                    let shape = if eyes > 5 {
+                        digits.pick(&MUFFLER_HAIRCUTS)
+                    } else {
+                        digits.deep_haircut()
+                    };
+                    top = cells.body(shape, 0);
                     least = 0;
                 } else if head == 0 {
                     // Boom, UwU and a cat mouth need room below the hair.
@@ -171,9 +202,7 @@ impl Peek {
                     y = y.max(top[a + 1]).max(top[b - 1]);
                 }
                 if let Some(mark) = &mark {
-                    // They need all of the face below the hair.
-                    let deepest = top[1..11].iter().fold(0, |y, &row| y.max(row + 1));
-                    let y = deepest.max(top[0]).max(top[11]);
+                    let y = below_all(&top);
                     cells.face([a, b], y, look);
                     cells.mark(mark, y, u8::from(dye.is_some()));
                 } else {
@@ -225,6 +254,12 @@ impl Peek {
         }
         (colours, cells.0)
     }
+}
+
+/// Where the eyes go with something on the face, which needs all of the face below the hair.
+fn below_all(top: &[usize; GRID]) -> usize {
+    let deepest = top[1..11].iter().fold(0, |y, &row| y.max(row + 1));
+    deepest.max(top[0]).max(top[11])
 }
 
 /// What is left of a face number. Each choice takes the lowest digit off, in its own base.
@@ -345,7 +380,7 @@ impl Cells {
         }
     }
 
-    /// Puts a tear or a sticker on a face with its eyes at row y. `first` is how many colours there
+    /// Puts a tear, a sticker or a muffler on a face with its eyes at row y. `first` is how many colours there
     /// are before its own, after the five of every Peek.
     fn mark(&mut self, chosen: &Chosen, y: usize, first: u8) {
         let Chosen { mark, look, .. } = chosen;
@@ -358,21 +393,27 @@ impl Cells {
             left += 1;
         }
         let below = y as i32 + if eyes == 0 || eyes == 2 { 1 } else { 2 };
-        let top = (below + mark.row).min(mark.lowest) as usize;
+        let top = (below + mark.row).min(mark.lowest).max(mark.highest) as usize;
         // A drop on the hair goes to the other side if there is dye where it would be.
         let dyed = (0..3 * GRID).any(|i| i % GRID > 6 && self.0[i] == 5);
         let sides: &[bool] = match chosen.side {
             0 => &[false, true],
             1 => &[false],
-            _ if mark.hair && dyed => &[false],
+            _ if mark.lowest == 0 && dyed => &[false],
             _ => &[true],
         };
         for &right in sides {
-            for (j, row) in mark.picture.iter().enumerate() {
-                for (i, &letter) in row.iter().enumerate().filter(|(_, &letter)| letter != b'.') {
-                    let x = if right { GRID - 1 - left - i } else { left + i };
-                    self.set(x, top + j, letter - b'A' + 5 + first);
-                }
+            let column = |i| if right { GRID - 1 - left - i } else { left + i };
+            self.letters(mark.picture, column, top, first);
+        }
+    }
+
+    /// Puts rows of letters at a row and some columns. `first` is how many colours there are before
+    /// those of the letters, after the five of every Peek.
+    fn letters(&mut self, rows: &[&[u8]], column: impl Fn(usize) -> usize, top: usize, first: u8) {
+        for (j, row) in rows.iter().enumerate() {
+            for (i, &letter) in row.iter().enumerate().filter(|(_, &letter)| letter != b'.') {
+                self.set(column(i), top + j, letter - b'A' + 5 + first);
             }
         }
     }

@@ -48,13 +48,13 @@ From here on, `roll(m)` is the next number, `% m`.
 set you want. Without a wish that is `defaultSet`. Take `roll(1000)`, take each `chance` off it, and stop at the first that is more than what is left. After all
 four rolls, change what does not go together, in this order:
 
-1. Head 2 becomes 0 unless pose and wear are 0 and eyes are not 2.
+1. Heads 2 and 3 become 0 unless pose and wear are 0 and eyes are not 2.
 2. Wear 1 makes head 0.
 3. Wear 0 with pose 1 or 2 makes head 1.
 4. Eyes 2 become 0 with head 1 or pose 3.
 5. Eyes 3 become 0 with pose 3.
 6. Wear 2 with head 1 makes eyes 0.
-7. Eyes 4 and 5 become 0 with a pose other than 0.
+7. Eyes 4 and above become 0 with a pose other than 0.
 
 **Choose the Peek.** Take the `blocks` with these four `parts`, from this set and the ones before it, in order. Roll below the
 sum of their weights, and choose one in the same way by its `weight`. Then, with 64-bit numbers and the first roll first:
@@ -65,7 +65,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 623,805,585 Peeks, numbered from 0. All faces of all blocks together, there are 4911855. A signed 32-bit number is
+There are 870,125,260 Peeks, numbered from 0. All faces of all blocks together, there are 6851380. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -73,10 +73,11 @@ A number belongs to the last block whose `start` is not above it. In that block,
 of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
-later set: one with the same parts, and the same `accessory`, `catMouth`, `moreHaircuts` or `dyed`.
+later set: one with the same parts, and the same `accessory`, `catMouth`, `moreHaircuts`, `dyed`
+or `tape`.
 
 A block has the four parts, its stars, and the `accessory` as a position in `accessories`, or `dyed` as a
-position in the list `dyed`, if it has one. 0, 1 and 2 stars
+position in the list `dyed`, or `tape` as one in the list `tapes`, if it has one. 0, 1 and 2 stars
 are the first three `ranks`, 3 and 4 the next, 5 or more the last. The names of parts and ranks are only labels and may
 change.
 
@@ -162,6 +163,19 @@ Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y
 The colour is one of the `dyes`. The line of the pair in `dyeOf` has their positions, one digit each. Take the one at the
 position of the dye digit. If that line starts with 0, which is white, and a dyed cell is in column 0 or 11, take the next one.
 
+### Head: tape in the hair
+
+Digits, with `tape` as the position in `tapes`:
+
+1. The side, a digit of 2.
+2. The first colour `c`, a digit of 4.
+3. A shape from the `haircuts` of this tape.
+4. A look, from the whole list for the eyes.
+
+Draw the shape, and the `picture` from the top left corner. A dot leaves the cell as it is. The letters from `A` have the
+colours at positions `c`, `c+1`, `c+2` and `c+3` of `tapeTracks`, going on at 0 after 3. With side 1, flip the picture and the
+shape left to right. Then draw the face as with head 0 and `moreHaircuts`.
+
 ### Head: nothing to wear, pose 3
 
 A shape from the list in `steps` for the head part, the eyes from `0 1 2`, or from `4 5` with eyes 1, the mouth from `1 3 4`,
@@ -186,13 +200,15 @@ An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a l
 - The one at position `ninja` always has the first cut and takes no digit for it. Only looks with cheeks 0 and mouth 1
   count, and only the eyes are drawn, with `y = 6`.
 
-### Tears and stickers
+### Tears, stickers and mufflers
 
-With eyes 4 and 5 there is something on the face, from the list `marks`. Those with `eyes` equal to the eyes part count, and
-ones with `hair` only with head 0 or 2 and no accessory. The digits are those of the head as above, with these changes:
+With eyes 4 and above there is something on the face, from the list `marks`. Those with `eyes` equal to the eyes part count,
+and ones with `hair` only with head 0 or 2 and no accessory. The digits are those of the head as above, with these changes:
 
 - With nothing to wear, head 0 takes its shape from the same haircuts as dyed hair. With head 1, `d` is a digit of 2. Dyed hair
   takes its shape from `cuts`.
+- With eyes 6 and above, which are mufflers, head 0 takes its shape from `mufflerHaircuts`. Dyed hair still takes it from `cuts`,
+  but take 1 off every row of the shape.
 - Then `y` is the largest of: one more than the largest row of the shape in columns 1 to 10, the row in column 0, and the row
   in column 11. With an accessory it is 7, as always.
 - In place of the look there is one digit `t`, from as many as all marks that count have together. Each has as many as its
@@ -203,9 +219,9 @@ ones with `hair` only with head 0 or 2 and no accessory. The digits are those of
 Draw the head and the face as usual, then the `picture` on top. A dot leaves the cell as it is. The picture starts
 
 - at column `column`, plus the gap of the look if `follows` is 1 or 2, plus 1 if `follows` is 2 and the eyes are 1 or 2,
-- at row `m + row`, but at row `lowest` if that is less. `m` is the row of the cheeks, see Face.
+- at row `m + row`, but at row `lowest` if that is less, and then at row `highest` if that is more. `m` is the row of the cheeks, see Face.
 
-This is for the left, side 1. For side 2, column `x` becomes `11-x`, and side 0 draws both. One with `hair` goes to the left
+This is for the left, side 1. For side 2, column `x` becomes `11-x`, and side 0 draws both. One with `lowest` 0 goes to the left
 instead if a dyed cell is in columns 7 to 11 of the first three rows. Leave out cells below the last row.
 
 ### Pose
@@ -218,7 +234,7 @@ instead if a dyed cell is in columns 7 to 11 of the first three rows. Leave out 
 
 The line of the pair in `colours` has hair, face, ink, cheek and tongue. The letters of an accessory, from `a`, take theirs
 from the `tracks` that its variant lists. Such a track has `colours`, and in `pairs` which one each pair takes. If `pairs` is
-empty, there is only one. The letters `A` and `B` of a mark take theirs from the tracks of its variant in the same way.
+empty, there is only one. The letters from `A` of a mark take theirs from the tracks of its variant in the same way.
 
 ## 4. Output
 

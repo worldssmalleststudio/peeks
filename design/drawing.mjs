@@ -129,10 +129,16 @@ const atHeights = (shapes) => [
     ),
   ),
 ];
+const haircuts = atHeights(HAIRCUTS);
+const moreHaircuts = atHeights(MORE_HAIRCUTS.flatMap((shape) => [shape, mirrored(shape)]));
+const everyHaircut = [...haircuts, ...moreHaircuts];
+const deepest = (shape) => Math.max(...shape.slice(1, 11));
 export const SHAPES = {
-  haircuts: atHeights(HAIRCUTS),
-  moreHaircuts: atHeights(MORE_HAIRCUTS.flatMap((shape) => [shape, mirrored(shape)])),
+  haircuts,
+  moreHaircuts,
   moreHaircutLines: MORE_HAIRCUTS,
+  /** Short enough for any eyes above a muffler. */
+  mufflerHaircuts: everyHaircut.filter((shape) => deepest(shape) < 6 && Math.max(shape[0], shape[11]) < 7),
   heads: [PLAIN_HEADS, EARED_HEADS],
   steps: [PLAIN_STEPS, EARED_STEPS],
   cuts: CUTS,
@@ -163,6 +169,37 @@ export const DYED = [
   { name: 'dyed half', patterns: 2, weight: 2 },
   { name: 'dyed tips', patterns: 1, weight: 1 },
 ];
+
+// ---------- tape in the hair ----------
+
+const contrast = (a, b) => {
+  const [lighter, darker] = [brightness(a), brightness(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+const TAPE_COLOURS = [
+  'ff6fa8', 'ffc93c', '35b7f1', '4fd08a', 'f0453a', // bright
+  'ffc2dc', 'bdebff', 'c9f7dc', // for hair in between
+  '5b2bb0', '1c3f9e', '0f5a3c', '8a1230', // for light hair
+];
+/** The four colours that tape can have in this hair: the first ones that stand out from it. */
+export const tapeColours = ([hair]) => TAPE_COLOURS.filter((colour) => contrast(colour, hair) >= 2.2).slice(0, 4);
+/**
+ * Each has a picture, on the left side of the head, and also comes mirrored. Its letters are up to four of the tape colours.
+ * It goes on every haircut that has hair below all of the tape too, and room for a mouth.
+ */
+export const TAPES = [
+  { name: 'two strips of tape', weight: 3, picture: ['', '.AAAA', '', '.BBBB'] },
+  { name: 'tape in three colours', weight: 4, picture: ['', '.AAA', '.BBB', '.CCC'] },
+  { name: 'taped lock', weight: 2, picture: ['', '', 'AAA', '', 'BBB'] },
+  { name: 'little bits of tape', weight: 1, picture: ['', '.AA....CC', '', '....BB...DD'] },
+].map((tape) => ({
+  ...tape,
+  haircuts: everyHaircut.filter(
+    (shape) =>
+      deepest(shape) < 7 && Math.max(shape[0], shape[11]) < 8 &&
+      tape.picture.every((row, y) => [...row].every((letter, x) => letter === '.' || shape[x] > y + 1)),
+  ),
+}));
 
 // ---------- faces ----------
 
@@ -418,12 +455,8 @@ export const ACCESSORIES = [
   },
 ];
 
-// ---------- tears and stickers ----------
+// ---------- tears, stickers and mufflers ----------
 
-const contrast = (a, b) => {
-  const [lighter, darker] = [brightness(a), brightness(b)].sort((x, y) => y - x);
-  return (lighter + 0.05) / (darker + 0.05);
-};
 const [WATER, DEEP_WATER, GLINT] = ['2f9bff', '1b6fe0', 'a9dcff'];
 /** Blue with a lighter glint, or on a dark face light blue with a white one. */
 const tears = (pair) => (isDark(pair) ? { A: GLINT, B: WHITE } : { A: WATER, B: GLINT });
@@ -442,12 +475,41 @@ const wearing = (eyes, mouths, cheeks = [0]) =>
 /** Eyes of one column that are close together are next to the mouth, and so is what comes down from them. */
 const besideMouth = ([eyes, gap, , mouth]) => (eyes === 1 || eyes === 2) && gap === 2 && mouth > 0;
 
+/** Red, blue, green, violet and pink: as it is, then darker, much darker, and lighter. And the stripes at the end. */
+const WOOL = [
+  ['e23b3b', 'a82432', '6b0f1e', 'ff8a7a'], ['2c6be0', '1c489e', '13265e', '5aa9ff'], ['1f8a5b', '14603f', '0a3a26', '4fd08a'],
+  ['7a45d6', '54289e', '33135f', 'a27bf0'], ['ee5a8a', 'b73462', '701a3c', 'ff8fbd'],
+];
+const STRIPES = ['ffe9d6', 'ffd23f', 'f5f0dc', 'ffb3d0', 'fff0f4'];
+/** The first of those that stands out from this hair, and from every face that goes with it. The folds are a step darker. */
+const muffler = (pair, variant) => {
+  const faces = COLOURS.filter((other) => other[0] === pair[0] && isDark(other) === isDark(pair)).map(([, face]) => face);
+  const wool = WOOL[variant];
+  const at = wool.findIndex((c) => contrast(c, pair[0]) >= 1.35 && faces.every((face) => contrast(c, face) >= 2.1));
+  if (at < 0) throw new Error(`No wool number ${variant} for the hair ${pair[0]}`);
+  return { A: wool[at], B: wool[[1, 2, 1, 0][at]], C: STRIPES[variant] };
+};
+/** Up to the nose there is no mouth to see, so these are only eyes. With a hat, there is one row for them. */
+const EYES_OF_ONE_ROW = [0, 2].flatMap((eyes) => [0, 1, 2].map((gap) => [eyes, gap, 0, 0]));
+const EYES_OF_TWO_ROWS = [[1, 0], [1, 1], [1, 2], [3, 0], [3, 1], [4, 1], [4, 2], [5, 1], [5, 2], [6, 0]].map(([eyes, gap]) => [eyes, gap, 0, 0]);
+const UP_TO_THE_NOSE = {
+  name: 'muffler up to the nose', eyes: 7, column: 0, follows: 0, row: 1, highest: 8, lowest: 9, sides: '1', variants: 5, colours: muffler,
+  picture: ['AAAAAAAAAAAA', 'AAAAAAAAAAAA', 'BBBBBBBBBBBB', 'AAAAAAAAAAAA'],
+};
+const WITH_AN_END = {
+  ...UP_TO_THE_NOSE, name: 'muffler with a hanging end', eyes: 8, sides: '12',
+  picture: ['AAAAAAAAAAAA', 'BBBBBBBAAABB', 'AAAAAABAAABA', 'AAAAAABCCCBA'],
+};
+const KNITTED = {
+  ...UP_TO_THE_NOSE, name: 'knitted muffler', eyes: 6, row: 2, highest: 9, lowest: 10, picture: ['AAABAAABAAAB', 'AABAAABAAABA', 'ABAAABAAABAA'],
+};
+
 /**
  * What can be on a face, for the eyes part `eyes`. The picture is the one on the left. It starts at `column`, further in
  * with the gap of the eyes if it `follows` them, and with 2 also one more for eyes of one column. It starts `row` rows
- * below the eyes, but not below the row `lowest`. `sides` are the choices there are: 0 both, 1 left, 2 right. The ones with
- * `hair` are on the hair, so nothing else can be on the head. They come last among those with the same eyes. No look
- * here has cheeks or a mouth where the picture goes, and the tests check that.
+ * below the eyes, but not below the row `lowest`, and not above the row `highest`. `sides` are the choices there are: 0 both, 1 left, 2 right. The ones with
+ * `hair` need a head with only hair: a drop on it, or more room for eyes and mouth above a muffler. They come last among those
+ * with the same eyes. No look here has cheeks or a mouth where the picture goes, and the tests check that.
  */
 export const MARKS = [
   {
@@ -486,6 +548,17 @@ export const MARKS = [
     // Below flat eyes it would be a second pair of them, and with eyes closer together a part of the mouth.
     picture: ['AA'], looks: wearing([1, 2, 3], [1, 2, 3, 4]).filter(([, gap]) => !gap),
   },
+  // There is a row of face between a muffler and the eyes or the mouth, or dark ink would run into dark wool.
+  { ...KNITTED, looks: wearing([0, 2], [0, 1], [0, 1]) },
+  {
+    ...KNITTED, hair: true,
+    looks: [...wearing([1, 3, 6], [0, 1], [0, 1]), ...LOOKS[1].filter(([, , , mouth]) => mouth === 1)],
+  },
+  { ...KNITTED, hair: true, row: 3, looks: wearing([0, 2], [2, 3, 4], [0, 1]) },
+  { ...UP_TO_THE_NOSE, looks: EYES_OF_ONE_ROW },
+  { ...UP_TO_THE_NOSE, hair: true, looks: EYES_OF_TWO_ROWS },
+  { ...WITH_AN_END, looks: EYES_OF_ONE_ROW },
+  { ...WITH_AN_END, hair: true, looks: EYES_OF_TWO_ROWS },
 ];
 
 // ---------- sets and blocks ----------
@@ -523,13 +596,13 @@ export const SETS = [
 export const DEFAULT_SET = 2;
 /** What the parts become when they do not go together. */
 export function fitting(pose, wear, head, eyes) {
-  if (head === 2 && (pose || wear || eyes === 2)) head = 0; // dyed hair is for a Peek that wears nothing and just looks in
+  if (head > 1 && (pose || wear || eyes === 2)) head = 0; // dyed hair and tape are for a Peek that wears nothing and just looks in
   if (wear === 1) head = 0; // small things need flat hair
   if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
   if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
-  if (eyes > 3 && pose) eyes = 0; // tears and stickers are for a Peek that just looks in
+  if (eyes > 3 && pose) eyes = 0; // tears, stickers and mufflers are for a Peek that just looks in
   return [pose, wear, head, eyes];
 }
 
@@ -541,7 +614,7 @@ export function fitting(pose, wear, head, eyes) {
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
 /** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, a
- * cat mouth, one of the later haircuts, or how its hair is dyed. */
+ * cat mouth, one of the later haircuts, tape, or how its hair is dyed. */
 export const release = (set, parts, extra, weight, colours = everyColour) =>
   BLOCKS.push({ set, parts, extra, weight, colours });
 
@@ -585,16 +658,23 @@ every(POSES, (pose) => every(EYES, (eyes) => {
 }));
 for (const eyes of [0, 1, 3]) for (const { name, weight } of DYED) release(2, [0, 0, 2, eyes], name, weight);
 
-// Set 3: more haircuts, and tears and stickers with everything that leaves the face free.
+// Set 3: more haircuts, tape in the hair, and tears, stickers and mufflers with everything that leaves the face free.
 SETS.push(structuredClone(SETS[1]));
 SETS[2].EYES.push({ name: 'Tears', chance: 11, stars: 3 }, { name: 'Cheek sticker', chance: 11, stars: 3 });
-SETS[2].EYES[0].chance -= 22;
+SETS[2].EYES.push(
+  { name: 'Knitted muffler', chance: 11, stars: 1 },
+  { name: 'Muffler up to the nose', chance: 8, stars: 1 },
+  { name: 'Muffler with a hanging end', chance: 3, stars: 2 },
+);
+SETS[2].EYES[0].chance -= 44;
+SETS[2].HEADS.push({ name: 'Tape in the hair', chance: 26, stars: 1 });
+SETS[2].HEADS[0].chance -= 26;
 // Tears with a crown or with dyed hair are Mythic. These two are a little rarer in return, so that Mythic stays at 5 in 1,000.
 SETS[2].WEAR[0].chance += 5;
 SETS[2].WEAR[2].chance -= 5;
 SETS[2].POSES[0].chance += 1;
 SETS[2].POSES[3].chance -= 1;
-for (const eyes of [4, 5]) {
+for (const eyes of [4, 5, 6, 7, 8]) {
   release(3, [0, 0, 0, eyes], null, 2);
   release(3, [0, 0, 1, eyes], null, 2);
   for (const { name, weight } of DYED) release(3, [0, 0, 2, eyes], name, weight);
@@ -607,6 +687,7 @@ for (const eyes of [4, 5]) {
 release(3, [0, 0, 0, 0], 'more haircuts', 4);
 release(3, [0, 0, 0, 0], 'more haircuts, cat mouth', 1);
 release(3, [0, 0, 0, 1], 'more haircuts', 4);
+for (const eyes of [0, 1, 3, 4, 5, 6, 7, 8]) for (const { name, weight } of TAPES) release(3, [0, 0, 3, eyes], name, weight);
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
 export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

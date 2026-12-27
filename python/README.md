@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 623,805,585 of them, the same in Python,
+A little pixel face for every person, made from their email or user id. There are 870,125,260 of them, the same in Python,
 [on the web and in Rust](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -22,8 +22,10 @@ No dependencies. Needs Python 3.11 or later.
 - `svg()`, `data_url()`, `png(size)` and `rgba(size)` draw it. An SVG is hidden from screen readers unless it has a title.
   Use sizes that are multiples of 12, like 24, 36 and 48, or some squares come out wider than others.
 - `rank`, `stars`, `parts` and `wears` tell how special it is. Names of ranks and parts may change, so compare positions.
-- `on_face` is `"big tear"` for one with tears or a sticker, also when it wears a hat, and `None` for others. From set 3 on
-  there are `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker` and `face paint`.
+- `on_face` is `"big tear"` for one with tears, a sticker or a muffler, also when it wears a hat, and `None` for others. From set 3 on
+  there are `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker`, `face paint`,
+  `knitted muffler`, `muffler up to the nose` and `muffler with a hanging end`. Tape in the hair is `two strips of tape`,
+  `tape in three colours`, `taped lock` or `little bits of tape`, and `wears` says so.
 - `frame(offset, size)` draws it on the way in from its `edge`. `peeks.motion` has the timing of the web package.
 
 ## Letting people choose colours

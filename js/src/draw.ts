@@ -1,11 +1,11 @@
 import { CAT_MOUTH, DYED_HAIR, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT, blockOf } from './blocks.js';
-import { PAIR_COLOURS, RULES, coloursOf } from './colours.js';
+import { PAIR_COLOURS, RULES, coloursOf, rulesOf } from './colours.js';
 import { chooseMark, marksFor, type Marked } from './marks.js';
 import { cut, looksOf, pictureOf, valueAt, type Look, type Picture } from './packed.js';
 import { pairOf } from './pairs.js';
 import {
   CUTS, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, LOOKS, MORE_HAIRCUT_SHAPES, NINJA, OVER, PICTURES,
-  PLAIN_HEADS, STEP_SHAPES, VARIANTS,
+  PLAIN_HEADS, STEP_SHAPES, TAPES, TAPE_RULES, VARIANTS,
 } from './tables.js';
 
 export const GRID = 12;
@@ -13,7 +13,7 @@ export const GRID = 12;
 export interface Drawing {
   /**
    * Six hexadecimal digits each: hair, face, ink, cheek, tongue, and from 5 on those of the accessory or the dye, and
-   * then those of a tear or a sticker.
+   * then those of a tear, a sticker or a muffler.
    */
   readonly colours: readonly string[];
   /** The 144 cells, row by row. Each is an index into the colours. */
@@ -49,6 +49,17 @@ const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(HAIRCUTS, 1, 11);
 const LATER_CAT_HAIRCUTS = /* @__PURE__ */ highBetween(LATER_HAIRCUTS, 1, 11);
 /** The haircuts that can be dyed: also with enough hair in every column. */
 const DYED_HAIRCUTS = /* @__PURE__ */ CAT_HAIRCUTS.filter((rows) => Math.min(...rows) > 2);
+/** The ones of both that leave room for any eyes above a muffler. */
+const MUFFLER_HAIRCUTS = /* @__PURE__ */ (() =>
+  [...HAIRCUTS, ...LATER_HAIRCUTS].filter((rows) => deepest(rows, 1, 11) < 6 && Math.max(rows[0]!, rows[11]!) < 7))();
+/** Tape on the left side of the head, and the haircuts with hair below all of it. */
+const TAPED = /* @__PURE__ */ TAPES.split(' ').map((packed) => {
+  const tape = pictureOf(packed);
+  const haircuts = [...CAT_HAIRCUTS, ...LATER_CAT_HAIRCUTS].filter(
+    (rows) => Math.max(rows[0]!, rows[11]!) < 8 && tape.every(([x, y]) => rows[x]! > y + 1),
+  );
+  return { tape, haircuts, count: Math.max(...tape.map(([, , c]) => c)) - 4 };
+});
 /** If a cell is dyed, for one of the patterns of each way in DYED. The face starts at the row `end` of the column. */
 const DYE_PATTERNS: readonly ((pattern: number, x: number, y: number, end: number) => boolean)[] = [
   (pattern, x, y) => {
@@ -154,16 +165,16 @@ export function draw(n: number): Drawing {
     y += eyes === 0 || eyes === 2 ? 1 : 2;
     lowerFace(a, b, y, cheeks, eyes === 7 ? 7 : mouth);
     if (!mark) return;
-    const { column, follows, row, lowest, picture, side } = mark;
+    const { column, follows, row, lowest, highest, picture, side } = mark;
     const x = column + (follows ? a - 2 : 0) + +(follows > 1 && (eyes === 1 || eyes === 2));
     const first = (rules?.length ?? 0) + dye.length;
     // A drop on the hair goes to the other side if there is dye where it would be.
     const dyed = !lowest && cells.some((c, i) => c === 5 && i < 3 * GRID && i % GRID > 6);
     for (const right of side ? [side > 1 && !dyed] : [false, true]) {
-      for (const [i, j, c] of picture) set(right ? GRID - 1 - x - i : x + i, Math.min(y + row, lowest) + j, c + first);
+      for (const [i, j, c] of picture) set(right ? GRID - 1 - x - i : x + i, Math.max(Math.min(y + row, lowest), highest) + j, c + first);
     }
   };
-  /** The first row below the hair where the eyes fit. With a tear or a sticker, it is below all of the hair. */
+  /** The first row below the hair where the eyes fit. With something on the face, it is below all of the hair. */
   const below = (rows: Shape, a: number, eyes: number, wide = eyes === 6 || eyes === 8) => {
     if (mark) return Math.max(deepest(rows, 1, 11) + 1, rows[0]!, rows[11]!);
     const columns = wide ? [a - 1, a, a + 1] : [a - 1, a];
@@ -178,11 +189,10 @@ export function draw(n: number): Drawing {
   const variants = valueAt(VARIANTS, accessory);
   let dye: string[] = [];
   let mark: Marked | undefined;
-  /** One of these looks, or one that goes with a tear or a sticker. */
+  /** One of these looks, or one that goes with a tear, a sticker or a muffler. */
   const pickLook = (looks: readonly Look[]) => {
     if (!marked) return pick(looks);
-    const onHair = !worn && head !== 1;
-    mark = chooseMark(sort, next(marksFor(sort, onHair)));
+    mark = chooseMark(sort, next(marksFor(sort, !worn && !(head % 2))));
     return mark.look;
   };
   if (worn && over) {
@@ -221,6 +231,21 @@ export function draw(n: number): Drawing {
     const a = 2 + look[1];
     body(rows);
     face(a, Math.max(below(rows, a, look[0]), which < FIRST_HIGH_HEAD ? 0 : down + 6), look);
+  } else if (head === 3) {
+    const { tape, haircuts, count } = TAPED[DYED_HAIR - DYED.length - accessory]!;
+    const mirrored = next(2);
+    const first = next(4);
+    dye = Array.from({ length: count }, (_, i) => coloursOf(rulesOf(TAPE_RULES), (first + i) % 4, own)[0]!);
+    let rows = pick(haircuts);
+    body(rows);
+    put(tape);
+    if (mirrored) {
+      mirror();
+      rows = Array.from(rows).reverse();
+    }
+    const look = pickLook(ALL_LOOKS[sort]!);
+    const a = 2 + look[1];
+    face(a, below(rows, a, look[0], true), look);
   } else {
     const later = accessory === MORE_HAIRCUTS || accessory === MORE_HAIRCUTS_CAT;
     const cat = accessory === CAT_MOUTH || accessory === MORE_HAIRCUTS_CAT;
@@ -228,7 +253,8 @@ export function draw(n: number): Drawing {
     const patterns = DYED[way];
     const pattern = patterns ? next(patterns) : 0;
     const free = later ? (cat ? LATER_CAT_HAIRCUTS : LATER_HAIRCUTS) : cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS;
-    const rows = marked && patterns ? shape(pick(HAT_SHAPES)) : pick(patterns || marked ? DYED_HAIRCUTS : free);
+    // Below dyed hair a row higher, there is room for any eyes above a muffler.
+    const rows = marked && patterns ? shape(pick(HAT_SHAPES), sort > 5 ? -1 : 0) : pick(sort > 5 ? MUFFLER_HAIRCUTS : patterns || marked ? DYED_HAIRCUTS : free);
     const which = patterns ? next(4) : 0;
     const look = pickLook(cat ? CAT_LOOKS : patterns || sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
     const a = 2 + look[1];

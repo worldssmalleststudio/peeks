@@ -13,6 +13,8 @@ from . import _tables as _t
 NOTHING, CAT_MOUTH, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT = -1, -2, -3, -4
 DYED_HAIR = -5
 """The first way in `DYED`. The next one is -6, and so on."""
+TAPED_HAIR = DYED_HAIR - len(_t.DYED)
+"""The first one in `TAPES`."""
 
 
 class Block(NamedTuple):
@@ -25,7 +27,7 @@ class Block(NamedTuple):
     head: int
     eyes: int
     accessory: int
-    """Position in `ACCESSORIES`, or one of the constants above. `DYED_HAIR` and below are the ways in `DYED`."""
+    """Position in `ACCESSORIES`, or one of the constants above. `DYED_HAIR` and below are the ways in `DYED`, and then `TAPES`."""
     weight: int
     """When blocks have the same parts, one with twice the weight comes up twice as often."""
     stars: int

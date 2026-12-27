@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 
 from . import _tables as _t
-from ._blocks import CAT_MOUTH, DYED_HAIR, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT, NOTHING, Block
+from ._blocks import CAT_MOUTH, DYED_HAIR, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT, NOTHING, TAPED_HAIR, Block
 from ._marks import Chosen, choose_mark, count_marks
 
 GRID = 12
@@ -35,7 +35,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     """Draws a Peek as 144 cells, row by row. The pair and the face are positions in the block.
 
     Each is an index into the colours: 0 hair, 1 face, 2 ink, 3 cheek, 4 tongue, and from 5 on the colours of the
-    accessory or the dye, and then those of a tear or a sticker.
+    accessory or the dye, and then those of a tear, a sticker or a muffler.
     """
     pose, _, head, sort = block.parts
     accessory = block.accessory
@@ -51,7 +51,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     side = digit(2) if pose == 1 else 0
     own: tuple[int, ...] = ()
     dye: list[int] = []
-    # With a tear or a sticker, that and its look are one digit.
+    # With a tear, a sticker or a muffler, that and its look are one digit.
     choices = count_marks(block)
     chosen: Chosen | None = None
     pair += block.first_pair
@@ -107,11 +107,21 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     else:
         later = accessory in (MORE_HAIRCUTS, MORE_HAIRCUTS_CAT)
         cat = accessory in (CAT_MOUTH, MORE_HAIRCUTS_CAT)
-        if accessory <= DYED_HAIR:
+        if accessory <= TAPED_HAIR:
+            _, picture, shapes = _t.TAPES[TAPED_HAIR - accessory]
+            mirrored, start = digit(2), digit(4)
+            own = tuple(_t.TAPE_TRACKS[(start + i) % 4] for i in range(len({*"".join(picture)} - {"."})))
+            top, least = _body(cells, shapes[digit(len(shapes))]), 0
+            _letters(cells, picture, 0, 0, 0)
+            if mirrored:
+                _mirror(cells)
+                top.reverse()
+        elif accessory <= DYED_HAIR:
             way = DYED_HAIR - accessory
             pattern = digit(_t.DYED[way][1])
             shapes = _t.CUTS if choices else _FOR_DYE
-            top, least = _body(cells, shapes[digit(len(shapes))]), 0
+            # A row higher, there is room for any eyes above a muffler.
+            top, least = _body(cells, shapes[digit(len(shapes))], -1 if sort > 5 else 0), 0
             which = digit(4)
             dyed = _dyed(way, pattern, top)
             _put(cells, dyed, 5)
@@ -126,7 +136,9 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
             least = 0 if i < _t.FIRST_HIGH_HEAD else down + 4
         else:
-            if later:
+            if sort > 5:
+                haircuts = _t.MUFFLER_HAIRCUTS
+            elif later:
                 haircuts = _MORE_FOR_CATS if cat else _t.MORE_HAIRCUTS
             else:
                 haircuts = _FOR_DYE if choices else _FOR_CATS if cat else _HAIRCUTS[sort]
@@ -141,13 +153,13 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         a, b = 2 + gap, 9 - gap
         # The first row below the hair where the eyes fit. Smiling ones and UwU are wider,
         # and some later haircuts have a lock that would hang right next to an eye.
-        inside = 2 if later or eyes in (6, 8) else 1
+        inside = 2 if later or accessory <= TAPED_HAIR or eyes in (6, 8) else 1
         y = max(least, *top[a - 1 : a + inside], *top[b + 1 - inside : b + 2]) + 1
         if chosen:  # they need all of the face below the hair
             y = max(max(top[1:11]) + 1, top[0], top[11])
         _face(cells, a, b, y, eyes, cheeks, mouth)
         if chosen:
-            _mark(cells, chosen, y, len(dye))
+            _mark(cells, chosen, y, len(own) + len(dye))
 
     if pose == 1:
         # rolled onto one side or the other
@@ -198,21 +210,26 @@ def _dyed(way: int, pattern: int, top: list[int]) -> list[int]:
 
 
 def _mark(cells: bytearray, chosen: Chosen, y: int, first: int) -> None:
-    """Puts a tear or a sticker on a face with its eyes at row y.
+    """Puts a tear, a sticker or a muffler on a face with its eyes at row y.
 
     `first` is how many colours there are before its own, after the five of every Peek.
     """
     mark, (eyes, gap, _, _), _, side = chosen
     left = mark.column + (gap if mark.follows else 0) + (mark.follows > 1 and eyes in (1, 2))
-    top = min(y + (1 if eyes in (0, 2) else 2) + mark.row, mark.lowest)
-    if mark.hair and any(cells[row * GRID + x] == 5 for row in range(3) for x in range(7, GRID)):
+    top = max(min(y + (1 if eyes in (0, 2) else 2) + mark.row, mark.lowest), mark.highest)
+    if mark.lowest == 0 and any(cells[row * GRID + x] == 5 for row in range(3) for x in range(7, GRID)):
         side = 1  # there is dye where it would be
     for right in (False, True) if side == 0 else (side == 2,):
-        for j, row in enumerate(mark.picture):
-            for i, letter in enumerate(row):
-                if letter != ".":
-                    x = GRID - 1 - left - i if right else left + i
-                    _put(cells, ((top + j) * GRID + x,), ord(letter) - ord("A") + 5 + first)
+        _letters(cells, mark.picture, left, top, first, right)
+
+
+def _letters(cells: bytearray, rows: Sequence[str], left: int, top: int, first: int, mirrored: bool = False) -> None:
+    """Puts rows of letters at a column and a row. `first` is how many colours there are before theirs."""
+    for j, row in enumerate(rows):
+        for i, letter in enumerate(row):
+            if letter != ".":
+                x = GRID - 1 - left - i if mirrored else left + i
+                _put(cells, ((top + j) * GRID + x,), ord(letter) - ord("A") + 5 + first)
 
 
 def _face(cells: bytearray, a: int, b: int, y: int, eyes: int, cheeks: int, mouth: int) -> None:

@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **623,805,585 different Peeks:** 4,911,855 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **870,125,260 different Peeks:** 6,851,380 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -143,15 +143,20 @@ Every Peek has four parts, and each part has its own chance and its own stars.
 | Head | Plain hair | 84 in 100 | 0 |
 | | Ears or a tuft | 12 in 100 | 1 |
 | | Dyed hair | 4 in 100 | 2 |
+| | Tape in the hair, from set 3 on | 0 in 100 | 1 |
 | Eyes | Both open | 87.9 in 100 | 0 |
 | | Wink or twitch | 10 in 100 | 1 |
 | | UwU | 2 in 100 | 2 |
 | | Boom | 0.1 in 100 | 5 |
 | | Tears, from set 3 on | 0 in 100 | 3 |
 | | Cheek sticker, from set 3 on | 0 in 100 | 3 |
+| | Knitted muffler, from set 3 on | 0 in 100 | 1 |
+| | Muffler up to the nose, from set 3 on | 0 in 100 | 1 |
+| | Muffler with a hanging end, from set 3 on | 0 in 100 | 2 |
 
 These are the chances in set 2, which you get when you do not say which set. In set 3, tears and stickers come up 1.1 times in
-100 each. Both eyes open go down to 85.7, something special to 3, and stepping in to 0.2.
+100 each, the three mufflers 1.1, 0.8 and 0.3 times, and tape 2.6 times. Both eyes open go down to 83.5, plain hair to 81.4,
+something special to 3, and stepping in to 0.2.
 
 Some parts do not go together, and then one gives way. Add up the stars and you have the rank. The room is how many can be
 given out before a rank is full.
@@ -164,7 +169,7 @@ given out before a rank is full.
 | Epic | 3 or 4 | 5.2 in 100 | 76,153,920 |
 | Mythic | 5 or more | 0.51 in 100 | 19,538,040 |
 
-In set 3 these chances are 56, 24, 14, 6.5 and 0.51 in 100.
+In set 3 these chances are 52, 26, 14, 6.7 and 0.52 in 100.
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
@@ -199,7 +204,7 @@ set and refuses to draw them. So if several apps share the saved numbers, first 
 | --- | --- | --- |
 | 1 | The first faces, hats and glasses | 42,756,455 |
 | 2 | All of those, and shoes, socks, traffic cones, fried eggs, cats, sunglasses, ski goggles, an eye patch and dyed hair | 413,143,319 |
-| 3 | All of those, and sixteen more haircuts, tears, a sweat drop, stickers on the cheek and face paint | 623,805,585 |
+| 3 | All of those, and sixteen more haircuts, tape in the hair, mufflers, tears, a sweat drop, stickers on the cheek and face paint | 870,125,260 |
 
 Set 2 is what you get when you do not say which. For only the designs of set 1 pass 1, and for the newest ones pass 3:
 
@@ -210,7 +215,7 @@ Set 2 is what you get when you do not say which. For only the designs of set 1 p
 | Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
 
-About one text in six gets another face in set 2 than in set 1, and one in three gets another in set 3 than in set 2. So choose one
+About one text in six gets another face in set 2 than in set 1, and more than two in five get another in set 3 than in set 2. So choose one
 before people have a face.
 
 ## Working on Peeks
