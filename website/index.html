@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (location.pathname === '/index.html') history.replaceState(null, '', '/' + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peeks: your name has a face</title>
 <meta name="description" content="Peeks turns any name, email or user id into a 12 by 12 pixel avatar. One line gives every user a face of their own, in Rust, JavaScript, React and Python.">
@@ -83,7 +84,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
   </label>
   <span class="bar-rank" id="bar-rank"></span>
   <nav class="links" aria-label="Page">
-    <a href="#colours">Colours</a><a href="#crowd">Crowd</a><a href="#ranks">Ranks</a><a href="#install">Install</a><a href="docs.html">Docs</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a>
+    <a href="#colours">Colours</a><a href="#crowd">Crowd</a><a href="#ranks">Ranks</a><a href="#install">Install</a><a href="/docs">Docs</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a>
   </nav>
 </header>
 
@@ -93,7 +94,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
     <div class="nav">
       <a class="logo" href="#top"><canvas class="px" id="logo-peek" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
       <nav class="links" aria-label="Sections">
-        <a href="#colours">Colours</a><a href="#crowd">Crowd</a><a href="#ranks">Ranks</a><a href="#install">Install</a><a href="docs.html">Docs</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a>
+        <a href="#colours">Colours</a><a href="#crowd">Crowd</a><a href="#ranks">Ranks</a><a href="#install">Install</a><a href="/docs">Docs</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a>
       </nav>
     </div>
 
@@ -184,7 +185,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
     <div class="install-left">
       <h2>One face in three&nbsp;languages.</h2>
       <p class="lede">No network, no image files, no dependencies. Give it a user id and draw the face wherever you need it.</p>
-      <p class="mores"><a class="more" href="docs.html">Read the docs</a><a class="more" href="docs.html#motion">Make them move</a><a class="more" href="https://github.com/worldssmalleststudio/peeks">See the code on GitHub</a></p>
+      <p class="mores"><a class="more" href="/docs">Read the docs</a><a class="more" href="/docs#motion">Make them move</a><a class="more" href="https://github.com/worldssmalleststudio/peeks">See the code on GitHub</a></p>
       <div class="sizes" id="sizes" aria-hidden="true"></div>
     </div>
     <div class="code">

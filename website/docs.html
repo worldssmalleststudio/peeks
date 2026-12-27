@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (location.pathname === '/docs.html') history.replaceState(null, '', '/docs' + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peeks docs: a pixel face for every user</title>
 <meta name="description" content="How to give every user a pixel avatar with Peeks, in Rust, JavaScript, React and Python. Install it, hand it a user id, and get back an SVG.">
 <meta name="theme-color" content="#F7F7F5">
-<link rel="canonical" href="https://peeks.worldssmalleststudio.com/docs.html">
+<link rel="canonical" href="https://peeks.worldssmalleststudio.com/docs">
 <meta property="og:site_name" content="Peeks">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://peeks.worldssmalleststudio.com/docs.html">
+<meta property="og:url" content="https://peeks.worldssmalleststudio.com/docs">
 <meta property="og:title" content="Peeks docs: a pixel face for every user">
 <meta property="og:description" content="How to give every user a pixel avatar with Peeks, in Rust, JavaScript, React and Python. Install it, hand it a user id, and get back an SVG.">
 <meta property="og:image" content="https://peeks.worldssmalleststudio.com/og.png">
@@ -30,7 +31,7 @@
  "name": "Peeks",
  "description": "A little pixel face for every person, made from their name, email or user id. The same in Rust, JavaScript and Python.",
  "url": "https://peeks.worldssmalleststudio.com/",
- "mainEntityOfPage": "https://peeks.worldssmalleststudio.com/docs.html",
+ "mainEntityOfPage": "https://peeks.worldssmalleststudio.com/docs",
  "image": "https://peeks.worldssmalleststudio.com/og.png",
  "codeRepository": "https://github.com/worldssmalleststudio/peeks",
  "programmingLanguage": [
@@ -74,9 +75,9 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
 </svg>
 
 <header class="bar glass on">
-  <a class="logo" href="index.html"><canvas class="px" id="logo" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
+  <a class="logo" href="/"><canvas class="px" id="logo" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
   <span class="bar-rank">Docs</span>
-  <nav class="links" aria-label="Site"><a href="index.html">Home</a><a href="index.html#install">Install</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a></nav>
+  <nav class="links" aria-label="Site"><a href="/">Home</a><a href="/#install">Install</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a></nav>
 </header>
 
 <div class="page">
@@ -283,7 +284,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
       World's Smallest Studio
     </a>
     <p><a href="https://github.com/worldssmalleststudio/peeks">Open source on GitHub</a>, MIT or Apache 2.0</p>
-    <a class="back" href="index.html">Type a name</a>
+    <a class="back" href="/">Type a name</a>
   </div>
 </footer>
 <div class="sr" role="status" id="toast"></div>
