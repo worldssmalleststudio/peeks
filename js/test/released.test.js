@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { peekNumber, peekNumberFromId } from '../dist/index.js';
+import { peekNumber, peekNumberFromId, starsOf } from '../dist/index.js';
 import { BLOCKS } from '../dist/blocks.js';
 import { CHANCES } from '../dist/tables.js';
 import { colours, digestOf, fnv, sample, bigSample, FULL } from './helpers.js';
@@ -16,7 +16,7 @@ RELEASED.forEach(({ layout, step, pictures, all, numbers }, i) => {
   const set = i + 1;
   test(`the chances and blocks of set ${set} never change`, () => {
     const blocks = BLOCKS.filter((b) => b.set === set).map((b) => [
-      b.pose, b.wear, b.head, b.eyes, b.weight, b.stars, b.start, b.faces, b.firstPair, b.pairs, b.named,
+      b.pose, b.wear, b.head, b.eyes, b.weight, starsOf(b.start), b.start, b.faces, b.firstPair, b.pairs, b.named,
     ]);
     assert.equal(fnv([...CHANCES[i], ...blocks].flat()), layout);
   });

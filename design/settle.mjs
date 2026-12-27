@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCESSORIES, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, LOOKS, RANKS, SALT, SETS, SHAPES, fitting, rankOfStars,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, GOLD, LOOKS, RANKS, SALT, SETS, SHAPES, WHITE,
+  accents, dark, fitting, isDark, light, mix, rankOfStars,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
@@ -40,6 +41,7 @@ const accessories = ACCESSORIES.map(({ name, over = 0, variants, colours, pictur
     over,
     picture: pictures[0],
     stepping: pictures[1],
+    letters: letters.map((l) => JSON.parse(l)), // the colour of each letter, for every variant and every pair
     variants: drawn.map((_, variant) => letters.map((l) => trackOf(JSON.parse(l)[variant]))),
   };
 });
@@ -220,12 +222,12 @@ writeFileSync(path('spec/tables.json'), json(spec) + '\n');
 
 const lines = (list, per, indent) =>
   Array.from({ length: Math.ceil(list.length / per) }, (_, i) => indent + list.slice(i * per, i * per + per).join(', ') + ',\n').join('');
-const quote = (s) => `'${s}'`;
+const quote = (s) => `'${s.replace(/['\\]/g, '\\$&')}'`;
 const double = (s) => `"${s}"`;
 const hex = (c) => '0x' + c;
 /** A small number as one character, counting from the character 0. */
 const character = (n) => {
-  if (n > 42) throw new Error('One character goes up to 42'); // after that comes a backslash
+  if (n > 78) throw new Error('One character goes up to 78');
   return String.fromCharCode(48 + n);
 };
 const characters = (list) => list.map(character).join('');
@@ -237,6 +239,7 @@ const ABOUT = {
   steps: 'Stepping in from the left, for the first 10 columns, without ears or tufts and with them.',
   cuts: 'Under an accessory.',
   looks: 'Eyes, gap, cheeks and mouth, for each choice of eyes.',
+  names: 'What a Peek can wear.',
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
   ninja: 'The one that covers all but the eyes.',
   dyes: 'The dyes for hair.',
@@ -260,76 +263,156 @@ const chanceLists = SETS.map((set) => Object.values(set).map((list) => list.map(
 const quotas = sets.map((set) => set.ranks.map((r) => r.quota));
 const WALK = ['set', 'rank', 'firstPair', 'pairs', 'pairStep', 'faces', 'faceStep'];
 const steps = SHAPES.steps;
+const notFaces = (key) => key !== 'faces'; // the web package adds them up itself
 
-// The web package is downloaded, so its tables are packed to come out small after gzip.
-const packed = ([colours, pairs]) => quote(colours.join('') + (pairs.length ? ' ' + characters(pairs) : ''));
-const column = (i) => {
-  const all = COLOURS.map((row) => row[i]);
-  const colours = [...new Set(all)];
-  return packed([colours, all.map((c) => colours.indexOf(c))]);
-};
-/** The same shape at other heights is written once: the highest, a space, and how far down each of them is. */
-const heights = new Map();
-for (const shape of SHAPES.haircuts) {
-  const last = [...heights].at(-1);
-  const down = last && Number(shape[0]) - Number(last[0][0]);
-  if (down > 0 && [...shape].every((row, x) => row - last[0][x] === down)) last[1].push(down);
-  else heights.set(shape, [0]);
+// The web package is downloaded, so its tables are packed to come out small after gzip: what a short rule gives is not
+// written out. The rules are in js/src, and this checks that each of them really gives what is in the design.
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Colour pairs: every hair with its faces. The faces with warm cheeks come first.
+const warm = (face) => COLOURS.some((c) => c[1] === face && !isDark(c) && c[3] === light(['000000', 'ffdac6'])[3]);
+const faces = [...new Set(COLOURS.map((c) => c[1]))].sort((a, b) => warm(b) - warm(a));
+const hairs = [];
+for (const c of COLOURS) {
+  if (!same(c, (isDark(c) ? dark : light)(c))) throw new Error(`js/src/colours.ts does not make the colours of ${c}`);
+  if (hairs.at(-1)?.hair !== c[0]) hairs.push({ hair: c[0], isDark: isDark(c), faces: [] });
+  hairs.at(-1).faces.push(faces.indexOf(c[1]));
 }
+if (faces.length > 32) throw new Error('js/src/colours.ts can read 32 faces'); // after that come small letters
+const hairOf = hairs.flatMap((h, i) => h.faces.map(() => i));
+
+/** A colour that js/src/colours.ts has a letter for, or the colour itself. */
+const short = (colour) => ({ [WHITE]: 'W', [BLACK]: 'K', [GOLD]: 'G' })[colour] ?? colour;
+/** How js/src/colours.ts gets the colour that one letter of a picture has in each pair. */
+function ruleOf(colours, variant) {
+  const is = (rule) => COLOURS.every((pair, i) => colours[i] === rule(pair, i));
+  const [first] = colours;
+  if (is(() => first)) return short(first);
+  const bases = { H: ([hair]) => hair, F: ([, face]) => face, I: ([, , ink]) => ink, A: (pair) => accents(pair)[variant] };
+  for (const [letter, base] of Object.entries(bases)) {
+    if (is(base)) return letter;
+    for (const to of [BLACK, WHITE]) {
+      for (let t = 1; t < 100; t++) if (is((pair) => mix(base(pair), to, t))) return letter + short(to) + t;
+    }
+  }
+  const onDark = colours[COLOURS.findIndex(isDark)];
+  if (is((pair) => (isDark(pair) ? mix(first, WHITE, 72) : first))) return `${short(first)}~`;
+  if (is((pair) => (isDark(pair) ? onDark : first))) return `${short(first)}~${short(onDark)}`;
+  const some = (rule) => characters([...new Set(COLOURS.flatMap((pair, i) => (rule(pair, i) ? hairOf[i] : [])))]);
+  if (is((pair, i) => (colours[i] === pair[0] ? pair[0] : mix(pair[0], WHITE, 45)))) {
+    const lit = some(([hair], i) => colours[i] !== hair);
+    if (is((pair, i) => (lit.includes(character(hairOf[i])) ? mix(pair[0], WHITE, 45) : pair[0]))) return `+${lit}`;
+  }
+  const others = [...new Set(colours)].slice(1).map((colour) => [colour, some((_, i) => colours[i] === colour)]);
+  const ofHair = (at) => others.find(([, list]) => list.includes(character(at)))?.[0] ?? first;
+  if (is((_, i) => ofHair(hairOf[i]) === colours[i] && colours[i])) return short(first) + others.map((o) => `!${o.join('')}`).join('');
+  const map = ACCENTS.map((accent) => colours[COLOURS.findIndex((pair) => accents(pair)[variant] === accent)] ?? WHITE);
+  if (is((pair) => map[ACCENTS.indexOf(accents(pair)[variant])])) return `|${map.join('')}`;
+  throw new Error('js/src/colours.ts has no rule that gives these colours. Add one there and here.');
+}
+/** The rules of every letter, with a slash between variants if they are not all the same. */
+const rulesOf = ({ letters }) =>
+  letters.map((variants) => [...new Set(variants.map(ruleOf))].length > 1 ? variants.map(ruleOf).join('/') : ruleOf(variants[0], 0)).join(' ');
+
+/** A haircut comes in up to three heights, and is written once, in the middle one. Plain heads are haircuts too. */
+const moved = (shape, by) => shape.replace(/./g, (row) => Number(row) + by);
+const haircuts = [];
+for (const shape of SHAPES.haircuts) {
+  if (![0, 1].some((by) => haircuts.length && moved(haircuts.at(-1), by) === shape)) haircuts.push(moved(shape, 1));
+}
+const atHeights = [...new Set(haircuts.flatMap((shape) => [-1, 0, 1].map((by) => moved(shape, by))))].filter(
+  (shape) => Math.max(...shape.slice(1, 11)) < 8,
+);
+const [plainHeads, earedHeads] = SHAPES.heads;
+if (!same(atHeights, SHAPES.haircuts) || !same(haircuts.slice(0, plainHeads.length), plainHeads)) {
+  throw new Error('js/src/draw.ts does not make these haircuts');
+}
+
+/** Looks in a row that differ only in the mouth are written once, with all their mouths. */
+const lookGroups = LOOKS.map((all) => {
+  const groups = [];
+  for (const look of all) {
+    const start = look.slice(0, 3).join('');
+    if (groups.at(-1)?.startsWith(start)) groups[groups.length - 1] += look[3];
+    else groups.push(look.join(''));
+  }
+  return groups.join(' ');
+});
+
+// Stars belong to a part, so that a block does not need its own.
+const partStars = Object.values(SETS.at(-1)).map((list) => list.map((p) => p.stars));
+for (const b of blocks) {
+  if (b.stars !== b.parts.reduce((sum, part, i) => sum + partStars[i][part], 0)) throw new Error('A part has the same stars in every set');
+}
+
+/** A picture as rows of digits. Lighter hair around a hat is drawn by js/src/draw.ts. */
+function digitsOf({ letters }, picture) {
+  const lit = ruleOf(letters[0][0], 0)[0] === '+';
+  if (lit && picture.includes('a', 60)) throw new Error('js/src/draw.ts makes only the five rows above the face lighter');
+  const digits = picture.replace(/[a-z]/g, (letter) => (lit && letter === 'a' ? '.' : (letter.charCodeAt(0) - 97 + 5).toString(16)));
+  return rowsOf(digits).map((row) => row.replace(/\.+$/, '')).join('/').replace(/\/+$/, '');
+}
+
+/** The poses have the same faces, but turned there are two sides, and stepping in two sides with a hand or without. */
+const TIMES = [1, 2, 1, 4];
+
+/** Blocks in a row that differ only in what they wear, and so in how many variants there are. */
+const groups = [];
 const runs = [];
 for (const b of blocks) {
   const run = [b.set, b.firstPair, b.pairs, b.named].join(', ');
-  if (runs.at(-1)?.run === run) runs.at(-1).count++;
-  else runs.push({ run, count: 1 });
+  const each = b.faces / (accessories[b.accessory]?.variants.length ?? 1) / TIMES[b.parts[0]];
+  if (!Number.isInteger(each)) throw new Error('js/src/blocks.ts does not give this number of faces');
+  const key = [run, b.parts, b.weight, each].join();
+  if (runs.at(-1)?.run !== run) runs.push({ run, count: 0 });
+  if (groups.at(-1)?.key !== key) {
+    groups.push({ key, parts: b.parts.join(''), weight: b.weight, each, things: '' });
+    runs.at(-1).count++;
+  }
+  groups.at(-1).things += character(b.accessory);
 }
-runs.forEach(({ run, count }, i) => (runs[i] = `[${count}, ${run}]`));
 const list = (items, per = 1) => `[\n${lines(items, per, '  ')}]`;
+/** Strings of the same length as one string. */
+const joined = (items, per = 6) =>
+  Array.from({ length: Math.ceil(items.length / per) }, (_, i) => '  ' + quote(items.slice(i * per, i * per + per).join(''))).join(' +\n');
 const js = (about, declaration) => `/** ${about} */\nexport const ${declaration};\n`;
 writeFileSync(
   path('js/src/tables.ts'),
   [
     '// Written by design/settle.mjs. Do not change it by hand.\n',
     js(ABOUT.salt, `SALT = ${quote(SALT)}`),
-    `export const PAIR_COUNT = ${COLOURS.length};`,
-    js(
-      'Hair, face, ink, cheek and tongue. Each line has all the different colours, a space, and one character per pair\n * that says which one it takes, counting from the character 0.',
-      `COLOURS = ${list([0, 1, 2, 3, 4].map(column))}`,
-    ),
-    js(`${ABOUT.haircuts}\n * After the space come the heights: each is this many rows further down.`, `HAIRCUT_SHAPES = ${list([...heights].map(([shape, down]) => quote(`${shape} ${down.join('')}`)), 6)}`),
-    js(ABOUT.heads, `HEAD_SHAPES = ${list(SHAPES.heads.map((l) => `[\n${lines(l.map(quote), 6, '    ')}  ]`))}`),
+    js('Every colour of a face, six digits each. The first ones go with warm cheeks.', `FACES =\n  ${quote(faces.join(''))}`),
+    js('How many of those that are.', `WARM_FACES = ${faces.filter(warm).length}`),
+    js('Every hair colour with its faces: one character each, counting from the character A. A dash is for dark faces.', `HAIRS =\n  ${quote(hairs.map((h) => h.hair + (h.isDark ? '-' : '') + String.fromCharCode(...h.faces.map((face) => 65 + face))).join(''))}`),
+    js('The colours of small things, six digits each.', `ACCENTS = ${quote(ACCENTS.join(''))}`),
+    js(`${ABOUT.haircuts}\n * Each also comes one row higher and one row lower, if there is room and it is not here already.`, `HAIRCUT_SHAPES =\n${joined(haircuts)}`),
+    js('How many of them, from the first, are also for heads that can wear glasses.', `PLAIN_HEADS = ${plainHeads.length}`),
+    js('The same for heads with ears or a tuft, with glasses or without.', `EARED_HEADS =\n${joined(earedHeads)}`),
     js(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
-    js(ABOUT.steps, `STEP_SHAPES = ${list(steps.map((l) => `[${l.map(quote).join(', ')}]`))}`),
-    js(ABOUT.cuts, `CUTS = ${list(SHAPES.cuts.map(quote), 6)}`),
-    js(ABOUT.looks, `LOOKS = ${list(looks.map((l) => (l.length > 1 ? `'${l.join(' ')}'` : quote(l[0]))))}`),
-    `export interface Accessory {
-  name: string;
-  /** If it goes over the eyes: 1 for glasses with a crooked smile below, 2 for other glasses, 3 for an eye patch. */
-  over?: number;
-  picture: string;
-  /** The picture for stepping in, if that is another one. */
-  stepping?: string;
-  /** For each variant, the tracks that give the letters their colours. */
-  variants: readonly (readonly number[])[];
-}`,
-    js(ABOUT.accessories, `ACCESSORIES: readonly Accessory[] = ${list(accessories.map((a) => {
-      const picture = (key) => a[key] ? `\n    ${key}:\n${rowsOf(a[key]).map((r) => `      '${r}'`).join(' +\n')},` : '';
-      return `{\n    name: ${quote(a.name)},${a.over ? `\n    over: ${a.over},` : ''}${picture('picture')}${picture('stepping')}\n    variants: ${JSON.stringify(a.variants).replaceAll(',', ', ')},\n  }`;
-    }))}`),
+    js(ABOUT.steps, `STEP_SHAPES = ${list(steps.map((l) => quote(l.join(''))))}`),
+    js(ABOUT.cuts, `CUTS =\n${joined(SHAPES.cuts)}`),
+    js(`${ABOUT.looks}\n * Ones that differ only in the mouth are together: the digits after the third are all mouths.`, `LOOKS = ${list(lookGroups.map(quote))}`),
+    js(ABOUT.names, `ACCESSORY_NAMES = ${list(accessories.map((a) => quote(a.name)), 6)}`),
+    js('One character for each of them: how many variants it has.', `VARIANTS =\n  ${quote(characters(accessories.map((a) => a.variants.length)))}`),
+    js('One digit for each: if it goes over the eyes. 1 is glasses with a crooked smile below, 2 other glasses, 3 an eye patch.', `OVER =\n  ${quote(characters(accessories.map((a) => a.over)))}`),
+    js('Their pictures, with a space between them. The rows have a slash between them, and nothing that is empty at the end. A\n * digit is a colour, in base 16, and a dot shows what is below. After a line comes the picture for stepping in, if that is\n * another one.', `PICTURES =\n${accessories.map((a, i) => `  ${quote((i ? ' ' : '') + [a.picture, a.stepping].filter(Boolean).map((p) => digitsOf(a, p)).join('|'))}`).join(' +\n')}`),
+    js('For each, the rules that give its colours, with a comma between them. See colours.ts.', `COLOUR_RULES =\n${accessories.map((a, i) => `  ${quote((i ? ',' : '') + rulesOf(a))}`).join(' +\n')}`),
     js(ABOUT.ninja, `NINJA = ${ninja}`),
-    js('The colours of accessories, written like COLOURS. One without a space is the same for every pair.', `TRACKS = ${list(allTracks.map(packed))}`),
     js(ABOUT.dyes, `DYES = ${quote(DYES.join(' '))}`),
     js(ABOUT.dyeOf, `DYE_OF =\n  ${quote(DYE_OF.join(' '))}`),
-    js(ABOUT.dyed, `DYED = ${list(DYED.map((d) => `[${quote(d.name)}, ${d.patterns}]`))} as const`),
+    js(ABOUT.dyed, `DYED = [${DYED.map((d) => d.patterns).join(', ')}]`),
+    js('What those are called.', `DYED_NAMES = [${DYED.map((d) => quote(d.name)).join(', ')}]`),
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     js(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
     js(ABOUT.chances, `CHANCES = ${list(chanceLists.map((l) => `[${l.map((c) => `[${c.join(', ')}]`).join(', ')}]`))}`),
-    js(`${ABOUT.blocks}\n * One digit per block for its pose, wear, head and eyes.`, `BLOCK_PARTS = ${list([0, 1, 2, 3].map((i) => quote(blocks.map((b) => b.parts[i]).join(''))))}`),
-    js('One character per block for its accessory, counting from the character 0. A dash is nothing, a dot is a cat mouth.\n * The characters , + * ) are the four in DYED.', `BLOCK_ACCESSORIES =\n  ${quote(blocks.map((b) => (b.accessory === CAT_MOUTH ? '.' : b.accessory === NOTHING ? '-' : b.accessory < 0 ? ',+*)'[dyed(b)] : character(b.accessory))).join(''))}`),
-    js('When blocks have the same parts, one with twice the weight comes up twice as often.', `BLOCK_WEIGHTS =\n  ${quote(blocks.map((b) => b.weight).join(''))}`),
-    js('The stars of every Peek in a block.', `BLOCK_STARS =\n  ${quote(characters(blocks.map((b) => b.stars)))}`),
-    js('The number of faces of each block.', `BLOCK_FACES = ${list(blocks.map((b) => b.faces), 20)}`),
-    js('How many blocks in a row have this set, this first pair, this many pairs, and this many that can be given by name.', `BLOCK_RUNS = ${list(runs)} as const`),
+    js(`${ABOUT.blocks}\n * Ones in a row that differ only in what they wear are a group. One digit per group for its pose, wear, head and eyes.`, `BLOCK_PARTS = ${list([0, 1, 2, 3].map((i) => quote(groups.map((g) => g.parts[i]).join(''))))}`),
+    js('What the blocks of each group wear, one character each, counting from the character 0. A slash is nothing, a dot is a\n * cat mouth, and , + * ) are the four in DYED.', `BLOCK_THINGS =\n  ${quote(groups.map((g) => g.things).join(' '))}`),
+    js('When blocks have the same parts, one with twice the weight comes up twice as often. One digit per group.', `BLOCK_WEIGHTS =\n  ${quote(characters(groups.map((g) => g.weight)))}`),
+    js('The number of faces of each block in a group, for each variant of what it wears, and before POSE_TIMES.', `BLOCK_FACES = ${list(groups.map((g) => g.each), 20)}`),
+    js('How many times as many faces each pose has: turned to two sides, or from two sides with a hand or without.', `POSE_TIMES = [${TIMES.join(', ')}]`),
+    js('How many groups in a row have this set, this first pair, this many pairs, and this many that can be given by name.', `BLOCK_RUNS = ${list(runs.map(({ run, count }) => `[${count}, ${run}]`))} as const`),
+    js('The stars of each pose, wear, head and eyes.', `STARS = [${partStars.map((l) => `[${l.join(', ')}]`).join(', ')}]`),
     `/** One choice for a part of a Peek. */
 export interface Part {
   /** For people to read. It may be renamed, so compare positions in the lists, not names. */
@@ -351,7 +434,7 @@ export interface Rank {
   readonly room: number;
 }`,
     js(ABOUT.ranks, `RANKS: readonly Rank[] = ${list(ranks.map((r) => `{ name: ${quote(r.name)}, chance: ${r.chance}, room: ${r.room} }`))}`),
-    js(`${ABOUT.walks}\n * The numbers are: ${WALK.join(', ')}.`, `WALKS = ${list(walks.map((w) => `[${WALK.map((key) => w[key]).join(', ')}]`))} as const`),
+    js(`${ABOUT.walks}\n * The numbers are: ${WALK.filter(notFaces).join(', ')}.`, `WALKS = ${list(walks.map((w) => `[${WALK.filter(notFaces).map((key) => w[key]).join(', ')}]`))} as const`),
     js(ABOUT.quotas, `QUOTAS = ${list(quotas.map((q) => `[${q.join(', ')}]`))}`),
   ].join('\n'),
 );

@@ -5,7 +5,7 @@ export const SALT = 'v700160:';
 
 // ---------- colours ----------
 
-const [WHITE, BLACK, GOLD] = ['ffffff', '1b1726', 'ffc83d'];
+export const [WHITE, BLACK, GOLD] = ['ffffff', '1b1726', 'ffc83d'];
 const FACE = {
   cream: 'fff3e4', peach: 'ffdac6', tan: 'ffc9a3', butter: 'ffe9a8', mint: 'c4f0d6', jade: 'a8e6c4',
   aqua: 'bdefea', sky: 'c3ddff', lilac: 'ded3ff', rose: 'ffd3e0', lime: 'e6f4b4',
@@ -51,7 +51,7 @@ export const DARK_PAIRS = [
 
 const channels = (c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
 /** `t` percent of the way from one colour to another. */
-const mix = (a, b, t) => {
+export const mix = (a, b, t) => {
   const to = channels(b);
   return channels(a).map((v, i) => Math.floor((v * (100 - t) + to[i] * t) / 100).toString(16).padStart(2, '0')).join('');
 };
@@ -61,11 +61,11 @@ const brightness = (c) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-const light = ([hair, face]) => {
+export const light = ([hair, face]) => {
   const warm = [FACE.rose, FACE.tan, FACE.peach].includes(face);
   return [hair, face, mix(hair, '140e22', 78), warm ? 'ff6b8e' : 'ff86a0', 'ff5f86'];
 };
-const dark = ([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)];
+export const dark = ([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)];
 /** Hair, face, ink, cheek and tongue of every pair. A dark face has ink in the colour of its hair. */
 export const COLOURS = [...LIGHT_PAIRS.map(light), ...DARK_PAIRS.map(dark)];
 
@@ -174,9 +174,9 @@ export const LOOKS = [
 // ---------- things to wear ----------
 
 const AMBER = 'e09a12';
-const ACCENTS = ['e5492f', '2f62d6', '2fb887', 'f0588e', '8b6bf0', 'ff9a2e'];
+export const ACCENTS = ['e5492f', '2f62d6', '2fb887', 'f0588e', '8b6bf0', 'ff9a2e'];
 /** The accents, from the one that stands out most from this hair and face. */
-const accents = ([hair, face]) => {
+export const accents = ([hair, face]) => {
   const score = (c) => Math.min(apart(hair, c), apart(face, c));
   return [...ACCENTS].sort((a, b) => score(b) - score(a));
 };
@@ -187,7 +187,7 @@ const hat = (variants) => (pair, variant) => {
   const colours = variants[variant];
   return { ...colours, ...around(apart(pair[0], Object.values(colours)[0]) < 110, pair) };
 };
-const isDark = ([hair, , ink]) => ink === hair;
+export const isDark = ([hair, , ink]) => ink === hair;
 /** On a dark face, what sits on it is lighter. */
 const onFace = (pair, colour) => (isDark(pair) ? mix(colour, WHITE, 72) : colour);
 /** Glasses: some colours for each variant, and a glint on the lenses. */

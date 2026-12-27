@@ -3,815 +3,161 @@
 /** The starting number. It goes in front of every text before hashing. */
 export const SALT = 'v700160:';
 
-export const PAIR_COUNT = 127;
-/** Hair, face, ink, cheek and tongue. Each line has all the different colours, a space, and one character per pair
- * that says which one it takes, counting from the character 0. */
-export const COLOURS = [
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'fff3e4ffe9a8ffdac6ffd3e0ffc9a3c4f0d6c3ddffe6f4b4a8e6c4bdefeaded3ff2f62d6db3f6e1f7d5c6c44ccc9522f7e48280f7c78212c4f4c2f702b2f3a 0102130214502143241560107128012750713901256012:06136213:6405:0135:3429301265:09403130213:01:63190137012605320:98419;<=>?@ABCBDD',
-  '472731411a243b1c242b1a232416223f291a222420161e2a16262e1226341920491d234d16142b191b352719472015333f1832191527441e392e152b34183c1c183f152a3f1d2a28232033381631141c2ec3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ff8468ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRSTUV',
-  'ff86a0ff6b8e6087dfe36d90549c838f70d8d57b609c735b489b98565e797660925d6069 000101010100101111000000001000100000100010000100001010100100000100111010010000010101010100000100001000100011000010023456789:9;;',
-  'ff5f866087dfe36d90549c838f70d8d57b609c735b489b98565e797660925d6069 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001234567898::',
-];
+/** Every colour of a face, six digits each. The first ones go with warm cheeks. */
+export const FACES =
+  'ffdac6ffd3e0ffc9a3fff3e4ffe9a8c4f0d6c3ddffe6f4b4a8e6c4bdefeaded3ff2f62d6db3f6e1f7d5c6c44ccc9522f7e48280f7c78212c4f4c2f702b2f3a';
+
+/** How many of those that are. */
+export const WARM_FACES = 3;
+
+/** Every hair colour with its faces: one character each, counting from the character A. A dash is for dark faces. */
+export const HAIRS =
+  'ff8468DEe5492fDAEBc9522fDAECF7e4828DAECB5e3524ACEFGd98a00DE55751cDHEA1f5b49IDEAH1f7d5cFDHEB0f7c78JDEAF2f62d6GDEAK3f6fe8DGEB212c4fGAEBK2c4a7cGCDF6c44ccKDEBF4c2f70KBCAJdb3f6eBDEAG2b2f3aFKDJCf0588eDBE8c2f4bBDAEa63d9bBKDE3b3fa8KGBE1b8fa8JDEB3e8e41HDEA5a6472GDFBb8336aADKJ14505cICEJc3ddff-Lffd3e0-Mc4f0d6-Nded3ff-Offdac6-Pffe9a8-Qbdefea-Rffd25e-Sffa6c9-Tff8468-Sffcb47-Ucdbbff-U';
+
+/** The colours of small things, six digits each. */
+export const ACCENTS = 'e5492f2f62d62fb887f0588e8b6bf0ff9a2e';
 
 /** The row where the face starts, for each column. These are for a Peek that wears nothing.
- * After the space come the heights: each is this many rows further down. */
-export const HAIRCUT_SHAPES = [
-  '554444444455 012', '555443344555 012', '555544433334 012', '433334445555 012', '544333333445 012', '555432234555 012',
-  '554433445544 012', '455445544554 012', '333345543333 012', '234444444432 012', '333344445555 012', '555544443333 012',
-  '333333555555 012', '555555333333 012', '444432234444 012', '333444455566 01', '666555444333 01', '545454545454 012',
-  '655544445556 012', '444556655444 01', '665544444444 01', '444444445566 01', '433455554334 012', '554455445544 012',
-  '544455554445 012', '322233444555 012', '555444332223 012', '443333333344 0', '654433334456 012', '555666666555 01',
-  '554433334455 012', '433344443334 0', '554444554444 012', '333455554333 012', '544433334445 0', '455544445554 012',
-  '344455554443 012', '553333335555 012', '444333444555 012', '554455554455 012', '665433334566 01', '433455543344 012',
-  '555433455543 012', '345554455543 012', '556644446655 01', '445566554433 01',
-];
+ * Each also comes one row higher and one row lower, if there is room and it is not here already. */
+export const HAIRCUT_SHAPES =
+  '665555555566666554455666666655544445544445556666655444444556666543345666' +
+  '665544556655566556655665444456654444345555555543444455556666666655554444' +
+  '444444666666666666444444555543345555444555566677777666555444656565656565' +
+  '766655556667555667766555776655555555555555556677544566665445665566556655' +
+  '655566665556433344555666666555443334554444444455765544445567666777777666' +
+  '665544445566544455554445665555665555444566665444655544445556566655556665' +
+  '455566665554664444446666555444555666665566665566776544445677544566654455' +
+  '666544566654456665566654667755557766556677665544';
 
-/** The same for heads that can wear glasses, without ears or tufts and with them. The last also wear nothing. */
-export const HEAD_SHAPES = [
-  [
-    '665555555566', '666554455666', '666655544445', '544445556666', '655444444556', '666543345666',
-    '665544556655', '566556655665', '444456654444', '345555555543', '444455556666', '666655554444',
-    '444444666666', '666666444444', '555543345555',
-  ],
-  [
-    '533555555335', '533355555555', '555555553335', '654333333456', '543345543345', '534555555435',
-    '551155551155', '551155553355', '544554455445', '553553355355', '555552255555', '533355553335',
-    '755433334557', '433345555555',
-  ],
-];
+/** How many of them, from the first, are also for heads that can wear glasses. */
+export const PLAIN_HEADS = 15;
+
+/** The same for heads with ears or a tuft, with glasses or without. */
+export const EARED_HEADS =
+  '533555555335533355555555555555553335654333333456543345543345534555555435' +
+  '551155551155551155553355544554455445553553355355555552255555533355553335' +
+  '755433334557433345555555';
 
 /** From this eared head on, the eyes stay below the ears. */
 export const FIRST_HIGH_HEAD = 3;
 
 /** Stepping in from the left, for the first 10 columns, without ears or tufts and with them. */
 export const STEP_SHAPES = [
-  ['4332222334', '4333333334', '4322223345'],
-  ['3113331134', '2133333124', '3223223223', '3300330033', '4333123334', '3113333334', '3212222123'],
+  '433222233443333333344322223345',
+  '3113331134213333312432232232233300330033433312333431133333343212222123',
 ];
 
 /** Under an accessory. */
-export const CUTS = [
-  '766555555667', '666665555555', '555555566666', '555566665555', '566556655665', '665566665566',
-];
+export const CUTS =
+  '766555555667666665555555555555566666555566665555566556655665665566665566';
 
-/** Eyes, gap, cheeks and mouth, for each choice of eyes. */
+/** Eyes, gap, cheeks and mouth, for each choice of eyes.
+ * Ones that differ only in the mouth are together: the digits after the third are all mouths. */
 export const LOOKS = [
-  '0001 0002 0003 0004 0010 0011 0012 0013 0014 0101 0103 0104 0110 0111 0113 0114 0201 0203 0204 0210 0211 0213 0214 1001 1002 1003 1004 1010 1011 1012 1013 1014 1101 1103 1104 1110 1111 1113 1114 1201 1203 1204 1210 1211 1213 1214 2001 2002 2003 2004 2010 2011 2012 2013 2014 2101 2103 2104 2110 2111 2113 2114 2201 2203 2204 2210 2211 2213 2214 3001 3002 3003 3004 3010 3011 3012 3013 3014 3101 3103 3104 3110 3111 3113 3114 6001 6003 6004 6011 6013 6014 0005 0006 0015 0016 0105 0106 0115 0116 1005 1006 1015 1016 1105 1106 1115 1116 2005 2006 2015 2016 2105 2106 2115 2116 3005 3006 3015 3016 3105 3106 3115 3116 6005 6006 6015 6016',
-  '4101 4103 4104 4111 4113 4114 4201 4203 4204 4211 4213 4214 5101 5103 5104 5111 5113 5114 5201 5203 5204 5211 5213 5214',
+  '0001234 00101234 010134 0110134 020134 0210134 1001234 10101234 110134 1110134 120134 1210134 2001234 20101234 210134 2110134 220134 2210134 3001234 30101234 310134 3110134 600134 601134 00056 00156 01056 01156 10056 10156 11056 11156 20056 20156 21056 21156 30056 30156 31056 31156 60056 60156',
+  '410134 411134 420134 421134 510134 511134 520134 521134',
   '7200',
-  '8005 8006 8015 8016',
+  '80056 80156',
 ];
 
-export interface Accessory {
-  name: string;
-  /** If it goes over the eyes: 1 for glasses with a crooked smile below, 2 for other glasses, 3 for an eye patch. */
-  over?: number;
-  picture: string;
-  /** The picture for stepping in, if that is another one. */
-  stepping?: string;
-  /** For each variant, the tracks that give the letters their colours. */
-  variants: readonly (readonly number[])[];
-}
-/** What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below. */
-export const ACCESSORIES: readonly Accessory[] = [
-  {
-    name: 'shades',
-    over: 1,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      'aaaaaaaaaaaa' +
-      '.abaa..abaa.' +
-      '.aaca..aaca.' +
-      '............' +
-      '............' +
-      '............',
-    stepping:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      'aaaaaaaaaa..' +
-      '.aba..aba...' +
-      '.aac..aac...' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[0, 1, 2]],
-  },
-  {
-    name: 'glasses3d',
-    over: 1,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      'aaaaaaaaaaaa' +
-      'abbbaaaaccca' +
-      'abbba..accca' +
-      'aaaaa..aaaaa' +
-      '............' +
-      '............',
-    variants: [[1, 3, 4]],
-  },
-  {
-    name: 'ninja',
-    picture:
-      '............' +
-      'aaaaaaaaaaaa' +
-      'aaaaaaaaaaaa' +
-      'bbbbbbbbbbbb' +
-      'bbbbbbbbbbbb' +
-      'aaaaaaaaaaaa' +
-      'a..........a' +
-      'a..........a' +
-      'a..........a' +
-      'aaaaaaaaaaaa' +
-      'aaaaaaaaaaaa' +
-      'aaaaaaaaaaaa',
-    variants: [[5, 6], [5, 7], [5, 8]],
-  },
-  {
-    name: 'bow',
-    picture:
-      '............' +
-      '......aa.aa.' +
-      '......aabaa.' +
-      '......ab.ba.' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[6, 9], [7, 10], [8, 11]],
-  },
-  {
-    name: 'flower',
-    picture:
-      '............' +
-      '..a.........' +
-      '.aba........' +
-      '..a.........' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[6, 12], [7, 13], [8, 14]],
-  },
-  {
-    name: 'sprout',
-    picture:
-      '............' +
-      '...a...aa...' +
-      '...aa.aa....' +
-      '.....b......' +
-      '.....b......' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[15, 16], [17, 18], [19, 20]],
-  },
-  {
-    name: 'beanie',
-    picture:
-      '.....aa.....' +
-      '...bbbbbb...' +
-      '..bbbbbbbb..' +
-      '.bbbbbbbbbb.' +
-      '.cccccccccc.' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[1, 6, 21], [1, 7, 22], [1, 8, 23]],
-  },
-  {
-    name: 'headband',
-    picture:
-      '............' +
-      '............' +
-      'aaaaaaaaaaaa' +
-      'bbbbbbbbbbbb' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[24, 6], [25, 7], [26, 8]],
-  },
-  {
-    name: 'party',
-    picture:
-      'aaaaabbaaaaa' +
-      'aaaaaccaaaaa' +
-      'aaaacddcaaaa' +
-      'aaaaccccaaaa' +
-      'aaaddccddaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[27, 28, 29, 1], [27, 28, 30, 1], [27, 28, 31, 1]],
-  },
-  {
-    name: 'chick',
-    picture:
-      'aaaaabbbaaaa' +
-      'aaaaabcbdaaa' +
-      'aababbbbbaaa' +
-      'aabbeebbbaaa' +
-      'aaabbbbbaaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[27, 28, 0, 32, 33]],
-  },
-  {
-    name: 'star',
-    picture:
-      'aaaaaaaabaaa' +
-      'aaaaaaabbbaa' +
-      'aaaaaabbbbba' +
-      'aaaaaaabbbaa' +
-      'aaaaaaababaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[27, 28], [34, 35], [36, 37]],
-  },
-  {
-    name: 'crown',
-    picture:
-      '............' +
-      '..a..aa..a..' +
-      '..a..aa..a..' +
-      '..aaabbaaa..' +
-      '..cccccccc..' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[28, 6, 33], [28, 7, 33], [28, 8, 33]],
-  },
-  {
-    name: 'wizard',
-    picture:
-      'aaaaaabbbaaa' +
-      'aaaabbcbbaaa' +
-      'aaabbbbbbaaa' +
-      'aacccddcccaa' +
-      'bbbbbbbbbbbb' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[38, 39, 28, 1], [40, 41, 28, 1], [42, 43, 28, 1]],
-  },
-  {
-    name: 'halo',
-    picture:
-      '....aaaa....' +
-      '..aa....aa..' +
-      '....aaaa....' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[28]],
-  },
-  {
-    name: 'flames',
-    picture:
-      '.....a......' +
-      '...a.ba.a...' +
-      '.a.babb.ba..' +
-      '.babbbbabba.' +
-      'acccccccccca' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[44, 32, 45], [46, 37, 1]],
-  },
-  {
-    name: 'frog',
-    picture:
-      'abbbaaaabbba' +
-      'abcdaaaadcba' +
-      'bbbbbbbbbbbb' +
-      'bbbbbbbbbbbb' +
-      'beeeeeeeeeeb' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[47, 48, 1, 0, 49]],
-  },
-  {
-    name: 'flowers',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aaaaaaaaaaaa' +
-      'abaaacaaadaa' +
-      'bebfcecfdedf' +
-      'fbfffcfffdff' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[47, 29, 1, 50, 28, 48], [47, 1, 50, 29, 28, 48], [47, 50, 29, 1, 28, 48]],
-  },
-  {
-    name: 'propeller',
-    picture:
-      'aabbbccdddaa' +
-      'aaaaaccaaaaa' +
-      'aaaeeddbbaaa' +
-      'aaeeeddbbbaa' +
-      'aeeeeddbbbba' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[51, 52, 53, 28, 30]],
-  },
-  {
-    name: 'cowboy',
-    picture:
-      'aaabbaabbaaa' +
-      'aaabbbbbbaaa' +
-      'aaabbbbbbaaa' +
-      'baaccccccaab' +
-      'bbbbbbbbbbbb' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[54, 55, 56], [57, 58, 59]],
-  },
-  {
-    name: 'tophat',
-    picture:
-      'aaabbbbbbaaa' +
-      'aaabbbbbbaaa' +
-      'aaabbbbbbaaa' +
-      'aaaccccccaaa' +
-      'abbbbbbbbbba' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[60, 0, 52], [60, 0, 30], [60, 0, 28]],
-  },
-  {
-    name: 'cooking pot',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aaaabbbbaaaa' +
-      'aaccdbbbccaa' +
-      'aaaadbbbaaaa' +
-      'aaaeeeeeeaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[61, 62, 63, 64, 65], [51, 52, 0, 66, 67], [68, 46, 0, 69, 70]],
-  },
-  {
-    name: 'saucepan',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aaaaaaaaaaaa' +
-      'aaabcccaaaaa' +
-      'aaabcccdddda' +
-      'aaeeeeeeaaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[61, 64, 62, 63, 65], [51, 66, 52, 0, 67], [68, 69, 46, 0, 70]],
-  },
-  {
-    name: 'flower pot',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aaaabbbbaaaa' +
-      'aaaacbbbaaaa' +
-      'aaaacbbbaaaa' +
-      'aaaddddddaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[71, 72, 73, 74]],
-  },
-  {
-    name: 'potted plant',
-    picture:
-      'aaaabbabbaaa' +
-      'aaaaabcaaaaa' +
-      'aaaddddddaaa' +
-      'aaaaefffaaaa' +
-      'aaaaefffaaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[71, 48, 49, 74, 73, 72]],
-  },
-  {
-    name: 'sock',
-    picture:
-      'aaaabbbbccaa' +
-      'aaaacbbbccaa' +
-      'aaaabbbaaaaa' +
-      'aaaadddaaaaa' +
-      'aaaabbbaaaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[75, 1, 29, 29], [75, 1, 31, 45], [75, 1, 50, 32]],
-  },
-  {
-    name: 'fried egg',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aaaaaaaaaaaa' +
-      'aaabbbbbaaaa' +
-      'aabbcddbbbba' +
-      'abbbdddbbbaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[75, 1, 76, 77]],
-  },
-  {
-    name: 'shoe',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aabbbaaaaaaa' +
-      'aacccdcaaaaa' +
-      'aaccccdcccaa' +
-      'aaddddddddda' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[51, 67, 52, 1], [68, 70, 46, 1], [60, 78, 0, 1]],
-  },
-  {
-    name: 'upside-down shoe',
-    picture:
-      'aaaaaaaaaaaa' +
-      'aaabbbbbbbba' +
-      'aaaccccbccca' +
-      'aaaccccbaaaa' +
-      'aaaddddaaaaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[51, 1, 52, 67], [68, 1, 46, 70], [60, 1, 0, 78]],
-  },
-  {
-    name: 'traffic cone',
-    picture:
-      'aaaaabbaaaaa' +
-      'aaaaabbaaaaa' +
-      'aaaaccccaaaa' +
-      'aaaabbbbaaaa' +
-      'aaddddddddaa' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[79, 80, 1, 81]],
-  },
-  {
-    name: 'cat',
-    picture:
-      'aaaaaaaaaaaa' +
-      'abaaaaacaaca' +
-      'baaaaaacccca' +
-      'bacccbccdcda' +
-      'acccbcccccca' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[82, 83, 84, 0], [85, 86, 87, 45], [88, 89, 90, 0]],
-  },
-  {
-    name: 'classic shades',
-    over: 2,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      'aaaaaaaaaaaa' +
-      'abaaa..abaaa' +
-      '.aaaa..aaaa.' +
-      '..aa....aa..' +
-      '............' +
-      '............',
-    variants: [[91, 92], [93, 92], [94, 92], [95, 92], [96, 92], [97, 92]],
-  },
-  {
-    name: 'aviators',
-    over: 2,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '.aaaabbaaaa.' +
-      'acaaa..acaaa' +
-      'aaaaa..aaaaa' +
-      '.aaa....aaa.' +
-      '............' +
-      '............',
-    variants: [[93, 98, 92], [99, 100, 92], [96, 101, 92], [97, 102, 92], [103, 104, 92], [105, 106, 92]],
-  },
-  {
-    name: 'round glasses',
-    over: 2,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '.aaa....aaa.' +
-      'abaaaccabaaa' +
-      'aaaaa..aaaaa' +
-      '.aaa....aaa.' +
-      '............' +
-      '............',
-    variants: [[107, 92, 91], [108, 92, 91], [109, 92, 91], [91, 92, 91], [110, 92, 91], [111, 92, 91]],
-  },
-  {
-    name: 'ski goggles',
-    over: 2,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      '............' +
-      'aaaaaaaaaaaa' +
-      'abbccccdddda' +
-      'abeccccdddda' +
-      '.aaaa..aaaa.' +
-      '............' +
-      '............',
-    variants: [[91, 29, 32, 45, 1], [91, 4, 50, 29, 1], [91, 45, 80, 52, 1], [99, 29, 32, 45, 1], [99, 4, 50, 29, 1], [99, 45, 80, 52, 1]],
-  },
-  {
-    name: 'patch',
-    over: 3,
-    picture:
-      '............' +
-      '............' +
-      '............' +
-      'aa..........' +
-      '..aa........' +
-      '....aa.....a' +
-      '..b...aaaaa.' +
-      '..cd..aaaaa.' +
-      '.......aaa..' +
-      '............' +
-      '............' +
-      '............',
-    variants: [[91, 112, 113, 113], [91, 113, 113, 112]],
-  },
+/** What a Peek can wear. */
+export const ACCESSORY_NAMES = [
+  'shades', 'glasses3d', 'ninja', 'bow', 'flower', 'sprout',
+  'beanie', 'headband', 'party', 'chick', 'star', 'crown',
+  'wizard', 'halo', 'flames', 'frog', 'flowers', 'propeller',
+  'cowboy', 'tophat', 'cooking pot', 'saucepan', 'flower pot', 'potted plant',
+  'sock', 'fried egg', 'shoe', 'upside-down shoe', 'traffic cone', 'cat',
+  'classic shades', 'aviators', 'round glasses', 'ski goggles', 'patch',
 ];
+
+/** One character for each of them: how many variants it has. */
+export const VARIANTS =
+  '11333333313331213123331131331366662';
+
+/** One digit for each: if it goes over the eyes. 1 is glasses with a crooked smile below, 2 other glasses, 3 an eye patch. */
+export const OVER =
+  '11000000000000000000000000000022223';
+
+/** Their pictures, with a space between them. The rows have a slash between them, and nothing that is empty at the end. A
+ * digit is a colour, in base 16, and a dot shows what is below. After a line comes the picture for stepping in, if that is
+ * another one. */
+export const PICTURES =
+  '//////555555555555/.5655..5655/.5575..5575|/////5555555555/.565..565/.557..557' +
+  ' //////555555555555/566655557775/56665..57775/55555..55555' +
+  ' /555555555555/555555555555/666666666666/666666666666/555555555555/5..........5/5..........5/5..........5/555555555555/555555555555/555555555555' +
+  ' /......55.55/......55655/......56.65' +
+  ' /..5/.565/..5' +
+  ' /...5...55/...55.55/.....6/.....6' +
+  ' .....55/...666666/..66666666/.6666666666/.7777777777' +
+  ' //555555555555/666666666666' +
+  ' .....66/.....77/....7887/....7777/...887788' +
+  ' .....666/.....6768/..6.66666/..6699666/...66666' +
+  ' ........6/.......666/......66666/.......666/.......6.6' +
+  ' /..5..55..5/..5..55..5/..55566555/..77777777' +
+  ' ......666/....66766/...666666/..77788777/666666666666' +
+  ' ....5555/..55....55/....5555' +
+  ' .....5/...5.65.5/.5.6566.65/.6566665665/577777777775' +
+  ' .666....666/.678....876/666666666666/666666666666/699999999996' +
+  ' //.6...7...8/696a797a898a/a6aaa7aaa8aa' +
+  ' ..66677888/.....77/...998866/..99988666/.9999886666' +
+  ' ...66..66/...666666/...666666/6..777777..6/666666666666' +
+  ' ...666666/...666666/...666666/...777777/.6666666666' +
+  ' /....6666/..77866677/....8666/...999999' +
+  ' //...6777/...67778888/..999999' +
+  ' /....6666/....7666/....7666/...888888' +
+  ' ....66.66/.....67/...888888/....9aaa/....9aaa' +
+  ' ....666677/....766677/....666/....888/....666' +
+  ' //...66666/..667886666/.666888666' +
+  ' /..666/..77787/..77778777/..888888888' +
+  ' /...66666666/...77776777/...77776/...8888' +
+  ' .....66/.....66/....7777/....6666/..88888888' +
+  ' /.6.....7..7/6......7777/6.777677878/.7776777777' +
+  ' //////555555555555/56555..56555/.5555..5555/..55....55' +
+  ' //////.5555665555/57555..57555/55555..55555/.555....555' +
+  ' //////.555....555/565557756555/55555..55555/.555....555' +
+  ' //////555555555555/566777788885/569777788885/.5555..5555' +
+  ' ///55/..55/....55.....5/..6...55555/..78..55555/.......555';
+
+/** For each, the rules that give its colours, with a comma between them. See colours.ts. */
+export const COLOUR_RULES =
+  'K W 8da2c8' +
+  ',W ff3b3b 2fa8ff' +
+  ',HK72 A' +
+  ',A AK35' +
+  ',A |ffc83dffc83dffc83dffc83dffc83dffffff' +
+  ',7bd88f!ffc83d346789:;<=>?ACDEFGHIJ/ff9ec0!ffc83d@BKLMNOPQSV/W!ff9ec0KLMNQV 3e9e5c!e09a12346789:;<=>?ACDEFGHIJ/d65a8a!e09a12@BKLMNOPQSV/c9d2e3!d65a8aKLMNQV' +
+  ',W A AK28' +
+  ',AW45 A' +
+  ',+RU G ff7eb0/3f8cff/2fb887 W' +
+  ',+RU G K ff9a2e e09a12' +
+  ',+RU/+LOPS/+KNV G/ff9ec0/7fd3ff' +
+  ',G A e09a12' +
+  ',+367:=>CDEHIJ/+47<=?ACEJ/+347=>?CEHJ 5b3fd6/27315f/8e2f5c G W' +
+  ',G' +
+  ',f2542d/2f7bff ff9a2e/7fd3ff ffd84d/W' +
+  ',+G 6cc24a W K 3f8f34' +
+  ',+G ff7eb0/W/8b6bf0 W/8b6bf0/ff7eb0 8b6bf0/ff7eb0/W G 6cc24a' +
+  ',+12@I e5383b 8d97ab G 3f8cff' +
+  ',+1234C/+47<=?ACGJ 9a5b2e/3a3340 6e3d1c/c9d2e3' +
+  ',+47<A K e5383b/3f8cff/G' +
+  ',+MSV/+12@I/+:; a9b4c6/e5383b/2f7bff 4a5368/K/K e6ecf5/ff9c94/a9ccff 6f7b91/a81f2b/1c4fb0' +
+  ',+MSV/+12@I/+:; e6ecf5/ff9c94/a9ccff a9b4c6/e5383b/2f7bff 4a5368/K/K 6f7b91/a81f2b/1c4fb0' +
+  ',+0125@T d9703f f4a070 a84e28' +
+  ',+0125@T 6cc24a 3f8f34 a84e28 f4a070 d9703f' +
+  ',+KLNOPQ W ff7eb0/2fb887/8b6bf0 ff7eb0/ffd84d/ff9a2e' +
+  ',+KLNOPQ W ffe08a ffc21f' +
+  ',+12@I/+:;/+47<A a81f2b/1c4fb0/0e0b15 e5383b/2f7bff/K W' +
+  ',+12@I/+:;/+47<A W e5383b/2f7bff/K a81f2b/1c4fb0/0e0b15' +
+  ',+015T ff7a1a W d95b05' +
+  ',+0RTU/+3478<=?ACEGHJ/+KLMNOPQ d9731a/332e40/d8d2c4 ff9a3d/4a4458/f4f1ea K/ffd84d/K' +
+  ',K~/6b3f22~/1c2f6b~/b3202c~/1f5b49~/4c2f70~ W~K' +
+  ',6b3f22~/27315f~/1f5b49~/4c2f70~/2b2f3a~/a63a1e~ 432822~/1e2143~/1a3837~/32204c~/20202f~/64261f~ W~K' +
+  ',2f62d6~/1f7d5c~/6c44cc~/K~/0f7c78~/a81f2b~ W~K K~' +
+  ',K~/K~/K~/27315f~/27315f~/27315f~ ff7eb0/2fa8ff/ffd84d/ff7eb0/2fa8ff/ffd84d ff9a2e/8b6bf0/ff7a1a/ff9a2e/8b6bf0/ff7a1a ffd84d/ff7eb0/e5383b/ffd84d/ff7eb0/e5383b W' +
+  ',K~ F/I I I/F';
 
 /** The one that covers all but the eyes. */
 export const NINJA = 2;
-
-/** The colours of accessories, written like COLOURS. One without a space is the same for every pair. */
-export const TRACKS = [
-  '1b1726',
-  'ffffff',
-  '8da2c8',
-  'ff3b3b',
-  '2fa8ff',
-  '5a35385325284b27283624262d1f2550371b2b31231c2a2f1c333517333c202c57252f5c1c1c311f253e312354281d3a50223a1f1d2b5629433a1d3041214623224a1b384a24382d2c2c3b461e391926354a4e625a4b5a4a5357514b625a4d525a514a48535c5a4b355a3f535a492f4c4462 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '2f62d62fb8878b6bf0f0588eff9a2ee5492f 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
-  '2fb8878b6bf02f62d6ff9a2ef0588ee5492f 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
-  '8b6bf02fb8872f62d6ff9a2ee5492ff0588e 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
-  '284798287f65634da9a54169af6c2b9e372b 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
-  '287f65634da9284798af6c2ba541699e372b 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
-  '634da9287f65284798af6c2b9e372ba54169 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
-  'ffc83dffffff 0000000000000000000000000001100010000100000000000001000110111000110001000001111000000000110010000000000111100001001001100100001',
-  'ffc83dffffff 0000000000000000000100000000000101000010011111111110000000000100000000000000000000000001000101111010000000000000000100000000000',
-  'ffc83dffffff 0000000000000000000010001010011000111001100000000000101001000011001010000010000000011000001000000101001000000110010000000000000',
-  '7bd88fffc83d 0000000000011111111110011111111111111111111111111111111111111111111111000001111100011111111111111111111111111111111000000000000',
-  '3e9e5ce09a12 0000000000011111111110011111111111111111111111111111111111111111111111000001111100011111111111111111111111111111111000000000000',
-  'ff9ec0ffc83d 0000000000000000000000000000000000000000000000000000000000000000000000111110000011100000000000000000000000000000000111111101001',
-  'd65a8ae09a12 0000000000000000000000000000000000000000000000000000000000000000000000111110000011100000000000000000000000000000000111111101001',
-  'ffffffff9ec0 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111100100001',
-  'c9d2e3d65a8a 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111100100001',
-  '294da4298a6b6b53b7b44570bf752bac3b2c 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
-  '298a6b6b53b7294da4bf752bb44570ac3b2c 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
-  '6b53b7298a6b294da4bf752bac3b2cb44570 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
-  '8ca8e88cd7bdbfadf6f6a3c0ffc78cf09a8c 0000001000011101122130022224422245555455555555555554225445444555445224110004444211111111441545555552222444411114224514401425224',
-  '8cd7bdbfadf68ca8e8ffc78cf6a3c0f09a8c 0000102001022202220300142224155353111531133333333334551551555300551555220004414522222223002353333135455555522224554325502551004',
-  'bfadf68cd7bd8ca8e8ffc78cf09a8cf6a3c0 0000100001000000012230123134533450333503355555555154313553051133153135000034454100033002223555055353423555500334134505100511224',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffe6a6ffa6c9ffe299cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'ffc83d',
-  'ff7eb0',
-  '3f8cff',
-  '2fb887',
-  'ff9a2e',
-  'e09a12',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffe6edc4f0d6ded3ffffeadffff2cfbdefeaffd25effcee1ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'ff9ec0',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cdeecffffd3e0c4f0d6ece6ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47e3d9ff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '7fd3ff',
-  'ff8468e5492fc9522fb89a885e3524d98a00a1b38283a49a1f7d5c0f7c788ca8e83f6fe8212c4f8a9bb6ae98e24c2f70db3f6e2b2f3af0588ebf8c9cce94c89395cf1b8fa83e8e41a4a9b1d78ead7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '5b3fd6',
-  'ff8468e5492fc9522f7e4828a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8848a9e8a9bb66c44cc9c8cb0db3f6e8a8c92f0588ebf8c9ca63d9b9395cf1b8fa83e8e415a6472b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '27315f',
-  'ff8468e5492fc9522fb89a88a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8212c4f8a9bb6ae98e29c8cb0db3f6e2b2f3af0588ebf8c9ca63d9b9395cf1b8fa83e8e41a4a9b1b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '8e2f5c',
-  'f2542d',
-  'ffd84d',
-  '2f7bff',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa894c0965a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '6cc24a',
-  '3f8f34',
-  '8b6bf0',
-  'ff8468f09a8ce19f8c7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70eb95af2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472d78ead14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'e5383b',
-  '8d97ab',
-  'ff8468f09a8ce19f8cb89a88a68f86d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588ebf8c9ca63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '9a5b2e',
-  '6e3d1c',
-  'ff8468e5492fc9522f7e4828a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8848a9e8a9bb66c44cc9c8cb0db3f6e8a8c92f0588ebf8c9ca63d9b3b3fa81b8fa894c0965a6472b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '3a3340',
-  'c9d2e3',
-  'ff8468e5492fc9522f7e4828a68f86d98a0055751c83a49a1f7d5c0f7c782f62d63f6fe8848a9e2c4a7c6c44cc4c2f70db3f6e8a8c92f0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0def6e8ded3ffffdac6ffe9a8bdefeaffd25effcee1ffcb47e3d9ff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'a9b4c6',
-  '4a5368',
-  'e6ecf5',
-  '6f7b91',
-  'ff9c94',
-  'a81f2b',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c788ca8e895aff2212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'a9ccff',
-  '1c4fb0',
-  'ffbbabf09a8ce19f8c7e48285e3524eabe7255751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70eb95af2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'd9703f',
-  'f4a070',
-  'a84e28',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cdeecffffe6edc4f0d6ece6ffffeadffff2cfdaf6f3ffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'ffe08a',
-  'ffc21f',
-  '0e0b15',
-  'ffbbabf09a8cc9522f7e48285e3524eabe7255751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'ff7a1a',
-  'd95b05',
-  'ffbbabe5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cc3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffe6a6ffa6c9ffe299cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'd9731a',
-  'ff9a3d',
-  'ff8468e5492fc9522fb89a88a68f86d98a0055751c83a49a83b7a50f7c782f62d63f6fe8848a9e8a9bb66c44cc9c8cb0db3f6e8a8c92f0588ebf8c9ca63d9b9395cf1b8fa894c096a4a9b1b8336a7d9ea5c3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  '332e40',
-  '4a4458',
-  'ff8468e5492fc9522f7e48285e3524d98a0055751c1f5b491f7d5c0f7c782f62d63f6fe8212c4f2c4a7c6c44cc4c2f70db3f6e2b2f3af0588e8c2f4ba63d9b3b3fa81b8fa83e8e415a6472b8336a14505cdeecffffe6eddef6e8ece6ffffeadffff2cfdaf6f3ffd25effa6c9ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRS0TU',
-  'd8d2c4',
-  'f4f1ea',
-  '1b1726bfbec2 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  'ffffff1b1726 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '6b3f22d5c9c1 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '1c2f6bbfc4d5 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  'b3202ce9c0c3 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '1f5b49c0d1cc 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '4c2f70ccc4d6 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '432822cac2c1 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '27315fc2c5d2 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '1e2143c0c0ca 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '1a3837bec7c7 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '32204cc5c0cc 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '2b2f3ac3c4c7 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '20202fc0c0c4 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  'a63a1ee6c7c0 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '64261fd3c2c0 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '2f62d6c4d3f3 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '1f7d5cc0dad1 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '6c44ccd5caf0 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  '0f7c78bbdad9 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  'a81f2be6c0c3 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111',
-  'fff3e4ffe9a8ffdac6ffd3e0ffc9a3c4f0d6c3ddffe6f4b4a8e6c4bdefeaded3ff2f62d6db3f6e1f7d5c6c44ccc9522f7e48280f7c78212c4f4c2f702b2f3a 0102130214502143241560107128012750713901256012:06136213:6405:0135:3429301265:09403130213:01:63190137012605320:98419;<=>?@ABCBDD',
-  '472731411a243b1c242b1a232416223f291a222420161e2a16262e1226341920491d234d16142b191b352719472015333f1832191527441e392e152b34183c1c183f152a3f1d2a28232033381631141c2ec3ddffffd3e0c4f0d6ded3ffffdac6ffe9a8bdefeaffd25effa6c9ff8468ffcb47cdbbff 001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRSTUV',
-];
 
 /** The dyes for hair. */
 export const DYES = 'ffffff ffc83d ff7eb0 7fd3ff 7be0a8 b79bff e5383b 2f62d6 6c44cc';
@@ -821,12 +167,10 @@ export const DYE_OF =
   '3478 03578 3578 03578 03578 04578 3578 03578 03578 03578 01578 2578 02578 02357 03578 02457 02567 05678 02357 02567 01267 3578 03578 2578 2578 02578 02578 02568 2568 02356 02568 2356 02568 2568 2568 02356 04568 01256 2356 02356 02356 02568 01256 2346 02356 02356 01246 2346 01246 02346 01246 01267 02567 02356 04567 01267 01256 02356 2356 01256 01246 2346 02356 02456 01256 01246 02456 02356 02356 01256 04578 3478 03578 03578 01578 02567 01678 2567 02567 05678 3478 01478 03478 02457 2357 02357 02357 01245 01245 1345 02345 01246 01256 02456 02356 01256 1246 02356 01246 2568 2568 02568 02568 01256 2345 01256 02456 03457 3457 01247 01257 02568 02356 02356 01256 1256 4578 2678 1246 2578 5678 2678 5678 04678 03478 5678 1678';
 
 /** How hair is dyed, and how many patterns there are for each haircut. */
-export const DYED = [
-  ['dyed stripe', 45],
-  ['dyed patch', 10],
-  ['dyed half', 2],
-  ['dyed tips', 1],
-] as const;
+export const DYED = [45, 10, 2, 1];
+
+/** What those are called. */
+export const DYED_NAMES = ['dyed stripe', 'dyed patch', 'dyed half', 'dyed tips'];
 
 /** How many sets of designs there are. */
 export const NEWEST_SET = 2;
@@ -844,59 +188,45 @@ export const CHANCES = [
 ];
 
 /** A block is one drawing in a range of colour pairs. They are in the order of their numbers.
- * One digit per block for its pose, wear, head and eyes. */
+ * Ones in a row that differ only in what they wear are a group. One digit per group for its pose, wear, head and eyes. */
 export const BLOCK_PARTS = [
-  '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222223333333333333333333333333333333333333333333333333000000000000000000000000000000000011111111111111111111111111111111112222222222222222222222222222222222333333333333000000000000',
-  '000000001111111111111111111111111111111122222222222222222222222222222222222222222222222222222222200011111111111111111111111111111111222222222222222222222222222222222222222222222222222222222000111111111111111111111111111111112222222222222222222222222222222222222222222222222222222220000111111111111111122222222222222222222222222222112222222222222211222211222211222211222222222222221122221122221122221122222222222222112222112222112222112222112222000000000000',
-  '000001110000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110011000000000000000000000000000000000000000000001000000000001111100000000000000000000000000000111110000000000000000000000000000011111000000000000000000000000000000222222222222',
-  '001230130000000011111111222222223333333300000000000000011111111111111222222222222233333333333330001300000000111111112222222233333333000000000000000111111111111112222222222222333333333333300013000000001111111122222222333333330000000000000001111111111111122222222222223333333333333000101000000001111111100000000000000111111111111110000000000000000011111122222233333300000000000000001111112222223333330000000000000000111111222222333333000000111111000011113333',
+  '0000000000000000000000011111111111111111122222222222222222233333333333330000000000001111111111112222222222223333000000000000',
+  '0000000011112222222222200011112222222222200011112222222222200001122222221222221212121222221212121222221212121212000000000000',
+  '0000011100000000000000111100000000000000111100000000000000100110000000010000110000000000110000000000110000000000222222222222',
+  '0012301301230001112233001301230001112233001301230001112233001010100011100000001122330000001122330000001122330011000011113333',
 ];
 
-/** One character per block for its accessory, counting from the character 0. A dash is nothing, a dot is a cat mouth.
- * The characters , + * ) are the four in DYED. */
-export const BLOCK_ACCESSORIES =
-  '-.------3456789:3456789:3456789:3456789:;<=>?@ABCDEFG01;<=>?@ABCDEFG2;<=>?@ABCDEFG;<=>?@ABCDEFG01---3456789:3456789:3456789:3456789:;<=>?@ABCDEFG01;<=>?@ABCDEFG2;<=>?@ABCDEFG;<=>?@ABCDEFG01---3456789:3456789:3456789:3456789:;<=>?@ABCDEFG01;<=>?@ABCDEFG2;<=>?@ABCDEFG;<=>?@ABCDEFG01----3456789:3456789:;<=>?@ABCDEFG0;<=>?@ABCDEFG20HIJKLMNOPQRNOPQRHIJKLMHIJKLMHIJKLMHIJKLMNOPQRNOPQRHIJKLMHIJKLMHIJKLMHIJKLMNOPQRNOPQRHIJKLMHIJKLMHIJKLMHIJKLMHIJKLM,+*),+*),+*)';
+/** What the blocks of each group wear, one character each, counting from the character 0. A slash is nothing, a dot is a
+ * cat mouth, and , + * ) are the four in DYED. */
+export const BLOCK_THINGS =
+  '/ . / / / / / / 3456789: 3456789: 3456789: 3456789: ;<=>?@ABCDE FG 01 ;<=>?@ABCDE FG 2 ;<=>?@ABCDE FG ;<=>?@ABCDE FG 01 / / / 3456789: 3456789: 3456789: 3456789: ;<=>?@ABCDE FG 01 ;<=>?@ABCDE FG 2 ;<=>?@ABCDE FG ;<=>?@ABCDE FG 01 / / / 3456789: 3456789: 3456789: 3456789: ;<=>?@ABCDE FG 01 ;<=>?@ABCDE FG 2 ;<=>?@ABCDE FG ;<=>?@ABCDE FG 01 / / / / 3456789: 3456789: ;<=>?@ABCDE FG 0 ;<=>?@ABCDE FG 2 0 HI JKLM NOPQ R NOPQ R HI JKLM HI JKLM HI JKLM HI JKLM NOPQ R NOPQ R HI JKLM HI JKLM HI JKLM HI JKLM NOPQ R NOPQ R HI JKLM HI JKLM HI JKLM HI JKLM HI JKLM , + * ) , + * ) , + * )';
 
-/** When blocks have the same parts, one with twice the weight comes up twice as often. */
+/** When blocks have the same parts, one with twice the weight comes up twice as often. One digit per group. */
 export const BLOCK_WEIGHTS =
-  '828888882222222222222222222222222222222222222222222112222222222222112222222222221122222222222112288822222222222222222222222222222222222222222221122222222222221122222222222211222222222221122888222222222222222222222222222222222222222222211222222222222211222222222222112222222222211222222222222222222222222222222222112222222222221122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222622162216221';
+  '8288888822222122122121288822222122122121288822222122122121222222221221222222222222222222222222222222222222222222622162216221';
 
-/** The stars of every Peek in a block. */
-export const BLOCK_STARS =
-  '001521231111111122222222666666663333333333333333333333344444444444444888888888888855555555555554423422222222333333337777777744444444444444444444444555555555555559999999999999666666666666655234222222223333333377777777444444444444444444444445555555555555599999999999996666666666666555667666666667777777788888888888888999999999999999113333333334444422444466888833555522444444444555553355557799994466662244444444455555335555779999446666668888779999222233334444';
-
-/** The number of faces of each block. */
+/** The number of faces of each block in a group, for each variant of what it wears, and before POSE_TIMES. */
 export const BLOCK_FACES = [
-  11193, 2988, 2952, 96, 332, 5334, 1008, 168, 2286, 2286, 2286, 2286, 2286, 2286, 762, 2286, 432, 432, 432, 432,
-  432, 432, 144, 432, 18, 18, 18, 18, 18, 18, 6, 18, 72, 72, 72, 72, 72, 72, 24, 72,
-  2286, 2286, 762, 1524, 762, 2286, 762, 1524, 2286, 2286, 2286, 762, 762, 135, 135, 432, 432, 144, 288, 144,
-  432, 144, 288, 432, 432, 432, 144, 144, 12, 18, 18, 6, 12, 6, 18, 6, 12, 18, 18, 18,
-  6, 6, 72, 72, 24, 48, 24, 72, 24, 48, 72, 72, 72, 24, 24, 126, 126, 10668, 2016, 336,
-  4572, 4572, 4572, 4572, 4572, 4572, 1524, 4572, 864, 864, 864, 864, 864, 864, 288, 864, 36, 36, 36, 36,
-  36, 36, 12, 36, 144, 144, 144, 144, 144, 144, 48, 144, 4572, 4572, 1524, 3048, 1524, 4572, 1524, 3048,
-  4572, 4572, 4572, 1524, 1524, 270, 270, 864, 864, 288, 576, 288, 864, 288, 576, 864, 864, 864, 288, 288,
-  24, 36, 36, 12, 24, 12, 36, 12, 24, 36, 36, 36, 12, 12, 144, 144, 48, 96, 48, 144,
-  48, 96, 144, 144, 144, 48, 48, 252, 252, 5334, 1008, 168, 2286, 2286, 2286, 2286, 2286, 2286, 762, 2286,
-  432, 432, 432, 432, 432, 432, 144, 432, 18, 18, 18, 18, 18, 18, 6, 18, 72, 72, 72, 72,
-  72, 72, 24, 72, 2286, 2286, 762, 1524, 762, 2286, 762, 1524, 2286, 2286, 2286, 762, 762, 135, 135, 432,
-  432, 144, 288, 144, 432, 144, 288, 432, 432, 432, 144, 144, 12, 18, 18, 6, 12, 6, 18, 6,
-  12, 18, 18, 18, 6, 6, 72, 72, 24, 48, 24, 72, 24, 48, 72, 72, 72, 24, 24, 126,
-  126, 432, 288, 1008, 672, 4680, 4680, 4680, 4680, 4680, 4680, 1560, 4680, 1728, 1728, 1728, 1728, 1728, 1728, 576,
-  1728, 4680, 4680, 1560, 3120, 1560, 4680, 1560, 3120, 4680, 4680, 4680, 1560, 1560, 108, 1728, 1728, 576, 1152, 576,
-  1728, 576, 1152, 1728, 1728, 1728, 576, 576, 48, 252, 2286, 762, 2286, 2286, 762, 2286, 810, 810, 810, 810,
-  540, 756, 756, 756, 756, 504, 432, 144, 432, 432, 144, 432, 18, 6, 18, 18, 6, 18, 72, 24,
-  72, 72, 24, 72, 4572, 1524, 4572, 4572, 1524, 4572, 1620, 1620, 1620, 1620, 1080, 1512, 1512, 1512, 1512, 1008,
-  864, 288, 864, 864, 288, 864, 36, 12, 36, 36, 12, 36, 144, 48, 144, 144, 48, 144, 2286, 762,
-  2286, 2286, 762, 2286, 810, 810, 810, 810, 540, 756, 756, 756, 756, 504, 432, 144, 432, 432, 144, 432,
-  18, 6, 18, 18, 6, 18, 72, 24, 72, 72, 24, 72, 4680, 1560, 4680, 4680, 1560, 4680, 1728, 576,
-  1728, 1728, 576, 1728, 1783080, 396240, 79248, 39624, 336960, 74880, 14976, 7488, 56160, 12480, 2496, 1248,
+  11193, 2988, 2952, 96, 332, 5334, 1008, 168, 762, 144, 6, 24, 762, 762, 135, 144, 144, 4, 6, 6,
+  24, 24, 126, 5334, 1008, 168, 762, 144, 6, 24, 762, 762, 135, 144, 144, 4, 6, 6, 24, 24,
+  126, 5334, 1008, 168, 762, 144, 6, 24, 762, 762, 135, 144, 144, 4, 6, 6, 24, 24, 126, 108,
+  72, 252, 168, 390, 144, 390, 390, 27, 144, 144, 4, 63, 762, 762, 135, 270, 126, 252, 144, 144,
+  6, 6, 24, 24, 762, 762, 135, 270, 126, 252, 144, 144, 6, 6, 24, 24, 762, 762, 135, 270,
+  126, 252, 144, 144, 6, 6, 24, 24, 390, 390, 144, 144, 1783080, 396240, 79248, 39624, 336960, 74880, 14976, 7488,
+  56160, 12480, 2496, 1248,
 ];
 
-/** How many blocks in a row have this set, this first pair, this many pairs, and this many that can be given by name. */
+/** How many times as many faces each pose has: turned to two sides, or from two sides with a hand or without. */
+export const POSE_TIMES = [1, 2, 1, 4];
+
+/** How many groups in a row have this set, this first pair, this many pairs, and this many that can be given by name. */
 export const BLOCK_RUNS = [
-  [330, 1, 0, 127, 115],
-  [126, 2, 0, 127, 115],
+  [72, 1, 0, 127, 115],
+  [52, 2, 0, 127, 115],
 ] as const;
+
+/** The stars of each pose, wear, head and eyes. */
+export const STARS = [[0, 1, 1, 5], [0, 1, 3], [0, 1, 2], [0, 1, 5, 2]];
 
 /** One choice for a part of a Peek. */
 export interface Part {
@@ -957,17 +287,17 @@ export const RANKS: readonly Rank[] = [
 ];
 
 /** A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
- * The numbers are: set, rank, firstPair, pairs, pairStep, faces, faceStep. */
+ * The numbers are: set, rank, firstPair, pairs, pairStep, faceStep. */
 export const WALKS = [
-  [1, 0, 0, 115, 96, 14181, 8764],
-  [1, 1, 0, 115, 96, 25050, 15487],
-  [1, 2, 0, 115, 96, 70802, 43759],
-  [1, 3, 0, 115, 96, 102840, 63559],
-  [1, 4, 0, 115, 96, 123792, 76511],
-  [2, 1, 0, 115, 96, 3048, 1885],
-  [2, 2, 0, 115, 96, 2307912, 1426369],
-  [2, 3, 0, 115, 96, 559368, 345709],
-  [2, 4, 0, 115, 96, 46104, 28495],
+  [1, 0, 0, 115, 96, 8764],
+  [1, 1, 0, 115, 96, 15487],
+  [1, 2, 0, 115, 96, 43759],
+  [1, 3, 0, 115, 96, 63559],
+  [1, 4, 0, 115, 96, 76511],
+  [2, 1, 0, 115, 96, 1885],
+  [2, 2, 0, 115, 96, 1426369],
+  [2, 3, 0, 115, 96, 345709],
+  [2, 4, 0, 115, 96, 28495],
 ] as const;
 
 /** For each set, how many of every 10,000 ids that count up get each rank. */

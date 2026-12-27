@@ -1,8 +1,10 @@
 import { CAT_MOUTH, DYED_HAIR, blockOf } from './blocks.js';
-import { colourOf, pairOf } from './pairs.js';
+import { PAIR_COLOURS, RULES, coloursOf } from './colours.js';
+import { cut, valueAt } from './packed.js';
+import { pairOf } from './pairs.js';
 import {
-  ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, HEAD_SHAPES, LOOKS, NINJA, STEP_SHAPES,
-  TRACKS,
+  CUTS, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, LOOKS, NINJA, OVER, PICTURES, PLAIN_HEADS,
+  STEP_SHAPES, VARIANTS,
 } from './tables.js';
 
 export const GRID = 12;
@@ -18,10 +20,18 @@ export interface Drawing {
 type Shape = readonly number[];
 const shape = (digits: string, down = 0): Shape => Array.from(digits, (row) => Number(row) + down);
 
-const HAIRCUTS = /* @__PURE__ */ HAIRCUT_SHAPES.flatMap((packed) =>
-  Array.from(packed.slice(GRID + 1), (down) => shape(packed.slice(0, GRID), Number(down))),
-);
-const highBetween = (from: number, to: number) => HAIRCUTS.filter((rows) => Math.max(...rows.slice(from, to)) < 7);
+/** The largest number of rows of hair between two columns. */
+const deepest = (rows: Shape, from: number, to: number) => Math.max(...rows.slice(from, to));
+/** Each haircut a row higher, as it is, and a row lower. Each only once, and only with room for a mouth. */
+const HAIRCUTS = /* @__PURE__ */ Array.from(
+  new Set(cut(HAIRCUT_SHAPES, GRID).flatMap((digits) => [-1, 0, 1].map((down) => shape(digits, down).join('')))),
+  (digits) => shape(digits),
+).filter((rows) => deepest(rows, 1, 11) < 8);
+const highBetween = (from: number, to: number) => HAIRCUTS.filter((rows) => deepest(rows, from, to) < 7);
+/** The heads that can wear glasses, without ears or tufts and with them. The last also wear nothing. */
+const HEADS = /* @__PURE__ */ [HAIRCUT_SHAPES.slice(0, PLAIN_HEADS * GRID), EARED_HEADS].map((all) => cut(all, GRID));
+const STEPPING_HEADS = /* @__PURE__ */ STEP_SHAPES.map((all) => cut(all, 10));
+const HAT_SHAPES = /* @__PURE__ */ cut(CUTS, GRID);
 /** The haircuts with room for Boom below them, and with room for a cat mouth. */
 const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(3, 9);
 const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(1, 11);
@@ -43,7 +53,10 @@ const DYE_PATTERNS: readonly ((pattern: number, x: number, y: number, end: numbe
 
 type Look = readonly [eyes: number, gap: number, cheeks: number, mouth: number];
 const ALL_LOOKS = /* @__PURE__ */ LOOKS.map((list) =>
-  list.split(' ').map((look) => Array.from(look, Number) as unknown as Look),
+  list.split(' ').flatMap((group) => {
+    const [eyes, gap, cheeks, ...mouths] = Array.from(group, Number) as [number, number, number, ...number[]];
+    return mouths.map((mouth): Look => [eyes, gap, cheeks, mouth]);
+  }),
 );
 /** The ones that fit when stepping in, where two columns are outside the picture. */
 const NEAR_LOOKS = /* @__PURE__ */ ALL_LOOKS.map((list) => list.filter(([, gap]) => gap > 0));
@@ -53,9 +66,46 @@ const PLAIN_LOOKS = /* @__PURE__ */ ALL_LOOKS[0]!.filter((look) => !hasCatMouth(
 /** Only the eyes of a ninja show, so one of each wink is enough. */
 const NINJA_LOOKS = /* @__PURE__ */ ALL_LOOKS[1]!.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1);
 
+/** The cells of a picture that are not empty. */
+type Picture = readonly (readonly [x: number, y: number, colour: number])[];
+const pictureOf = (rows: string): Picture =>
+  rows.split('/').flatMap((row, y) =>
+    Array.from(row, (digit, x) => [x, y, parseInt(digit, 16)] as const).filter(([, , colour]) => colour),
+  );
+/** For each accessory its picture, and the one for stepping in if that is another one. */
+const WORN = /* @__PURE__ */ PICTURES.split(' ').map((both) => both.split('|').map(pictureOf));
+
+// Eyes and mouths are written like PICTURES. The colour 2 is ink, and 4 is the tongue.
+/** The left and the right eye. The middle column is where the eye is. */
+const EYES = /* @__PURE__ */ [
+  '22 .22', // flat
+  '.2/.2 .2/.2', // tall
+  '.2 .2', // dots
+  '22/22 .22/.22', // big
+  '.2/.2 /.22', // a wink
+  '/22 .2/.2', // and on the other side
+  '.2/2.2 .2/2.2', // smiling
+  '22/22 .22/.22', // Boom
+  '2.2/222 2.2/222', // UwU
+].map((both) => both.split(' ').map(pictureOf));
+/** Six columns, with the middle of the face between the third and the fourth. */
+const MOUTHS = /* @__PURE__ */ [
+  '',
+  '..22', // small
+  '.2..2/..22', // a smile
+  '..22/..44', // tongue out
+  '..22/..22', // open
+  '.2.2.2/..2.2', // a cat
+  '2.22.2/.2442', // a cat with its tongue out
+  '..22/.2222/.2..2', // Boom
+  '.2222', // a smile below glasses is flat
+  '....2/..22', // and a crooked one starts a row higher
+].map(pictureOf);
+
 /** Draws a Peek as cells. */
 export function draw(n: number): Drawing {
   const pair = pairOf(n);
+  const own = PAIR_COLOURS[pair]!;
   const { pose, head, eyes: sort, accessory, start, faces } = blockOf(n);
   const stepping = pose === 3;
   const cells = new Uint8Array(GRID * GRID);
@@ -72,94 +122,35 @@ export function draw(n: number): Drawing {
   const set = (x: number, y: number, c: number) => {
     cells[y * GRID + x] = c; // below the last row this does nothing
   };
-  /** Two cells side by side, starting at x. */
-  const flat = (x: number, y: number, c = 2) => {
-    set(x, y, c);
-    set(x + 1, y, c);
-  };
-  const tall = (x: number, y: number) => {
-    set(x, y, 2);
-    set(x, y + 1, 2);
-  };
   const body = (rows: Shape) =>
     rows.forEach((top, x) => {
       for (let y = top; y < GRID; y++) set(x, y, 1);
     });
-  const put = (picture: string) => {
-    for (let i = 0; i < cells.length; i++) if (picture[i] !== '.') cells[i] = picture.charCodeAt(i) - 97 + 5;
+  /** Puts a picture with its top left corner at a cell. */
+  const put = (picture: Picture, left = 0, top = 0) => {
+    for (const [x, y, c] of picture) set(left + x, top + y, c);
   };
-  const mirror = () => {
-    for (let row = 0; row < cells.length; row += GRID) cells.subarray(row, row + GRID).reverse();
+  /** Moves the cells: `from` says which one comes to x and y. If there is none, that is hair. */
+  const move = (from: (x: number, y: number) => number) => {
+    const old = cells.slice();
+    for (let y = 0, i = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) cells[i++] = old[from(x, y)] ?? 0;
   };
-  /** Cheeks outside columns a and b, and a mouth in the middle. A smile below something `over` the eyes is flatter. */
+  const mirror = () => move((x, y) => y * GRID + 11 - x);
+  /** Cheeks outside columns a and b, and a mouth in the middle, below something `over` the eyes or not. */
   const lowerFace = (a: number, b: number, y: number, cheeks: number, mouth: number, over = 0) => {
-    const cat = +(mouth > 4);
-    y += cat;
+    const cat = +(mouth === 5 || mouth === 6);
     if (cheeks) {
-      set(a - 1 - cat, y, 3);
-      set(b + 1 + cat, y, 3);
+      set(a - 1 - cat, y + cat, 3);
+      set(b + 1 + cat, y + cat, 3);
     }
-    const x = (a + b - 1) / 2;
-    if (cat) {
-      // a cat mouth, without and with its tongue out
-      for (const i of mouth === 5 ? [-1, 1, 3] : [-2, 0, 1, 3]) set(x + i, y, 2);
-      for (const i of mouth === 5 ? [0, 2] : [-1, 2]) set(x + i, y + 1, 2);
-      if (mouth === 6) flat(x, y + 1, 4);
-      return;
-    }
-    if (mouth === 2) {
-      if (over !== 1) set(x - 1, y, 2);
-      set(x + 2, over === 1 ? y - 1 : y, 2);
-      if (!over) y++;
-    }
-    if (mouth) flat(x, y);
-    if (mouth > 2) flat(x, y + 1, mouth === 3 ? 4 : 2); // tongue out, or open
+    const crooked = +(mouth === 2 && over === 1);
+    put(MOUTHS[mouth === 2 && over ? 8 + crooked : mouth]!, (a + b - 5) / 2, y + cat - crooked);
   };
   const face = (a: number, y: number, [eyes, , cheeks, mouth]: Look, b = GRID - 1 - a) => {
-    if (eyes === 0) {
-      flat(a - 1, y);
-      flat(b, y);
-    } else if (eyes === 2) {
-      set(a, y, 2);
-      set(b, y, 2);
-    } else if (eyes === 4) {
-      tall(a, y);
-      flat(b, y + 1);
-    } else if (eyes === 5) {
-      flat(a - 1, y + 1);
-      tall(b, y);
-    } else if (eyes === 6) {
-      // smiling
-      for (const x of [a, b]) {
-        set(x, y, 2);
-        set(x - 1, y + 1, 2);
-        set(x + 1, y + 1, 2);
-      }
-    } else if (eyes === 8) {
-      // UwU
-      for (const x of [a, b]) {
-        set(x - 1, y, 2);
-        set(x + 1, y, 2);
-        flat(x - 1, y + 1);
-        set(x + 1, y + 1, 2);
-      }
-    } else {
-      tall(a, y);
-      tall(b, y);
-      if (eyes !== 1) {
-        // big, and Boom
-        tall(a - 1, y);
-        tall(b + 1, y);
-      }
-    }
-    if (eyes === 7) {
-      flat(5, y + 2);
-      flat(4, y + 3);
-      flat(6, y + 3);
-      set(4, y + 4, 2);
-      set(7, y + 4, 2);
-    }
-    lowerFace(a, b, y + (eyes === 0 || eyes === 2 ? 1 : 2), cheeks, mouth);
+    const [left, right] = EYES[eyes]!;
+    put(left!, a - 1, y);
+    put(right!, b - 1, y);
+    lowerFace(a, b, y + (eyes === 0 || eyes === 2 ? 1 : 2), cheeks, eyes === 7 ? 7 : mouth);
   };
   /** The first row below the hair where the eyes fit. */
   const below = (rows: Shape, a: number, eyes: number) => {
@@ -168,35 +159,34 @@ export function draw(n: number): Drawing {
   };
 
   const side = pose === 1 ? next(2) : 0;
-  const worn = ACCESSORIES[accessory];
+  const worn = WORN[accessory];
+  const over = valueAt(OVER, accessory);
+  const rules = RULES[accessory];
   let variant = 0;
+  const variants = valueAt(VARIANTS, accessory);
   let dye: string[] = [];
-  if (worn?.over) {
-    body(shape(pick((stepping ? STEP_SHAPES : HEAD_SHAPES)[head]!)).map((row) => Math.min(row, 6)));
-    variant = next(worn.variants.length);
-    put(stepping ? worn.stepping! : worn.picture);
+  if (worn && over) {
+    body(shape(pick((stepping ? STEPPING_HEADS : HEADS)[head]!)).map((row) => Math.min(row, 6)));
+    variant = next(variants);
+    put(worn[+stepping]!);
     const mouth = next(9) + 1; // plus 5 with cheeks, and never neither
-    if (stepping) lowerFace(2, 7, 9, +(mouth > 4), mouth % 5, worn.over);
-    else lowerFace(2, 9, 10, +(mouth > 4), mouth % 5, worn.over);
-    if (worn.over === 3 && next(2)) mirror();
+    lowerFace(2, stepping ? 7 : 9, stepping ? 9 : 10, +(mouth > 4), mouth % 5, over);
+    if (over === 3 && next(2)) mirror();
   } else if (worn) {
     const ninja = accessory === NINJA;
-    body(shape(ninja ? CUTS[0]! : pick(CUTS)));
-    variant = next(worn.variants.length);
+    body(shape(ninja ? HAT_SHAPES[0]! : pick(HAT_SHAPES)));
+    variant = next(variants);
     const look = pick(ninja ? NINJA_LOOKS : (stepping ? NEAR_LOOKS : ALL_LOOKS)[sort]!);
-    put(worn.picture);
+    if (rules![0]![0]![0] === '+') cells.fill(5, 0, 5 * GRID); // lighter hair around it
+    put(worn[0]!);
     if (ninja) face(2 + look[1], 6, [look[0], 0, 0, 0]);
     else face(2 + look[1], 7, look);
     if (stepping) {
-      // two columns are outside the picture
-      for (let row = 0; row < cells.length; row += GRID) {
-        cells.copyWithin(row, row + 2, row + GRID);
-        cells.fill(0, row + 10, row + GRID);
-      }
+      move((x, y) => (x < 10 ? y * GRID + x + 2 : -1)); // two columns are outside the picture
       set(9, 5, 0);
     }
   } else if (stepping) {
-    const digits = pick(STEP_SHAPES[head]!);
+    const digits = pick(STEPPING_HEADS[head]!);
     const eyes = pick(sort ? [4, 5] : [0, 1, 2]);
     const mouth = pick([1, 3, 4]);
     const cheeks = next(2);
@@ -204,24 +194,24 @@ export function draw(n: number): Drawing {
     body(shape(digits, down));
     face(2, 5 + down, [eyes, 0, cheeks, mouth], 7);
   } else if (head === 1) {
-    const which = next(HEAD_SHAPES[1]!.length);
+    const which = next(HEADS[1]!.length);
     const down = next(3) - 1;
     const look = pick(ALL_LOOKS[sort]!);
-    const rows = shape(HEAD_SHAPES[1]![which]!, down);
+    const rows = shape(HEADS[1]![which]!, down);
     const a = 2 + look[1];
     body(rows);
     face(a, Math.max(below(rows, a, look[0]), which < FIRST_HIGH_HEAD ? 0 : down + 6), look);
   } else {
     const cat = accessory === CAT_MOUTH;
     const way = DYED_HAIR - accessory;
-    const dyed = DYED[way];
-    const pattern = dyed ? next(dyed[1]) : 0;
-    const rows = pick(dyed ? DYED_HAIRCUTS : cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
-    const which = dyed ? next(4) : 0;
-    const look = pick(cat ? CAT_LOOKS : dyed || sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
+    const patterns = DYED[way];
+    const pattern = patterns ? next(patterns) : 0;
+    const rows = pick(patterns ? DYED_HAIRCUTS : cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
+    const which = patterns ? next(4) : 0;
+    const look = pick(cat ? CAT_LOOKS : patterns || sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
     const a = 2 + look[1];
     body(rows);
-    if (dyed) {
+    if (patterns) {
       let edge = false;
       rows.forEach((end, x) => {
         for (let y = 0; y < end; y++) {
@@ -238,21 +228,15 @@ export function draw(n: number): Drawing {
   }
 
   if (pose === 1) {
-    // rolled onto one side or the other
-    cells.slice().forEach((c, i) => {
-      const x = i % GRID;
-      const y = (i - x) / GRID;
-      if (side) set(y, 11 - x, c);
-      else set(11 - y, x, c);
-    });
+    move((x, y) => x * GRID + 11 - y); // rolled onto one side or the other
+    if (!side) cells.reverse();
   } else if (pose === 2) {
     cells.reverse(); // upside down
   } else if (stepping) {
-    if (next(2)) flat(10, 10, 1); // a hand
+    if (next(2)) put([[10, 10, 1], [11, 10, 1]]); // a hand
     if (n) mirror();
   }
-  const own = worn ? worn.variants[variant]!.map((track) => TRACKS[track]!) : [];
-  return { colours: [...COLOURS, ...own, ...dye].map((packed) => colourOf(packed, pair)), cells };
+  return { colours: [...own.colours, ...(rules ? coloursOf(rules, variant, own) : []), ...dye], cells };
 }
 
 /**

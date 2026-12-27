@@ -1,5 +1,5 @@
-import { BLOCKS, blockOf, valueAt, type Block } from './blocks.js';
-import { COLOURS, PAIR_COUNT } from './tables.js';
+import { BLOCKS, blockOf, type Block } from './blocks.js';
+import { PAIR_COLOURS } from './colours.js';
 
 /** Two colours a person can choose. */
 export interface Pair {
@@ -11,18 +11,12 @@ export interface Pair {
   readonly dark: boolean;
 }
 
-/** The colour one pair has in a line of COLOURS or TRACKS, as six hexadecimal digits. */
-export function colourOf(packed: string, pair: number): string {
-  const space = packed.indexOf(' ');
-  const at = space < 0 ? 0 : valueAt(packed, space + 1 + pair) * 6;
-  return packed.slice(at, at + 6);
-}
-
 /** Every colour pair a person can choose from. The position in this list is the pair's index. */
-export const PAIRS: readonly Pair[] = /* @__PURE__ */ Array.from({ length: PAIR_COUNT }, (_, i) => {
-  const [hair, face, ink] = COLOURS.map((packed) => '#' + colourOf(packed, i)) as [string, string, string];
-  return { hair, face, dark: ink === hair };
-});
+export const PAIRS: readonly Pair[] = /* @__PURE__ */ PAIR_COLOURS.map(({ colours: [hair, face], dark }) => ({
+  hair: '#' + hair,
+  face: '#' + face,
+  dark,
+}));
 
 /** Which colour pair a Peek has, as an index into `PAIRS`. */
 export function pairOf(n: number): number {
