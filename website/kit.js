@@ -161,18 +161,24 @@ const INSTALL = { cargo: 'cargo add peeks', npm: 'npm install @worldssmalleststu
 
 /* ---------- code ---------- */
 
-const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<!:)\b(use|let|import|from|const|await|lambda|export|assert|for|in|fn|def|function|return|if|else|as)\b|(\b\d+\b)/g;
+/* A word right after a colon, as in Peek::from, is no keyword: the colon is matched with it, and it stays plain. Not with a
+   lookbehind: Safari before 16.4 cannot read one, and then nothing in this file runs. */
+const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(:?\b(?:use|let|import|from|const|await|lambda|export|assert|for|in|fn|def|function|return|if|else|as)\b)|(\b\d+\b)/g;
 function paintCode(el, text) {
+  try { el.replaceChildren(coloured(text)); } catch { el.textContent = text; }
+}
+function coloured(text) {
   const frag = document.createDocumentFragment();
   CODE_RE.lastIndex = 0;
   let at = 0, m;
   while ((m = CODE_RE.exec(text))) {
+    if (m[3] && m[3][0] === ':') continue;
     if (m.index > at) frag.append(text.slice(at, m.index));
     const s = document.createElement('span'); s.className = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'd'; s.textContent = m[0];
     frag.append(s); at = CODE_RE.lastIndex;
   }
   if (at < text.length) frag.append(text.slice(at));
-  el.replaceChildren(frag);
+  return frag;
 }
 async function copy(btn, text) {
   let ok = true;
@@ -217,9 +223,11 @@ async function askStars() {
     localStorage.setItem(STARS_KEY, JSON.stringify({ n, at: Date.now() }));
   } catch { /* offline, blocked or no storage: the button is fine without a number */ }
 }
-const kept = keptStars();
-if (kept !== null) showStars(kept);
-else if (document.readyState === 'complete') askStars();
-else addEventListener('load', askStars, { once: true });
+try {
+  const kept = keptStars();
+  if (kept !== null) showStars(kept);
+  else if (document.readyState === 'complete') askStars();
+  else addEventListener('load', askStars, { once: true });
+} catch { /* the Peeks do not wait for a number */ }
 return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();
