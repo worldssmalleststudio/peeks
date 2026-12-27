@@ -28,26 +28,31 @@ function bundle(code) {
   load(Object.keys(metafile.outputs).find((path) => metafile.outputs[path].entryPoint === '<stdin>'));
   const has = (paths, name) =>
     paths.some((path) => metafile.outputs[path].inputs[Object.keys(metafile.inputs).find((i) => i.endsWith(name))]);
+  const later = [...files.keys()].filter((path) => !now.has(path));
+  const sizeOf = (paths) => paths.reduce((sum, path) => sum + gzipSync(files.get(path).contents, { level: 9 }).length, 0);
   return {
-    size: [...now].reduce((sum, path) => sum + gzipSync(files.get(path).contents, { level: 9 }).length, 0),
+    size: sizeOf([...now]),
+    sizeLater: sizeOf(later),
     motion: has([...now], '/motion.js'),
-    motionLater: has([...files.keys()].filter((path) => !now.has(path)), '/motion.js'),
+    motionLater: has(later, '/motion.js'),
   };
 }
 
 // Bytes after minifying and gzip, with a little room. If new drawings need more, raise the limit in the same change.
 const LIMITS = [
-  ['a number', 1750, `import { peekNumber } from '@worldssmalleststudio/peeks'; console.log(peekNumber('a'))`],
-  ['a number and its SVG', 8950, `import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks'; console.log(peekSvg(peekNumber('a')))`],
-  ['pixels', 7850, `import { peekPixels } from '@worldssmalleststudio/peeks'; console.log(peekPixels(1))`],
-  ['React', 10150, `import { Peek } from '@worldssmalleststudio/peeks/react'; console.log(Peek)`],
-  ['motion', 8700, `import { movePeek } from '@worldssmalleststudio/peeks/motion'; console.log(movePeek)`],
+  ['a number', 1450, `import { peekNumber } from '@worldssmalleststudio/peeks'; console.log(peekNumber('a'))`],
+  ['a number and its SVG', 6900, `import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks'; console.log(peekSvg(peekNumber('a')))`],
+  ['pixels', 5850, `import { peekPixels } from '@worldssmalleststudio/peeks'; console.log(peekPixels(1))`],
+  ['React', 8150, `import { Peek } from '@worldssmalleststudio/peeks/react'; console.log(Peek)`],
+  ['motion', 6650, `import { movePeek } from '@worldssmalleststudio/peeks/motion'; console.log(movePeek)`],
+  ['everything in the main entry', 9500, `import * as all from '@worldssmalleststudio/peeks'; console.log(all)`],
 ];
 for (const [name, limit, code] of LIMITS) {
   test(`${name} fits in ${limit} bytes`, (t) => {
-    const { size, motion, motionLater } = bundle(code);
-    t.diagnostic(`${size} bytes`);
+    const { size, sizeLater, motion, motionLater } = bundle(code);
+    t.diagnostic(`${size} bytes${sizeLater ? `, and ${sizeLater} when it is used` : ''}`);
     assert.ok(size <= limit, `${size} bytes`);
+    assert.ok(sizeLater <= 1600, `${sizeLater} bytes when it is used`);
     assert.equal(motion, name === 'motion', 'motion is only there when it is imported');
     assert.equal(motionLater, name === 'React', 'React loads it when it is used');
   });
