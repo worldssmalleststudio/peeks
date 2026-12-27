@@ -1,9 +1,9 @@
 // The Rust tests check the odds of parts and ranks, and that nobody shares.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pairOf, peekNumber } from '../dist/index.js';
+import { onFace, pairOf, peekNumber, rankOf } from '../dist/index.js';
 import { DEFAULT_SET } from '../build/tables.js';
-import { BLOCKS, placeOf } from './helpers.js';
+import { BLOCKS, SETS, placeOf } from './helpers.js';
 
 const total = 100_000;
 const light = BLOCKS[0].named;
@@ -36,4 +36,15 @@ test('100,000 inputs spread evenly over colours, faces and things to wear', () =
     const inFirst = mine.filter(({ block }) => block === blocks[0]).map(({ face }) => face);
     fits(`faces of ${parts}`, tally(faces, inFirst), new Array(faces).fill(1));
   }
+});
+
+test('ranks, tears and stickers of each set come up as often as they should', () => {
+  SETS.forEach(({ ranks, EYES }, i) => {
+    const mine = Array.from({ length: total }, (_, id) => peekNumber(`user${id}@example.com`, i + 1));
+    fits(`ranks of set ${i + 1}`, tally(ranks.length, mine.map(rankOf)), ranks.map((r) => r.chance));
+    // They give way to glasses and to every pose but the first, so there are a few less than the chances of the eyes say.
+    const most = EYES.slice(4).reduce((sum, { chance }) => sum + chance, 0) / 1000;
+    const found = mine.filter((n) => onFace(n)).length / total;
+    assert.ok(found <= most && found >= most * 0.85, `${found} in set ${i + 1}`);
+  });
 });

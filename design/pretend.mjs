@@ -47,7 +47,7 @@ const run = (folder, command, ...args) =>
     child.on('exit', (code) => (code ? fail(new Error(`${command} in ${folder}\n${out}`)) : done()));
   });
 // Not the tests of the documents and of the sizes, which are about the real sets.
-const web = ['api', 'draw', 'motion', 'released', 'spread', 'vectors'].map((name) => `test/${name}.test.js`);
+const web = ['api', 'draw', 'marks', 'motion', 'released', 'spread', 'vectors'].map((name) => `test/${name}.test.js`);
 await run('js', process.execPath, '--test', '--test-concurrency=2', ...web);
 await run('rust', 'cargo', 'test', '--locked', '--all-features');
 await run('python', process.env.PYTHON ?? 'python3', '-m', 'unittest', 'discover', 'tests');
