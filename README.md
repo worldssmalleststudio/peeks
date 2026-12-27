@@ -9,7 +9,8 @@ A little pixel face for every person, made from their email or user id.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
-A Peek is 12 by 12 squares, so use sizes like 24, 36 and 48. In between, some squares come out wider than others.
+A Peek is 12 by 12 squares, so use sizes like 24, 36 and 48. In between, some squares come out wider than others, and
+also where the screen is scaled to 125%. [How native apps avoid that](rust/README.md#in-a-native-app).
 
 The packages are not on npm, crates.io and PyPI yet.
 
@@ -113,8 +114,8 @@ Anyone can work out the id from the picture.
 - **Give it a thin line around it.** A light face on a light page, or dark hair on a dark page, can lose its outline. In CSS,
   `outline: 1px solid rgb(128 128 128 / 0.4)` works on both. A `border` can take its room from the picture, and then the
   squares are uneven.
-- **If anybody can see the page, make the number from a random account id.** From an email, somebody who guesses the address
-  can make the same Peek and see that they are right.
+- **If anybody can see the face or its number without logging in, make the number from a random account id.** From an email,
+  somebody who guesses the address can make the same Peek and see that they are right.
 
 ## Ranks
 
