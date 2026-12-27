@@ -188,5 +188,38 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
+
+/* ---------- the star button ---------- */
+
+/* How many stars, asked once an hour after the page has loaded. Under 10, or with no answer, the button has no number. */
+const STARS_KEY = 'peeks-stars', STARS_FROM = 10, HOUR = 3600e3;
+function showStars(n) {
+  if (n < STARS_FROM) return;
+  for (const a of document.querySelectorAll('.star')) {
+    const tag = a.querySelector('.star-n');
+    tag.textContent = fmt(n); tag.hidden = false;
+    a.setAttribute('aria-label', `Star Peeks on GitHub, ${fmt(n)} stars`);
+  }
+}
+function keptStars() {
+  try {
+    const { n, at } = JSON.parse(localStorage.getItem(STARS_KEY)), age = Date.now() - at;
+    return Number.isInteger(n) && age >= 0 && age < HOUR ? n : null;
+  } catch { return null; }
+}
+async function askStars() {
+  try {
+    const res = await fetch('https://api.github.com/repos/worldssmalleststudio/peeks');
+    if (!res.ok) return;
+    const n = (await res.json()).stargazers_count;
+    if (!Number.isInteger(n)) return;
+    showStars(n);
+    localStorage.setItem(STARS_KEY, JSON.stringify({ n, at: Date.now() }));
+  } catch { /* offline, blocked or no storage: the button is fine without a number */ }
+}
+const kept = keptStars();
+if (kept !== null) showStars(kept);
+else if (document.readyState === 'complete') askStars();
+else addEventListener('load', askStars, { once: true });
 return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

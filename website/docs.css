@@ -137,4 +137,4 @@
   .picked canvas { width: 96px; height: 96px; }
 }
 @media (max-width: 370px) { .faces[data-ids] { grid-template-columns: repeat(4, 60px); } .faces[data-ids] canvas { width: 60px; height: 60px; } }
-@media (max-width: 400px) { .block .cmd code { font-size: 13px; } }
+@media (max-width: 400px) { .docs .bar .star { margin-left: 0; } .block .cmd code { font-size: 13px; } }
