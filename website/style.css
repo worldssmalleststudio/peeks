@@ -221,7 +221,6 @@ section[id] { scroll-margin-top: 64px; }
 .cmd .act { color: var(--ink); }
 code { font-family: var(--mono); font-variant-ligatures: none; }
 .cmd code { font-size: clamp(14px, 0.94vw, 19px); font-weight: 600; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
-.soon { padding: 14px 20px; background: #1D1D21; box-shadow: inset 0 -1px 0 #34343A; color: var(--soft-dark); font-size: 15px; }
 .src { position: relative; background: #1D1D21; padding: 26px 20px 30px; flex: 1; }
 .src pre { flex: 1; }
 .src .act { position: absolute; top: 16px; right: 20px; padding-left: 10px; background: #1D1D21; }
@@ -285,6 +284,7 @@ pre .k { color: var(--soft-dark); } pre .s { color: var(--yellow); } pre .c { co
   .sizes canvas:nth-child(-n+2) { display: none; }
   .line { padding-left: 12px; }
   .code { padding-top: 48px; }
+  .cmd { gap: 12px; }
   .src { flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; gap: 8px; padding-top: 12px; }
   .src pre { flex: none; } .src .act { position: static; align-self: flex-end; }
   .lens { width: 168px; } .lens canvas { width: 144px; height: 144px; } .lens p { font-size: 14px; }
@@ -294,3 +294,4 @@ pre .k { color: var(--soft-dark); } pre .s { color: var(--yellow); } pre .c { co
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
 }
+@media (max-width: 400px) { .cmd { padding: 12px 14px; } .cmd code { font-size: 13px; } }

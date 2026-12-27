@@ -48,10 +48,11 @@
 @media (hover: hover) { .block .langs button:hover { color: var(--on-dark); } }
 .block :focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
 .block .cmd code { font-size: clamp(14px, 0.86vw, 17px); font-weight: 600; }
-.block .soon { max-width: none; }
 .block .src { padding: 22px 20px 26px; }
 .block .src pre { font-size: clamp(14px, 0.86vw, 17px); padding-right: 0; } .block .src code { font-size: 1em; font-weight: 400; }
 .block .src .act { top: 12px; }
+/* no room beside the code: the button gets a row of its own */
+@media (min-width: 561px) and (max-width: 1760px) { .block .src { padding-top: 52px; } }
 .pairs + .block { margin-top: 28px; }
 .shown { display: flex; align-items: center; gap: 18px; padding: 18px 20px; background: var(--carbon); font-size: 15px; color: var(--soft-dark); }
 .shown canvas { width: 48px; height: 48px; }
@@ -136,3 +137,4 @@
   .picked canvas { width: 96px; height: 96px; }
 }
 @media (max-width: 370px) { .faces[data-ids] { grid-template-columns: repeat(4, 60px); } .faces[data-ids] canvas { width: 60px; height: 60px; } }
+@media (max-width: 400px) { .block .cmd code { font-size: 13px; } }

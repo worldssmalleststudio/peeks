@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
-const { INSTALL, View, calm, copy, fmt, moving, onSeen, paintCode, soon, tile } = PeeksKit;
+const { INSTALL, View, calm, copy, fmt, moving, onSeen, paintCode, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -135,7 +135,7 @@ onSeen($('next-free'), ensureWalk, '450px 0px');
 
 /* ---------- motion ---------- */
 
-/* Straight from peeks/motion. The big one draws its own frames, so the slider can show the offset of each. */
+/* Straight from @worldssmalleststudio/peeks/motion. The big one draws its own frames, so the slider can show the offset of each. */
 const mo = { n: MIA, at: 0, cx: null, run: null, plays: 0 };
 const EDGES = [WHO, 'mia', 'vik', 'pia'].map((s) => peekNumber(s));
 function frameSay() { $('mo-say').textContent = lang === 'cargo' || lang === 'pip' ? `peek.frame(${mo.at})` : `peekFrame(${mo.n}, ${mo.at})`; }
@@ -319,11 +319,13 @@ const CODE = {
 
 let peek = Peek::from_id(42);
 let svg = peek.svg(Svg { size: Some(48), title: None });`],
-    npm: ['npm', () => `import { peekNumberFromId, peekSvg } from 'peeks';
+    npm: ['npm', () => `import {
+  peekNumberFromId, peekSvg,
+} from '@worldssmalleststudio/peeks';
 
 const svg = peekSvg(peekNumberFromId(42), { size: 48 });`],
-    react: ['npm', () => `import { peekNumberFromId } from 'peeks';
-import { Peek } from 'peeks/react';
+    react: ['npm', () => `import { peekNumberFromId } from '@worldssmalleststudio/peeks';
+import { Peek } from '@worldssmalleststudio/peeks/react';
 
 export const Avatar = ({ user }) => (
   <Peek number={peekNumberFromId(user.id)} />
@@ -342,7 +344,7 @@ assert_eq!(peek.number(), ${peekNumberFromId(7)});
 
 // The same id always gives the same Peek.
 assert_eq!(Peek::from_id(7), peek);`],
-    npm: [, () => `import { peekNumberFromId } from 'peeks';
+    npm: [, () => `import { peekNumberFromId } from '@worldssmalleststudio/peeks';
 
 const number = peekNumberFromId(7); // ${peekNumberFromId(7)}`],
     pip: [, () => `from peeks import Peek
@@ -360,7 +362,7 @@ let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 // The number is what to save.
 let again = Peek::from_number(${MIA}).unwrap();
 assert_eq!(again, peek);`],
-    npm: [, () => `import { peekNumber, peekSvg } from 'peeks';
+    npm: [, () => `import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('${WHO}'); // ${MIA}
 const svg = peekSvg(number, { size: 48, title: 'Mia' });`],
@@ -384,7 +386,9 @@ assert_ne!(free, mia);
 // The first 50 it tries, to look them all up at once.
 let many: Vec<Peek> = mia.candidates().take(50).collect();
 assert_eq!(many[1], free);`],
-    npm: [, () => `import { candidates, nextFree, peekNumber } from 'peeks';
+    npm: [, () => `import {
+  candidates, nextFree, peekNumber,
+} from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('${WHO}');
 const taken = new Set([number]); // your database
@@ -423,7 +427,7 @@ let bytes = peek.rgba(96);   // 96 by 96, RGBA
 // let file = peek.png(96);`],
     npm: [, () => `import {
   isPeekNumber, peekDataUrl, peekNumber, peekPixels, peekSvg,
-} from 'peeks';
+} from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('${WHO}');
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
@@ -477,8 +481,10 @@ let began = Instant::now();
 // Then, each time your app draws:
 let ms = began.elapsed().as_secs_f64() * 1000.0;
 let pixels = peek.frame(slide_in(ms)); // 12 by 12, RGBA`],
-    npm: [, () => `import { peekNumber } from 'peeks';
-import { movePeek, peekFrame, peekMotion } from 'peeks/motion';
+    npm: [, () => `import { peekNumber } from '@worldssmalleststudio/peeks';
+import {
+  movePeek, peekFrame, peekMotion,
+} from '@worldssmalleststudio/peeks/motion';
 
 const mia = peekNumber('${WHO}');
 const leo = peekNumber('leo@example.com');
@@ -497,8 +503,8 @@ const own = peekMotion(mia, (number, offset) => {
 });
 own.slideIn(mia);`],
     react: [, () => `import { useState } from 'react';
-import { pairsOf, withPair } from 'peeks';
-import { Peek } from 'peeks/react';
+import { pairsOf, withPair } from '@worldssmalleststudio/peeks';
+import { Peek } from '@worldssmalleststudio/peeks/react';
 
 // Press it: it ducks, and comes back in other colours.
 export function Avatar({ number }) {
@@ -542,7 +548,7 @@ raw = peek.frame(slide_in(ms), 96)  # RGBA bytes, 96 by 96`],
   },
   list: {
     react: [, () => `import { useState } from 'react';
-import { Peek } from 'peeks/react';
+import { Peek } from '@worldssmalleststudio/peeks/react';
 
 // Point at the row, and its Peek hops.
 export function Row({ user }) {
@@ -561,15 +567,19 @@ export function Row({ user }) {
   },
   svg: {
     npm: [, () => `import { writeFileSync } from 'node:fs';
-import { peekNumber } from 'peeks';
-import { peekMovingSvg } from 'peeks/motion';
+import { peekNumber } from '@worldssmalleststudio/peeks';
+import {
+  peekMovingSvg,
+} from '@worldssmalleststudio/peeks/motion';
 
 const number = peekNumber('${WHO}');
 const svg = peekMovingSvg(number, { size: 96, title: 'Mia' });
 
 // Then: <img src="mia.svg" alt="Mia">
 writeFileSync('mia.svg', svg);`],
-    react: [, () => `import { peekMovingSvg } from 'peeks/motion';
+    react: [, () => `import {
+  peekMovingSvg,
+} from '@worldssmalleststudio/peeks/motion';
 
 export function Avatar({ number, name }) {
   const svg = peekMovingSvg(number, { size: 96 });
@@ -588,7 +598,9 @@ let choices: Vec<Peek> = peek
     .filter_map(|pair| peek.with_pair(pair))
     .collect();
 assert_eq!(choices.len(), ${PAIRS.length});`],
-    npm: [, () => `import { pairsOf, peekNumber, withPair } from 'peeks';
+    npm: [, () => `import {
+  pairsOf, peekNumber, withPair,
+} from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('${WHO}');
 const other = withPair(number, ${picked});
@@ -613,7 +625,7 @@ let pose = peek.parts().pose.name; // "${partsOf(MIA).pose.name}"
 let item = peek.wears(); // None, or for example Some("crown")`],
     npm: [, () => `import {
   RANKS, partsOf, peekNumber, rankOf, wears,
-} from 'peeks';
+} from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('${WHO}');
 const rank = RANKS[rankOf(number)];
@@ -704,13 +716,13 @@ const API = {
       ['nextFree(number, isTaken, set)', 'Promise<number | null>', 'The first number that is not taken. `isTaken` may be async.'],
       ['candidates(number, count, set)', 'number[]', 'The first so many that `nextFree` tries, in the same order, to ask your database about all at once. Fewer only if there are no more.'],
     ]],
-    ["Move it, from 'peeks/motion'", [
+    ["Move it, from '@worldssmalleststudio/peeks/motion'", [
       ['movePeek(canvas, number)', 'PeekMotion', 'Slides in on a canvas, and hops when somebody points at it.'],
       ['peekMotion(number, show)', 'PeekMotion', 'The same for your own drawing. It calls `show(number, offset)` for every new frame.'],
       ['PeekMotion', '', '`slideIn(number, from)`, `change(number)`, `leave()`, `hop()` and `stop()`.'],
       ['peekFrame(number, offset, size)', 'Uint8ClampedArray', 'Like `peekPixels`, that many pixels behind its edge. 0 is in place, 12 is only hair.'],
       ['peekMovingSvg(number, { size, title })', 'string', 'An SVG that slides in once by itself, also inside an `<img>`.'],
-      ['peekEdge(number)', 'string', "The side it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. This one is in `'peeks'`."],
+      ['peekEdge(number)', 'string', "The side it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. This one is in `'@worldssmalleststudio/peeks'`."],
     ]],
     ['The rest', [
       ['PEEK_COUNT', 'number', () => `${fmt(PEEK_COUNT)}. Numbers go from 0 to one below it.`],
@@ -720,7 +732,7 @@ const API = {
     ['', 'No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. Functions that take a Peek number throw a `RangeError` for anything else, and `isPeekNumber` tells you first.'],
   ],
   react: [
-    ["<Peek /> from 'peeks/react'", [
+    ["<Peek /> from '@worldssmalleststudio/peeks/react'", [
       ['number', 'number', 'A Peek number, from `peekNumberFromId` or one you saved.'],
       ['name', 'string', 'Or an email, user id or other text. Give one of the two.'],
       ['set', 'number', 'Which designs a name may get. Only with `name`.'],
@@ -796,9 +808,9 @@ const blocks = all('[data-code]').map((el, at) => {
   });
   const mark = make('i', 'mark'); mark.setAttribute('role', 'presentation'); bar.append(mark);
   el.append(bar, panel);
-  let cmd, note, src, who;
+  let cmd, src, who;
   if (!api) {
-    if (CODE[key][langs[0]][0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); note = make('p', 'soon'); panel.append(row, note); }
+    if (CODE[key][langs[0]][0]) { const row = make('div', 'cmd'); cmd = make('code'); row.append(cmd, copyButton(() => cmd.textContent)); row.lastChild.classList.remove('on-dark'); panel.append(row); }
     const box = make('div', 'src'), pre = make('pre'); src = make('code'); pre.tabIndex = 0; pre.append(src); box.append(pre, copyButton(() => src.textContent)); panel.append(box);
     if (CODE[key].shows) { const [n, say] = CODE[key].shows(), s = make('div', 'shown'); s.append(peek(n), make('span', '', say)); el.append(s);
       who = views.get(s.firstChild); s.addEventListener('pointerenter', () => who.hop()); who.cv.addEventListener('click', () => who.duck());
@@ -810,7 +822,7 @@ const blocks = all('[data-code]').map((el, at) => {
     block.dirty = false;
     const l = now();
     tabs.forEach((b, i) => { const on = langs[i] === l; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) panel.setAttribute('aria-labelledby', b.id); });
-    if (!api) { const [tool, text] = CODE[key][l]; if (cmd) { cmd.textContent = INSTALL[tool].cmd; note.textContent = soon(tool); } paintCode(src, text()); return; }
+    if (!api) { const [tool, text] = CODE[key][l]; if (cmd) cmd.textContent = INSTALL[tool]; paintCode(src, text()); return; }
     const frag = document.createDocumentFragment();
     for (const [title, rows] of API[l]) {
       if (typeof rows === 'string') { frag.append(rich(make('p', 'after'), rows)); continue; }

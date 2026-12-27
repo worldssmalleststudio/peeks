@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake } = PeeksKit;
+const { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
@@ -774,7 +774,9 @@ assert_eq!(peek.number(), ${n}); // ${rank}
 
 // The same face in other colours.
 let other = peek.with_pair(${other}).unwrap();`;
-  if (tab === 'npm') return `import { peekNumber, peekNumberFromId, peekSvg, withPair } from 'peeks';
+  if (tab === 'npm') return `import {
+  peekNumber, peekNumberFromId, peekSvg, withPair,
+} from '@worldssmalleststudio/peeks';
 
 // Every user id gets a face of its own.
 const svg = peekSvg(peekNumberFromId(42), { size: 48 });
@@ -796,7 +798,7 @@ peek.number  # ${n}, ${rank}
 # The same face in other colours.
 other = peek.with_pair(${other})`;
 }
-function code() { $('cmd').textContent = INSTALL[tab].cmd; $('soon').textContent = soon(tab); paintCode($('src'), source()); }
+function code() { $('cmd').textContent = INSTALL[tab]; paintCode($('src'), source()); }
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function openTab(b) {
   tab = b.dataset.tab;
@@ -822,7 +824,7 @@ function bigCanvas(n, px) {
 const hashFor = () => '#' + new URLSearchParams(you.pair === null ? { n: you.name.trim() } : { n: you.name.trim(), c: you.pair });
 $('copy-svg').addEventListener('click', () => { flushInputNow(); copy($('copy-svg'), peekSvg(N, { size: 96 })); });
 $('copy-link').addEventListener('click', () => { flushInputNow(); copy($('copy-link'), location.href.split('#')[0] + hashFor()); });
-$('copy-cmd').addEventListener('click', () => copy($('copy-cmd'), INSTALL[tab].cmd));
+$('copy-cmd').addEventListener('click', () => copy($('copy-cmd'), INSTALL[tab]));
 $('copy-src').addEventListener('click', () => { flushInputNow(); copy($('copy-src'), source()); });
 $('save').addEventListener('click', () => {
   flushInputNow();

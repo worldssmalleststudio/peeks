@@ -64,7 +64,7 @@ function tick(now) {
 }
 function wake(v) { moving.add(v); if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
 
-/* the same timing as peeks/motion */
+/* the same timing as @worldssmalleststudio/peeks/motion */
 const backOut = (t) => { const c = SLIDE_OVERSHOOT, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 class View {
@@ -157,14 +157,7 @@ function onSeen(el, fn, margin = '0px') {
 
 /* ---------- installing ---------- */
 
-/* Until the packages are released, these install them from GitHub. Afterwards: cargo add peeks, npm install peeks, pip install peeks. */
-const REPO = 'https://github.com/worldssmalleststudio/peeks';
-const INSTALL = {
-  cargo: { from: 'crates.io', cmd: `cargo add peeks --git ${REPO}` },
-  npm: { from: 'npm', cmd: `git clone ${REPO}\n(cd peeks/js && npm ci && npm pack)\nnpm install ./peeks/js/peeks-*.tgz` },
-  pip: { from: 'PyPI', cmd: `pip install "git+${REPO}#subdirectory=python"` },
-};
-const soon = (tool) => `Coming soon to ${INSTALL[tool].from}. Until then this installs it from GitHub, and faces can still change before the first release.`;
+const INSTALL = { cargo: 'cargo add peeks', npm: 'npm install @worldssmalleststudio/peeks', pip: 'pip install peeks' };
 
 /* ---------- code ---------- */
 
@@ -195,5 +188,5 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
-return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, soon, tile, wake };
+return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();
