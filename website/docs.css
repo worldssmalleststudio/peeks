@@ -120,7 +120,7 @@
   .page section:first-child { padding-top: 12px; }
   .docs .bar { gap: 12px; } .docs .bar .links, .docs .bar .bar-rank { display: flex; }
 }
-@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } #mo { width: round(down, calc(100vw - 2 * var(--gut)), 12px); height: auto; aspect-ratio: 1; } }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } #mo { width: calc(100vw - 2 * var(--gut)); height: auto; aspect-ratio: 1; } @supports (width: round(down, 1px, 1px)) { #mo { width: round(down, calc(100vw - 2 * var(--gut)), 12px); } } }
 @media (max-width: 560px) {
   .moves .key { flex: 1; padding-inline: 10px; }
   .docs .bar .links a:first-child { display: none; }
