@@ -219,6 +219,9 @@ cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
   `node design/settle.mjs` to write the tables and test vectors again.
 - Never change anything of a released set. New designs, and new colours for old ones, are blocks of a new set at the end.
   `node design/pretend.mjs` adds a pretend set to a copy and checks that everybody keeps their face.
+- The web package has to stay small, and its tests have a limit for each size. So [js/src/colours.ts](js/src/colours.ts)
+  works out most colours from short rules, and `settle.mjs` stops if no rule gives a new one. Then add a rule to both. In
+  `js`, `npm run build` puts readable modules in `build` for the tests, and what is published, minified, in `dist`.
 - [spec/SPEC.md](spec/SPEC.md) has the rules, for bringing Peeks to another language.
 
 ## Licence
