@@ -35,7 +35,7 @@ assert_eq!(size, 36);
 
 With Iced 0.14 and its `image` feature:
 
-```rust,ignore
+```rs
 use iced::widget::image::{self, FilterMethod, Handle};
 use peeks::{motion, Peek, GRID};
 use std::time::Instant;
