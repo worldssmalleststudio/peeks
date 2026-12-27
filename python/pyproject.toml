@@ -15,13 +15,12 @@ keywords = ["avatar", "identicon", "profile picture", "pixel art", "svg", "png"]
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
-  # PyPI refuses packages with this one. Remove to publish.
-  "Private :: Do Not Upload",
   "Programming Language :: Python :: 3",
   "Typing :: Typed",
 ]
 
 [project.urls]
+Homepage = "https://github.com/worldssmalleststudio/peeks#readme"
 Repository = "https://github.com/worldssmalleststudio/peeks"
 
 [tool.hatch.build.targets.wheel]
