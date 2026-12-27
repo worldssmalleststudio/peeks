@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **622,710,845 different Peeks:** 4,903,235 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **623,805,585 different Peeks:** 4,911,855 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -199,7 +199,7 @@ set and refuses to draw them. So if several apps share the saved numbers, first 
 | --- | --- | --- |
 | 1 | The first faces, hats and glasses | 42,756,455 |
 | 2 | All of those, and shoes, socks, traffic cones, fried eggs, cats, sunglasses, ski goggles, an eye patch and dyed hair | 413,143,319 |
-| 3 | All of those, and tears, a sweat drop, stickers on the cheek and face paint | 622,710,845 |
+| 3 | All of those, and sixteen more haircuts, tears, a sweat drop, stickers on the cheek and face paint | 623,805,585 |
 
 Set 2 is what you get when you do not say which. For only the designs of set 1 pass 1, and for the newest ones pass 3:
 
@@ -210,7 +210,7 @@ Set 2 is what you get when you do not say which. For only the designs of set 1 p
 | Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
 
-About one text in six gets another face in set 2 than in set 1, and one in 13 gets another in set 3 than in set 2. So choose one
+About one text in six gets another face in set 2 than in set 1, and one in three gets another in set 3 than in set 2. So choose one
 before people have a face.
 
 ## Working on Peeks

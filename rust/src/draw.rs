@@ -2,7 +2,7 @@
 use crate::marks::{self, Chosen};
 use crate::tables::{
     ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS,
-    MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
+    MAX_COLOURS, MORE_HAIRCUTS, NINJA, STEP_SHAPES, TRACKS,
 };
 use crate::{rgba, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
@@ -108,7 +108,8 @@ impl Peek {
                 cells.face([2, 7], 5 + down, [eyes, 0, cheeks, mouth]);
             }
             _ => {
-                let cat = block.extra == Extra::CatMouth;
+                let later = matches!(block.extra, Extra::MoreHaircuts | Extra::MoreHaircutsCat);
+                let cat = matches!(block.extra, Extra::CatMouth | Extra::MoreHaircutsCat);
                 let (top, least);
                 if let Extra::Dyed(way) = block.extra {
                     let pattern = digits.next(DYED[way].1);
@@ -136,12 +137,13 @@ impl Peek {
                         _ if cat => 1..11,
                         _ => 0..0,
                     };
+                    let all = if later { &MORE_HAIRCUTS[..] } else { &HAIRCUTS };
                     let shape = if middle.is_empty() {
-                        HAIRCUTS.get(digits.next(HAIRCUTS.len()))
+                        all.get(digits.next(all.len()))
                     } else {
                         let high =
                             |rows: &&&[u8; GRID]| rows[middle.clone()].iter().all(|&r| r < b'7');
-                        let haircuts = HAIRCUTS.iter().filter(high);
+                        let haircuts = all.iter().filter(high);
                         let digit = digits.next(haircuts.clone().count());
                         { haircuts }.nth(digit)
                     };
@@ -162,10 +164,10 @@ impl Peek {
                 };
                 let [a, b] = [2 + look[1], 9 - look[1]];
                 // The first row below the hair where the eyes fit. Smiling ones and UwU
-                // are wider.
+                // are wider, and some later haircuts have a lock that would hang right next to an eye.
                 let hair = top[a - 1..=a].iter().chain(&top[b..=b + 1]);
                 let mut y = hair.copied().fold(least, usize::max);
-                if look[0] == 6 || look[0] == 8 {
+                if later || look[0] == 6 || look[0] == 8 {
                     y = y.max(top[a + 1]).max(top[b - 1]);
                 }
                 if let Some(mark) = &mark {

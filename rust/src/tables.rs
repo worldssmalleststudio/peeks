@@ -161,6 +161,21 @@ pub(crate) static HAIRCUTS: [&[u8; 12]; 123] = [
     b"667755557766", b"445566554433", b"556677665544",
 ];
 
+/// The same for the haircuts that came later. The eyes keep one more column away from these.
+pub(crate) static MORE_HAIRCUTS: [&[u8; 12]; 64] = [
+    b"223344556666", b"334455667777", b"666655443322", b"777766554433", b"222444446666", b"333555557777",
+    b"666644444222", b"777755555333", b"333333335666", b"444444446777", b"666533333333", b"777644444444",
+    b"345634563456", b"456745674567", b"654365436543", b"765476547654", b"354635364545", b"465746475656",
+    b"545463536453", b"656574647564", b"462546254625", b"573657365736", b"526452645264", b"637563756375",
+    b"553355335533", b"664466446644", b"775577557755", b"335533553355", b"446644664466", b"557755775577",
+    b"336633336633", b"447744447744", b"455664455664", b"566775566775", b"466554466554", b"577665577665",
+    b"345543345543", b"456654456654", b"567765567765", b"777774477777", b"552255555555", b"663366666666",
+    b"774477777777", b"555555552255", b"666666663366", b"777777774477", b"333663333333", b"444774444444",
+    b"333333366333", b"444444477444", b"222222345653", b"333333456764", b"356543222222", b"467654333333",
+    b"555525552555", b"666636663666", b"777747774777", b"555255525555", b"666366636666", b"777477747777",
+    b"666654322222", b"777765433333", b"222223456666", b"333334567777",
+];
+
 /// The same for heads that can wear glasses, without ears or tufts and with them. The last also wear nothing.
 pub(crate) static HEAD_SHAPES: [&[&[u8; 12]]; 2] = [
     &[
@@ -1625,7 +1640,7 @@ pub(crate) const NEWEST_SET: u32 = 3;
 pub(crate) const DEFAULT_SET: u32 = 2;
 
 /// How many different Peeks there are.
-pub(crate) const COUNT: u32 = 622710845;
+pub(crate) const COUNT: u32 = 623805585;
 
 /// For each set, the chances of every pose, wear, head and eyes, out of 1,000.
 pub(crate) static CHANCES: [[&[u32]; 4]; 3] = [
@@ -1635,7 +1650,7 @@ pub(crate) static CHANCES: [[&[u32]; 4]; 3] = [
 ];
 
 /// A block is one drawing in a range of colour pairs. They are in the order of their numbers.
-pub(crate) static BLOCKS: [Block; 522] = [
+pub(crate) static BLOCKS: [Block; 525] = [
     Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::Nothing, weight: 8, stars: 0, start: 0, faces: 11193, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::CatMouth, weight: 2, stars: 0, start: 1421511, faces: 2988, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 1, parts: [0, 0, 0, 1], extra: Extra::Nothing, weight: 8, stars: 1, start: 1800987, faces: 2952, first_pair: 0, pairs: 127, named: 115 },
@@ -2158,6 +2173,9 @@ pub(crate) static BLOCKS: [Block; 522] = [
     Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(27), weight: 2, stars: 6, start: 619958501, faces: 9288, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(28), weight: 2, stars: 6, start: 621138077, faces: 3096, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(29), weight: 2, stars: 6, start: 621531269, faces: 9288, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 0, 0], extra: Extra::MoreHaircuts, weight: 4, stars: 0, start: 622710845, faces: 5824, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 0, 0], extra: Extra::MoreHaircutsCat, weight: 1, stars: 0, start: 623450493, faces: 1260, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 0, 1], extra: Extra::MoreHaircuts, weight: 4, stars: 1, start: 623610513, faces: 1536, first_pair: 0, pairs: 127, named: 115 },
 ];
 
 /// Which way a Peek looks in.
@@ -2202,7 +2220,7 @@ pub static RANKS: [Rank; 5] = [
 ];
 
 /// A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
-pub(crate) static WALKS: [Walk; 11] = [
+pub(crate) static WALKS: [Walk; 13] = [
     Walk { set: 1, rank: 0, first_pair: 0, pairs: 115, pair_step: 96, faces: 14181, face_step: 8764 },
     Walk { set: 1, rank: 1, first_pair: 0, pairs: 115, pair_step: 96, faces: 25050, face_step: 15487 },
     Walk { set: 1, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 70802, face_step: 43759 },
@@ -2212,6 +2230,8 @@ pub(crate) static WALKS: [Walk; 11] = [
     Walk { set: 2, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 2307912, face_step: 1426369 },
     Walk { set: 2, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 559368, face_step: 345709 },
     Walk { set: 2, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 46104, face_step: 28495 },
+    Walk { set: 3, rank: 0, first_pair: 0, pairs: 115, pair_step: 96, faces: 7084, face_step: 4379 },
+    Walk { set: 3, rank: 1, first_pair: 0, pairs: 115, pair_step: 96, faces: 1536, face_step: 949 },
     Walk { set: 3, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 219636, face_step: 135743 },
     Walk { set: 3, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 1430502, face_step: 884099 },
 ];

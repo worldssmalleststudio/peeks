@@ -28,11 +28,11 @@ const RELEASED: [Released; 3] = [
         numbers: 0x9b4a_4aaf_bd70_bba0,
     },
     Released {
-        layout: 0xdd62_14df_ed52_4808,
+        layout: 0x331a_3f29_8f9c_c0e6,
         step: 5003,
-        pictures: 0xd6da_68a9_27c2_c223,
-        all: 0x97c4_d32f_2eed_41bf,
-        numbers: 0x2dcf_1bb9_4596_cb71,
+        pictures: 0x96b2_effa_90c9_1745,
+        all: 0xc5f5_1d63_fbf1_17b8,
+        numbers: 0xfa46_3b4c_3147_cd1a,
     },
 ];
 

@@ -85,6 +85,25 @@ const HAIRCUTS = [
   '455566665554', '664444446666', '555444555666', '665566665566', '776544445677', '544566654455', '666544566654',
   '456665566654', '667755557766', '556677665544',
 ];
+/** From set 3 on. Each also comes mirrored, and at the same three heights. */
+const MORE_HAIRCUTS = [
+  '334455667777', // side sweep
+  '333555557777', // steps
+  '444444446777', // side lock
+  '456745674567', // saw
+  '465746475656', // messy
+  '573657365736', // zigzag
+  '664466446644', // wide teeth
+  '447744447744', // two locks
+  '566775566775', // waves
+  '456654456654', // scallops
+  '888885588888', // a gap in the fringe. Only a row higher than this fits, and two or three rows higher is the tall tuft below
+  '663366666666', // a gap at the side
+  '444774444444', // a lock at the side
+  '333333456764', // curl
+  '666636663666', // broken fringe
+  '777765433333', // big swoosh
+];
 /** With ears or a tuft. They show which way is up. */
 const EARED_HEADS = [
   '533555555335', '533355555555', '555555553335',
@@ -101,15 +120,19 @@ const PLAIN_STEPS = ['4332222334', '4333333334', '4322223345'];
 const EARED_STEPS = ['3113331134', '2133333124', '3223223223', '3300330033', '4333123334', '3113333334', '3212222123'];
 
 const moved = (shape, by) => shape.replace(/./g, (row) => Number(row) + by);
-export const SHAPES = {
-  // Not lower than leaves room for a mouth, and each only once.
-  haircuts: [
-    ...new Set(
-      HAIRCUTS.flatMap((shape) =>
-        [-1, 0, 1].filter((by) => Math.max(...shape.slice(1, 11)) + by < 8).map((by) => moved(shape, by)),
-      ),
+const mirrored = (shape) => [...shape].reverse().join('');
+/** Not lower than leaves room for a mouth, and each only once. */
+const atHeights = (shapes) => [
+  ...new Set(
+    shapes.flatMap((shape) =>
+      [-1, 0, 1].filter((by) => Math.max(...shape.slice(1, 11)) + by < 8).map((by) => moved(shape, by)),
     ),
-  ],
+  ),
+];
+export const SHAPES = {
+  haircuts: atHeights(HAIRCUTS),
+  moreHaircuts: atHeights(MORE_HAIRCUTS.flatMap((shape) => [shape, mirrored(shape)])),
+  moreHaircutLines: MORE_HAIRCUTS,
   heads: [PLAIN_HEADS, EARED_HEADS],
   steps: [PLAIN_STEPS, EARED_STEPS],
   cuts: CUTS,
@@ -518,7 +541,7 @@ export function fitting(pose, wear, head, eyes) {
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
 /** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, a
- * cat mouth, or how its hair is dyed. */
+ * cat mouth, one of the later haircuts, or how its hair is dyed. */
 export const release = (set, parts, extra, weight, colours = everyColour) =>
   BLOCKS.push({ set, parts, extra, weight, colours });
 
@@ -562,7 +585,7 @@ every(POSES, (pose) => every(EYES, (eyes) => {
 }));
 for (const eyes of [0, 1, 3]) for (const { name, weight } of DYED) release(2, [0, 0, 2, eyes], name, weight);
 
-// Set 3: tears and stickers, with everything that leaves the face free.
+// Set 3: more haircuts, and tears and stickers with everything that leaves the face free.
 SETS.push(structuredClone(SETS[1]));
 SETS[2].EYES.push({ name: 'Tears', chance: 11, stars: 3 }, { name: 'Cheek sticker', chance: 11, stars: 3 });
 SETS[2].EYES[0].chance -= 22;
@@ -580,6 +603,10 @@ for (const eyes of [4, 5]) {
     for (const { name } of things) release(3, [0, wear, 0, eyes], name, weightOf(name));
   }
 }
+// There are about half as many of these haircuts as there were, so with half the weight every one is about as likely.
+release(3, [0, 0, 0, 0], 'more haircuts', 4);
+release(3, [0, 0, 0, 0], 'more haircuts, cat mouth', 1);
+release(3, [0, 0, 0, 1], 'more haircuts', 4);
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
 export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

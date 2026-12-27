@@ -12,7 +12,7 @@ export interface Block {
   wear: number;
   head: number;
   eyes: number;
-  /** Position in ACCESSORIES, or NOTHING, CAT_MOUTH, or DYED_HAIR and below. */
+  /** Position in ACCESSORIES, or one of the constants below. */
   accessory: number;
   weight: number;
   /** The first number of this block, and how many faces it has. */
@@ -23,10 +23,12 @@ export interface Block {
   pairs: number;
   named: number;
 }
-// What the characters / . and , are in BLOCK_THINGS. The first way in DYED is DYED_HAIR, the next is one less.
+// What the characters / . - , and + are in BLOCK_THINGS. The first way in DYED is DYED_HAIR, the next is one less.
 export const NOTHING = -1;
 export const CAT_MOUTH = -2;
-export const DYED_HAIR = -4;
+export const MORE_HAIRCUTS = -3;
+export const MORE_HAIRCUTS_CAT = -4;
+export const DYED_HAIR = -5;
 
 // A bundler drops what is marked PURE when an app does not use it.
 export const BLOCKS: readonly Block[] = /* @__PURE__ */ (() => {

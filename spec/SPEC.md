@@ -65,7 +65,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 622,710,845 Peeks, numbered from 0. All faces of all blocks together, there are 4903235. A signed 32-bit number is
+There are 623,805,585 Peeks, numbered from 0. All faces of all blocks together, there are 4911855. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -73,7 +73,7 @@ A number belongs to the last block whose `start` is not above it. In that block,
 of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
-later set: one with the same parts, and the same `accessory`, `catMouth` or `dyed`.
+later set: one with the same parts, and the same `accessory`, `catMouth`, `moreHaircuts` or `dyed`.
 
 A block has the four parts, its stars, and the `accessory` as a position in `accessories`, or `dyed` as a
 position in the list `dyed`, if it has one. 0, 1 and 2 stars
@@ -132,10 +132,11 @@ A look is a digit from the list in `looks` for the eyes part. The columns are `a
   - With eyes 2, only haircuts with every digit below 7 in columns 3 to 8 count.
   - With eyes 3 or `catMouth`, only those with every digit below 7 in columns 1 to 10 count.
   - With eyes 0, only looks with mouth 5 or 6 count if the block has `catMouth`, and only the others if not.
+  - If the block has `moreHaircuts`, the shape comes from the list `moreHaircuts` instead, by the same rules.
 - With head 1: a shape from the second list of `heads`, a digit `d` of 3, then a look. Add `d - 1` to every row of the shape.
 
-`y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 and 8 also look at `a+1` and
-`b-1`. For the heads from `firstHighHead` on, `y` is at least `d + 5`.
+`y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 and 8, and always with
+`moreHaircuts`, also look at `a+1` and `b-1`. For the heads from `firstHighHead` on, `y` is at least `d + 5`.
 
 ### Head: dyed hair
 

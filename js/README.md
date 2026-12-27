@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 622,710,845 of them, the same on the web,
+A little pixel face for every person, made from their email or user id. There are 623,805,585 of them, the same on the web,
 [in Rust and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -15,7 +15,7 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
-number and its SVG take 7.7 KB, and what you do not import is left out.
+number and its SVG take 7.8 KB, and what you do not import is left out.
 
 | | |
 | --- | --- |
@@ -37,7 +37,7 @@ number and its SVG take 7.7 KB, and what you do not import is left out.
 | `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
 | `candidates(number, count, set)` | The first so many that `nextFree` tries, to ask your database about all at once. |
 | `setFor(joined, upgrades)`, `NEWEST_SET` | The set for somebody who joined at that time, and the newest there is. |
-| `PEEK_COUNT` | 622,710,845. They fit in a 32-bit integer. |
+| `PEEK_COUNT` | 623,805,585. They fit in a 32-bit integer. |
 
 For a numeric user id that does not count up, use `peekNumber(String(id))`. Names of ranks and parts may change, so compare
 positions.

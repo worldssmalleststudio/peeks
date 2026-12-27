@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 
 from . import _tables as _t
-from ._blocks import CAT_MOUTH, DYED_HAIR, NOTHING, Block
+from ._blocks import CAT_MOUTH, DYED_HAIR, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT, NOTHING, Block
 from ._marks import Chosen, choose_mark, count_marks
 
 GRID = 12
@@ -13,6 +13,7 @@ GRID = 12
 # The haircuts with room below them for Boom, and for UwU or a cat mouth.
 _FOR_BOOM = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
 _FOR_CATS = tuple(shape for shape in _t.HAIRCUTS if max(shape[1:11]) < "7")
+_MORE_FOR_CATS = tuple(shape for shape in _t.MORE_HAIRCUTS if max(shape[1:11]) < "7")
 # The ones that can be dyed, also with enough hair in every column.
 _FOR_DYE = tuple(shape for shape in _FOR_CATS if min(shape) > "2")
 _HAIRCUTS = (_t.HAIRCUTS, _t.HAIRCUTS, _FOR_BOOM, _FOR_CATS)
@@ -104,6 +105,8 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         _body(cells, shape, down)
         _face(cells, 2, 7, 5 + down, eyes, cheeks, mouth)
     else:
+        later = accessory in (MORE_HAIRCUTS, MORE_HAIRCUTS_CAT)
+        cat = accessory in (CAT_MOUTH, MORE_HAIRCUTS_CAT)
         if accessory <= DYED_HAIR:
             way = DYED_HAIR - accessory
             pattern = digit(_t.DYED[way][1])
@@ -123,18 +126,22 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
             least = 0 if i < _t.FIRST_HIGH_HEAD else down + 4
         else:
-            haircuts = _FOR_DYE if choices else _FOR_CATS if accessory == CAT_MOUTH else _HAIRCUTS[sort]
+            if later:
+                haircuts = _MORE_FOR_CATS if cat else _t.MORE_HAIRCUTS
+            else:
+                haircuts = _FOR_DYE if choices else _FOR_CATS if cat else _HAIRCUTS[sort]
             top, least = _body(cells, haircuts[digit(len(haircuts))]), 0
         if choices:
             chosen = choose_mark(sort, digit(choices))
             look = chosen.look
         else:
-            looks = _t.LOOKS[sort] if head else _CAT_LOOKS if accessory == CAT_MOUTH else _FLAT_LOOKS[sort]
+            looks = _t.LOOKS[sort] if head else _CAT_LOOKS if cat else _FLAT_LOOKS[sort]
             look = looks[digit(len(looks))]
         eyes, gap, cheeks, mouth = look
         a, b = 2 + gap, 9 - gap
-        # The first row below the hair where the eyes fit. Smiling ones and UwU are wider.
-        inside = 2 if eyes in (6, 8) else 1
+        # The first row below the hair where the eyes fit. Smiling ones and UwU are wider,
+        # and some later haircuts have a lock that would hang right next to an eye.
+        inside = 2 if later or eyes in (6, 8) else 1
         y = max(least, *top[a - 1 : a + inside], *top[b + 1 - inside : b + 2]) + 1
         if chosen:  # they need all of the face below the hair
             y = max(max(top[1:11]) + 1, top[0], top[11])

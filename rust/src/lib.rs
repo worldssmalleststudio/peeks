@@ -64,6 +64,10 @@ struct Block {
 enum Extra {
     Nothing,
     CatMouth,
+    /// One of the haircuts that came later.
+    MoreHaircuts,
+    /// One of those, with a cat mouth.
+    MoreHaircutsCat,
     /// Position in [`DYED`].
     Dyed(usize),
     /// Position in [`ACCESSORIES`].
