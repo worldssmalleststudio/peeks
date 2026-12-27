@@ -18,7 +18,7 @@
   "files": ["dist", "LICENSE-MIT", "LICENSE-APACHE"],
   "publishConfig": { "access": "public" },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/build.mjs",
     "prepack": "npm run build",
     "test": "npm run build && node --test --test-concurrency=2 \"test/*.test.js\"",
     "demo": "npm run build && node ../demo/build.mjs",
@@ -32,6 +32,7 @@
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "terser": "^5.51.4",
     "typescript": "^7.1.2"
   }
 }

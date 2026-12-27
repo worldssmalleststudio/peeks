@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pairOf, peekNumber } from '../dist/index.js';
-import { DEFAULT_SET } from '../dist/tables.js';
+import { DEFAULT_SET } from '../build/tables.js';
 import { BLOCKS, placeOf } from './helpers.js';
 
 const total = 100_000;

@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const copy = mkdtempSync(join(tmpdir(), 'peeks-'));
-const SKIP = ['node_modules', 'target', 'dist', '__pycache__', '.venv'];
+const SKIP = ['node_modules', 'target', 'build', 'dist', '__pycache__', '.venv'];
 for (const name of ['design', 'spec', 'assets', 'js', 'rust', 'python', 'README.md']) {
   cpSync(join(here, name), join(copy, name), { recursive: true, filter: (path) => !SKIP.includes(basename(path)) });
 }

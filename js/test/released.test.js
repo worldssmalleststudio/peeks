@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { peekNumber, peekNumberFromId, starsOf } from '../dist/index.js';
-import { BLOCKS } from '../dist/blocks.js';
-import { CHANCES } from '../dist/tables.js';
+import { BLOCKS } from '../build/blocks.js';
+import { CHANCES } from '../build/tables.js';
 import { colours, digestOf, fnv, sample, bigSample, FULL } from './helpers.js';
 
 // What must stay as it is for each released set. The Rust and Python tests have the same values. If one of these fails,
