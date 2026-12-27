@@ -21,15 +21,7 @@ impl Peek {
     /// Multiples of 12 give equal squares. The result is `size * size * 4` bytes, so set a limit
     /// if the size comes from a request.
     pub fn rgba(self, size: u32) -> Vec<u8> {
-        let pixels = self.pixels();
-        let mut out = Vec::with_capacity(size as usize * size as usize * 4);
-        for y in 0..size {
-            let row = cell_at(y, size) * GRID;
-            for x in 0..size {
-                out.extend_from_slice(&pixels[row + cell_at(x, size)]);
-            }
-        }
-        out
+        enlarge(&self.pixels(), size)
     }
 
     /// Draws the 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink,
@@ -220,6 +212,18 @@ impl Digits {
         let digit = self.next(looks.clone().count());
         { looks }.nth(digit).expect("the digit is below the count")
     }
+}
+
+/// A picture of 12 by 12 pixels as RGBA bytes, `size` pixels wide and high.
+pub(crate) fn enlarge(pixels: &[[u8; 4]; 144], size: u32) -> Vec<u8> {
+    let mut out = Vec::with_capacity(size as usize * size as usize * 4);
+    for y in 0..size {
+        let row = cell_at(y, size) * GRID;
+        for x in 0..size {
+            out.extend_from_slice(&pixels[row + cell_at(x, size)]);
+        }
+    }
+    out
 }
 
 struct Cells([u8; 144]);

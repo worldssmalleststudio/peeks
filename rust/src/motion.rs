@@ -2,8 +2,10 @@
 //!
 //! The offset is the one [`Peek::frame`] takes. It only changes in whole pixels: round it, and draw
 //! again when it changes.
+use crate::draw::enlarge;
 use crate::tables::COLOURS;
 use crate::{rgba, Peek, GRID};
+use alloc::vec::Vec;
 
 /// At this offset only hair is left.
 pub const HIDDEN: i32 = GRID as i32;
@@ -48,6 +50,8 @@ impl Peek {
     /// One frame of a moving Peek, like [`Peek::pixels`]. The offset is how many pixels it is behind
     /// its edge: 0 is the finished picture, 12 is only hair, and below 0 it leans further in. See
     /// [the module](self) for the timing.
+    ///
+    /// The Peek already moves in from its own [`Peek::edge`] here. Do not move the picture as well.
     pub fn frame(self, offset: i32) -> [[u8; 4]; 144] {
         let pixels = self.pixels();
         let hair = rgba(COLOURS[self.pair() as usize][0]);
@@ -69,5 +73,11 @@ impl Peek {
                 pixels[inside_y as usize * GRID + inside_x as usize]
             }
         })
+    }
+
+    /// [`Peek::frame`] as RGBA bytes, `size` pixels wide and high. The sizes are as for
+    /// [`Peek::rgba`], and offset 0 gives the same picture.
+    pub fn frame_rgba(self, offset: i32, size: u32) -> Vec<u8> {
+        enlarge(&self.frame(offset), size)
     }
 }

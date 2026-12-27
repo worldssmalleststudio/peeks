@@ -433,6 +433,30 @@ fn edges_frames_and_timing() {
         (-14..=14).map(|offset| fnv(colours(peek(case.number).frame(offset))))
     });
     assert_eq!(fnv_of(digests), v.motion.digest);
+    for (offset, size) in [
+        (-14, 12),
+        (0, 12),
+        (5, 12),
+        (14, 12),
+        (0, 0),
+        (0, 1),
+        (0, 25),
+        (0, 48),
+    ] {
+        let p = peek(COUNT - 1);
+        let enlarged = p.frame_rgba(offset, size);
+        if size == 12 {
+            assert_eq!(enlarged, p.frame(offset).as_flattened());
+        }
+        if offset == 0 {
+            assert_eq!(enlarged, p.rgba(size));
+        }
+    }
+    // Every square of a frame gets the same number of pixels.
+    let (small, large) = (peek(0).frame(5), peek(0).frame_rgba(5, 36));
+    for (i, pixel) in large.chunks_exact(4).enumerate() {
+        assert_eq!(pixel, small[i / 36 / 3 * 12 + i % 36 / 3]);
+    }
     for far in [i32::MIN, i32::MAX] {
         assert_eq!(peek(0).frame(far), peek(0).frame(far.signum() * 12));
     }
