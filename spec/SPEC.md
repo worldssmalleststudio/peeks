@@ -54,6 +54,7 @@ four rolls, change what does not go together, in this order:
 4. Eyes 2 become 0 with head 1 or pose 3.
 5. Eyes 3 become 0 with pose 3.
 6. Wear 2 with head 1 makes eyes 0.
+7. Eyes 4 and 5 become 0 with a pose other than 0.
 
 **Choose the Peek.** Take the `blocks` with these four `parts`, from this set and the ones before it, in order. Roll below the
 sum of their weights, and choose one in the same way by its `weight`. Then, with 64-bit numbers and the first roll first:
@@ -64,7 +65,7 @@ The number is `start + i`.
 
 ## 2. From a number to its parts
 
-There are 413,143,319 Peeks, numbered from 0. All faces of all blocks together, there are 3253097. A signed 32-bit number is
+There are 634,146,941 Peeks, numbered from 0. All faces of all blocks together, there are 4993283. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -184,6 +185,28 @@ An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a l
 - The one at position `ninja` always has the first cut and takes no digit for it. Only looks with cheeks 0 and mouth 1
   count, and only the eyes are drawn, with `y = 6`.
 
+### Tears and stickers
+
+With eyes 4 and 5 there is something on the face, from the list `marks`. Those with `eyes` equal to the eyes part count, and
+ones with `hair` only with head 0 or 2 and no accessory. The digits are those of the head as above, with these changes:
+
+- With nothing to wear, head 0 takes its shape from the same haircuts as dyed hair. With head 1, `d` is a digit of 2. Dyed hair
+  takes its shape from `cuts`.
+- Then `y` is the largest of: one more than the largest row of the shape in columns 1 to 10, the row in column 0, and the row
+  in column 11. With an accessory it is 7, as always.
+- In place of the look there is one digit `t`, from as many as all marks that count have together. Each has as many as its
+  `looks` times its `variants` times its `sides`. Go through them in order, taking that number off `t`, and stop at the first
+  that is more than what is left. With `l` looks and `v` variants, the look is at position
+  `t % l`, the variant at `(t / l) % v`, and the side at `t / l / v`.
+
+Draw the head and the face as usual, then the `picture` on top. A dot leaves the cell as it is. The picture starts
+
+- at column `column`, plus the gap of the look if `follows` is 1 or 2, plus 1 if `follows` is 2 and the eyes are 1 or 2,
+- at row `m + row`, but at row `lowest` if that is less. `m` is the row of the cheeks, see Face.
+
+This is for the left, side 1. For side 2, column `x` becomes `11-x`, and side 0 draws both. One with `hair` goes to the left
+instead if a dyed cell is in columns 7 to 11 of the first three rows. Leave out cells below the last row.
+
 ### Pose
 
 - Pose 1: cell `(x, y)` moves to `(11-y, x)` for side 0, and to `(y, 11-x)` for side 1.
@@ -194,7 +217,7 @@ An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a l
 
 The line of the pair in `colours` has hair, face, ink, cheek and tongue. The letters of an accessory, from `a`, take theirs
 from the `tracks` that its variant lists. Such a track has `colours`, and in `pairs` which one each pair takes. If `pairs` is
-empty, there is only one.
+empty, there is only one. The letters `A` and `B` of a mark take theirs from the tracks of its variant in the same way.
 
 ## 4. Output
 
@@ -208,7 +231,8 @@ under the middle of the pixel.
 ```
 
 then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` without one or with an empty one. Then
-`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue and the letters in order or the dye, then `</svg>`.
+`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue, the letters in order or the dye, and `A` and
+`B` of a mark, then `</svg>`.
 
 - Each path covers exactly the cells of its colour. One without cells is left out.
 - Cells become rectangles written `Mx yhWvHh-Wz`. Go through the cells row by row. From each one that is not covered yet,

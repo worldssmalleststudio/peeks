@@ -1,6 +1,7 @@
 import { CAT_MOUTH, DYED_HAIR, blockOf } from './blocks.js';
 import { PAIR_COLOURS, RULES, coloursOf } from './colours.js';
-import { cut, valueAt } from './packed.js';
+import { chooseMark, marksFor, type Marked } from './marks.js';
+import { cut, looksOf, pictureOf, valueAt, type Look, type Picture } from './packed.js';
 import { pairOf } from './pairs.js';
 import {
   CUTS, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, LOOKS, NINJA, OVER, PICTURES, PLAIN_HEADS,
@@ -10,7 +11,10 @@ import {
 export const GRID = 12;
 
 export interface Drawing {
-  /** Six hexadecimal digits each: hair, face, ink, cheek, tongue, and from 5 on those of the accessory or the dye. */
+  /**
+   * Six hexadecimal digits each: hair, face, ink, cheek, tongue, and from 5 on those of the accessory or the dye, and
+   * then those of a tear or a sticker.
+   */
   readonly colours: readonly string[];
   /** The 144 cells, row by row. Each is an index into the colours. */
   readonly cells: Uint8Array;
@@ -51,13 +55,7 @@ const DYE_PATTERNS: readonly ((pattern: number, x: number, y: number, end: numbe
   (_, x, y, end) => y >= end - (end > 4 ? 2 : 1),
 ];
 
-type Look = readonly [eyes: number, gap: number, cheeks: number, mouth: number];
-const ALL_LOOKS = /* @__PURE__ */ LOOKS.map((list) =>
-  list.split(' ').flatMap((group) => {
-    const [eyes, gap, cheeks, ...mouths] = Array.from(group, Number) as [number, number, number, ...number[]];
-    return mouths.map((mouth): Look => [eyes, gap, cheeks, mouth]);
-  }),
-);
+const ALL_LOOKS = /* @__PURE__ */ LOOKS.map(looksOf);
 /** The ones that fit when stepping in, where two columns are outside the picture. */
 const NEAR_LOOKS = /* @__PURE__ */ ALL_LOOKS.map((list) => list.filter(([, gap]) => gap > 0));
 const hasCatMouth = ([, , , mouth]: Look) => mouth > 4;
@@ -66,12 +64,6 @@ const PLAIN_LOOKS = /* @__PURE__ */ ALL_LOOKS[0]!.filter((look) => !hasCatMouth(
 /** Only the eyes of a ninja show, so one of each wink is enough. */
 const NINJA_LOOKS = /* @__PURE__ */ ALL_LOOKS[1]!.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1);
 
-/** The cells of a picture that are not empty. */
-type Picture = readonly (readonly [x: number, y: number, colour: number])[];
-const pictureOf = (rows: string): Picture =>
-  rows.split('/').flatMap((row, y) =>
-    Array.from(row, (digit, x) => [x, y, parseInt(digit, 16)] as const).filter(([, , colour]) => colour),
-  );
 /** For each accessory its picture, and the one for stepping in if that is another one. */
 const WORN = /* @__PURE__ */ PICTURES.split(' ').map((both) => both.split('|').map(pictureOf));
 
@@ -108,6 +100,7 @@ export function draw(n: number): Drawing {
   const own = PAIR_COLOURS[pair]!;
   const { pose, head, eyes: sort, accessory, start, faces } = blockOf(n);
   const stepping = pose === 3;
+  const marked = sort > 3;
   const cells = new Uint8Array(GRID * GRID);
 
   n = (n - start) % faces;
@@ -150,10 +143,21 @@ export function draw(n: number): Drawing {
     const [left, right] = EYES[eyes]!;
     put(left!, a - 1, y);
     put(right!, b - 1, y);
-    lowerFace(a, b, y + (eyes === 0 || eyes === 2 ? 1 : 2), cheeks, eyes === 7 ? 7 : mouth);
+    y += eyes === 0 || eyes === 2 ? 1 : 2;
+    lowerFace(a, b, y, cheeks, eyes === 7 ? 7 : mouth);
+    if (!mark) return;
+    const { column, follows, row, lowest, picture, side } = mark;
+    const x = column + (follows ? a - 2 : 0) + +(follows > 1 && (eyes === 1 || eyes === 2));
+    const first = (rules?.length ?? 0) + dye.length;
+    // A drop on the hair goes to the other side if there is dye where it would be.
+    const dyed = !lowest && cells.some((c, i) => c === 5 && i < 3 * GRID && i % GRID > 6);
+    for (const right of side ? [side > 1 && !dyed] : [false, true]) {
+      for (const [i, j, c] of picture) set(right ? GRID - 1 - x - i : x + i, Math.min(y + row, lowest) + j, c + first);
+    }
   };
-  /** The first row below the hair where the eyes fit. */
+  /** The first row below the hair where the eyes fit. With a tear or a sticker, it is below all of the hair. */
   const below = (rows: Shape, a: number, eyes: number) => {
+    if (mark) return Math.max(deepest(rows, 1, 11) + 1, rows[0]!, rows[11]!);
     const columns = eyes === 6 || eyes === 8 ? [a - 1, a, a + 1] : [a - 1, a];
     return Math.max(...columns.flatMap((x) => [rows[x]!, rows[GRID - 1 - x]!])) + 1;
   };
@@ -165,6 +169,14 @@ export function draw(n: number): Drawing {
   let variant = 0;
   const variants = valueAt(VARIANTS, accessory);
   let dye: string[] = [];
+  let mark: Marked | undefined;
+  /** One of these looks, or one that goes with a tear or a sticker. */
+  const pickLook = (looks: readonly Look[]) => {
+    if (!marked) return pick(looks);
+    const onHair = !worn && head !== 1;
+    mark = chooseMark(sort, next(marksFor(sort, onHair)));
+    return mark.look;
+  };
   if (worn && over) {
     body(shape(pick((stepping ? STEPPING_HEADS : HEADS)[head]!)).map((row) => Math.min(row, 6)));
     variant = next(variants);
@@ -176,7 +188,7 @@ export function draw(n: number): Drawing {
     const ninja = accessory === NINJA;
     body(shape(ninja ? HAT_SHAPES[0]! : pick(HAT_SHAPES)));
     variant = next(variants);
-    const look = pick(ninja ? NINJA_LOOKS : (stepping ? NEAR_LOOKS : ALL_LOOKS)[sort]!);
+    const look = pickLook(ninja ? NINJA_LOOKS : (stepping ? NEAR_LOOKS : ALL_LOOKS)[sort]!);
     if (rules![0]![0]![0] === '+') cells.fill(5, 0, 5 * GRID); // lighter hair around it
     put(worn[0]!);
     if (ninja) face(2 + look[1], 6, [look[0], 0, 0, 0]);
@@ -195,8 +207,8 @@ export function draw(n: number): Drawing {
     face(2, 5 + down, [eyes, 0, cheeks, mouth], 7);
   } else if (head === 1) {
     const which = next(HEADS[1]!.length);
-    const down = next(3) - 1;
-    const look = pick(ALL_LOOKS[sort]!);
+    const down = next(marked ? 2 : 3) - 1;
+    const look = pickLook(ALL_LOOKS[sort]!);
     const rows = shape(HEADS[1]![which]!, down);
     const a = 2 + look[1];
     body(rows);
@@ -206,9 +218,10 @@ export function draw(n: number): Drawing {
     const way = DYED_HAIR - accessory;
     const patterns = DYED[way];
     const pattern = patterns ? next(patterns) : 0;
-    const rows = pick(patterns ? DYED_HAIRCUTS : cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS);
+    const free = cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS;
+    const rows = marked && patterns ? shape(pick(HAT_SHAPES)) : pick(patterns || marked ? DYED_HAIRCUTS : free);
     const which = patterns ? next(4) : 0;
-    const look = pick(cat ? CAT_LOOKS : patterns || sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
+    const look = pickLook(cat ? CAT_LOOKS : patterns || sort ? ALL_LOOKS[sort]! : PLAIN_LOOKS);
     const a = 2 + look[1];
     body(rows);
     if (patterns) {
@@ -236,7 +249,8 @@ export function draw(n: number): Drawing {
     if (next(2)) put([[10, 10, 1], [11, 10, 1]]); // a hand
     if (n) mirror();
   }
-  return { colours: [...own.colours, ...(rules ? coloursOf(rules, variant, own) : []), ...dye], cells };
+  const others = [...(rules ? coloursOf(rules, variant, own) : []), ...dye];
+  return { colours: [...own.colours, ...others, ...(mark ? coloursOf(mark.rules, mark.variant, own) : [])], cells };
 }
 
 /**

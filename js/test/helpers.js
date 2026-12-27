@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { PEEK_COUNT, RANKS, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
+import { PEEK_COUNT, RANKS, onFace, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
 import { peekFrame, peekMotion } from '../dist/motion.js';
 
 export const EDGES = ['bottom', 'top', 'left', 'right'];
@@ -83,7 +83,8 @@ export function picture(n, offset) {
 /** Everything an app can read from a Peek besides its colours. */
 export function describe(n) {
   const parts = Object.entries(partsOf(n)).map(([key, part]) => [key, part.name]);
-  return { ...Object.fromEntries(parts), wears: wears(n), stars: starsOf(n), rank: RANKS[rankOf(n)].name };
+  const mark = onFace(n);
+  return { ...Object.fromEntries(parts), wears: wears(n), ...(mark && { onFace: mark }), stars: starsOf(n), rank: RANKS[rankOf(n)].name };
 }
 
 /** Lets nextFree offer everything it has, or as many as the limit, and keeps the offers at some positions. */

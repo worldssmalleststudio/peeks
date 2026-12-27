@@ -395,6 +395,75 @@ export const ACCESSORIES = [
   },
 ];
 
+// ---------- tears and stickers ----------
+
+const contrast = (a, b) => {
+  const [lighter, darker] = [brightness(a), brightness(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+const [WATER, DEEP_WATER, GLINT] = ['2f9bff', '1b6fe0', 'a9dcff'];
+/** Blue with a lighter glint, or on a dark face light blue with a white one. */
+const tears = (pair) => (isDark(pair) ? { A: GLINT, B: WHITE } : { A: WATER, B: GLINT });
+/** This one is on the hair, so it has the first blue that stands out from that. */
+const sweat = ([hair]) => {
+  const A = [WATER, GLINT, DEEP_WATER].find((c) => contrast(c, hair) >= 1.89);
+  return { A, B: A === GLINT ? WHITE : GLINT };
+};
+const sticker = (variants) => (pair, variant) => {
+  const [A, B] = variants[variant];
+  return { A: onFace(pair, A), B };
+};
+/** All looks with these eyes and mouths. */
+const wearing = (eyes, mouths, cheeks = [0]) =>
+  LOOKS[0].filter(([e, , c, m]) => eyes.includes(e) && mouths.includes(m) && cheeks.includes(c));
+/** Eyes of one column that are close together are next to the mouth, and so is what comes down from them. */
+const besideMouth = ([eyes, gap, , mouth]) => (eyes === 1 || eyes === 2) && gap === 2 && mouth > 0;
+
+/**
+ * What can be on a face, for the eyes part `eyes`. The picture is the one on the left. It starts at `column`, further in
+ * with the gap of the eyes if it `follows` them, and with 2 also one more for eyes of one column. It starts `row` rows
+ * below the eyes, but not below the row `lowest`. `sides` are the choices there are: 0 both, 1 left, 2 right. The ones with
+ * `hair` are on the hair, so nothing else can be on the head. They come last among those with the same eyes. No look
+ * here has cheeks or a mouth where the picture goes, and the tests check that.
+ */
+export const MARKS = [
+  {
+    name: 'crying a river', eyes: 4, column: 1, follows: 1, row: 0, lowest: 9, sides: '012', variants: 1, colours: tears,
+    picture: ['AA', 'BA', 'AA', 'AB', 'AA', 'BA', 'AA', 'AB'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4]),
+  },
+  {
+    name: 'laughing tears', eyes: 4, column: 0, follows: 0, row: -1, lowest: 8, sides: '012', variants: 1, colours: tears,
+    picture: ['A', 'BA', 'AA'], looks: wearing([0, 3, 6], [1, 2, 3, 4, 5, 6]),
+  },
+  {
+    name: 'trickle', eyes: 4, column: 1, follows: 2, row: 0, lowest: 9, sides: '12', variants: 1, colours: tears,
+    picture: ['A', 'B', 'A', 'A', 'B', 'A', 'A', 'B'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4]).filter((look) => !besideMouth(look)),
+  },
+  {
+    name: 'big tear', eyes: 4, column: 0, follows: 2, row: 0, lowest: 8, sides: '12', variants: 1, colours: tears,
+    picture: ['.A', 'AA', 'BA'], looks: wearing([0, 2], [0, 1, 2, 3, 4]).filter((look) => !besideMouth(look)),
+  },
+  {
+    name: 'sweat drop', eyes: 4, hair: true, column: 1, follows: 0, row: 0, lowest: 0, sides: '2', variants: 1, colours: sweat,
+    picture: ['.A', 'AAA', 'AAB'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4], [0, 1]),
+  },
+  {
+    name: 'flower sticker', eyes: 5, column: 1, follows: 0, row: 1, lowest: 9, sides: '12', variants: 3,
+    colours: sticker([['f0408a', 'ffd84d'], ['7a4de0', 'ffd84d'], ['2f7bff', WHITE]]),
+    picture: ['.A', 'ABA', '.A'], looks: wearing([0, 1, 2, 3, 6], [1, 2, 3, 4]),
+  },
+  {
+    name: 'heart sticker', eyes: 5, column: 1, follows: 0, row: 1, lowest: 9, sides: '12', variants: 3,
+    colours: sticker([['e5383b'], ['f0408a'], ['7a4de0']]),
+    picture: ['A.A', 'AAA', '.A'], looks: wearing([0, 1, 2, 3, 6], [1, 2, 3, 4]),
+  },
+  {
+    name: 'face paint', eyes: 5, column: 1, follows: 1, row: 1, lowest: 10, sides: '0', variants: 3,
+    colours: sticker([['d81b1b'], ['1f5fe0'], ['14803c']]),
+    picture: ['AA', 'AA'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4]).filter(([, gap, , mouth]) => gap < 2 || !mouth),
+  },
+];
+
 // ---------- sets and blocks ----------
 
 // People keep their face when new designs come out. So once a set is released, nothing of it may change: not its chances,
@@ -436,6 +505,7 @@ export function fitting(pose, wear, head, eyes) {
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
   if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
+  if (eyes > 3 && pose) eyes = 0; // tears and stickers are for a Peek that just looks in
   return [pose, wear, head, eyes];
 }
 
@@ -456,6 +526,8 @@ const FIRST = ACCESSORIES.filter(({ set }) => !set);
 const SMALL = FIRST.filter(({ wear }) => wear === 1);
 const HATS = FIRST.filter((a) => a.wear === 2 && !a.over && a.name !== 'ninja');
 const every = (list, run) => list.forEach((_, i) => run(i));
+/** The two with a plant are as likely as one other thing. */
+const weightOf = (name) => (/flower pot|plant/.test(name) ? 1 : 2);
 const [{ POSES, WEAR, HEADS, EYES }] = SETS;
 every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
   const parts = [pose, wear, head, eyes];
@@ -465,7 +537,7 @@ every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, 
     if (!pose && !head && !eyes) release(1, parts, 'cat mouth', 2);
   }
   if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 2);
-  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, /flower pot|plant/.test(name) ? 1 : 2);
+  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, weightOf(name));
   if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 2);
   // Only shades fit when stepping in.
   if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 2);
@@ -488,6 +560,25 @@ every(POSES, (pose) => every(EYES, (eyes) => {
   });
 }));
 for (const eyes of [0, 1, 3]) for (const { name, weight } of DYED) release(2, [0, 0, 2, eyes], name, weight);
+
+// Set 3: tears and stickers, with everything that leaves the face free.
+SETS.push(structuredClone(SETS[1]));
+SETS[2].EYES.push({ name: 'Tears', chance: 11, stars: 3 }, { name: 'Cheek sticker', chance: 11, stars: 3 });
+SETS[2].EYES[0].chance -= 22;
+// Tears with a crown or with dyed hair are Mythic. These two are a little rarer in return, so that Mythic stays at 5 in 1,000.
+SETS[2].WEAR[0].chance += 5;
+SETS[2].WEAR[2].chance -= 5;
+SETS[2].POSES[0].chance += 1;
+SETS[2].POSES[3].chance -= 1;
+for (const eyes of [4, 5]) {
+  release(3, [0, 0, 0, eyes], null, 2);
+  release(3, [0, 0, 1, eyes], null, 2);
+  for (const { name, weight } of DYED) release(3, [0, 0, 2, eyes], name, weight);
+  for (const wear of [1, 2]) {
+    const things = ACCESSORIES.filter((a) => a.wear === wear && !a.over && a.name !== 'ninja');
+    for (const { name } of things) release(3, [0, wear, 0, eyes], name, weightOf(name));
+  }
+}
 
 export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
 export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);

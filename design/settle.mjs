@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, GOLD, LOOKS, RANKS, SALT, SETS, SHAPES, WHITE,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, GOLD, LOOKS, MARKS, RANKS, SALT, SETS, SHAPES, WHITE,
   accents, dark, fitting, isDark, light, mix, rankOfStars,
 } from './drawing.mjs';
 
@@ -45,8 +45,16 @@ const accessories = ACCESSORIES.map(({ name, over = 0, variants, colours, pictur
     variants: drawn.map((_, variant) => letters.map((l) => trackOf(JSON.parse(l)[variant]))),
   };
 });
+// The letters A and B of a tear or a sticker have the first two colours after all others.
+const marks = MARKS.map(({ colours, variants, picture, ...mark }) => {
+  const letters = [...new Set(picture.join('').replaceAll('.', ''))].sort();
+  const all = letters.map((letter) =>
+    Array.from({ length: variants }, (_, variant) => COLOURS.map((pair) => colours(pair, variant)[letter])),
+  );
+  return { ...mark, picture, letters: all, variants: Array.from({ length: variants }, (_, v) => all.map((l) => trackOf(l[v]))) };
+});
 const allTracks = tracks.map((t) => JSON.parse(t));
-const maxColours = 5 + Math.max(...accessories.map((a) => a.variants[0].length));
+const maxColours = 7 + Math.max(...accessories.map((a) => a.variants[0].length));
 if (maxColours > 16) throw new Error('A picture may have 16 colours at most, for PNG');
 const thing = (name) => accessories.findIndex((a) => a.name === name);
 const ninja = thing('ninja');
@@ -60,13 +68,27 @@ const dyed = (block) => DYED_HAIR - block.accessory;
 const roomy = (from, to) => SHAPES.haircuts.filter((shape) => Math.max(...shape.slice(from, to)) < 7).length;
 const canDye = (shape) => Math.max(...shape.slice(1, 11)) < 7 && Math.min(...shape) > 2;
 const DYES_EACH = 4;
+/** How many choices of a tear or a sticker there are: which one, on which side, with which look. */
+const marksOf = (eyes, onHair) =>
+  marks
+    .filter((mark) => mark.eyes === eyes && (onHair || !mark.hair))
+    .reduce((sum, { looks, variants, sides }) => sum + looks.length * variants.length * sides.length, 0);
+marks.forEach((mark, i) => {
+  if (mark.hair && marks[i + 1]?.eyes === mark.eyes && !marks[i + 1].hair) throw new Error('What is on the hair comes last');
+});
 /** How many faces a block has: the product of its digits, see SPEC.md. */
 function facesOf({ parts: [pose, , head, eyes], accessory }) {
   const stepping = pose === 3;
-  const looks = LOOKS[eyes].filter(([, gap]) => gap > 0 || !stepping);
+  const looks = (LOOKS[eyes] ?? []).filter(([, gap]) => gap > 0 || !stepping);
   const hasCat = ([, , , mouth]) => mouth > 4;
   const heads = (stepping ? SHAPES.steps : SHAPES.heads)[head]?.length;
   const { over, variants: { length: variants } = [] } = accessories[accessory] ?? {};
+  if (eyes > 3) {
+    const drawn = marksOf(eyes, accessory < 0 && !head || head === 2);
+    if (accessory >= 0) return SHAPES.cuts.length * variants * drawn;
+    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * SHAPES.cuts.length * DYES_EACH * drawn;
+    return (head ? heads * 2 : SHAPES.haircuts.filter(canDye).length) * drawn;
+  }
   const upright = () => {
     if (head === 2) return DYED[DYED_HAIR - accessory].patterns * SHAPES.haircuts.filter(canDye).length * DYES_EACH * looks.length;
     if (accessory === CAT_MOUTH) return roomy(1, 11) * looks.filter(hasCat).length;
@@ -198,6 +220,7 @@ const spec = {
   dyes: DYES,
   dyeOf: DYE_OF,
   dyed: DYED.map(({ name, patterns }) => ({ name, patterns })),
+  marks: marks.map(({ letters, looks, ...mark }) => ({ ...mark, looks: looks.map((look) => look.join('')) })),
   sets: sets.map(({ chances, ranks }) => ({ ...chances, ranks })),
   blocks: blocks.map(({ accessory, ...b }) => ({
     ...b,
@@ -245,6 +268,7 @@ const ABOUT = {
   dyes: 'The dyes for hair.',
   dyeOf: 'The dyes of each colour pair, as positions in that list. There are four, and one more if the first is white.',
   dyed: 'How hair is dyed, and how many patterns there are for each haircut.',
+  marks: 'Tears and stickers.',
   sets: 'How many sets of designs there are.',
   usual: 'The set for a call that does not ask for one. It stays the same until a new major version.',
   count: 'How many different Peeks there are.',
@@ -253,7 +277,7 @@ const ABOUT = {
   poses: 'Which way a Peek looks in.',
   wear: 'How special the thing is that a Peek wears.',
   headParts: 'The kinds of head.',
-  eyes: 'The kinds of eyes.',
+  eyes: 'The kinds of eyes, and what is around them.',
   ranks: 'The ranks, from the most common to the rarest.',
   walks: 'A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.',
   quotas: 'For each set, how many of every 10,000 ids that count up get each rank.',
@@ -303,9 +327,12 @@ function ruleOf(colours, variant) {
     const lit = some(([hair], i) => colours[i] !== hair);
     if (is((pair, i) => (lit.includes(character(hairOf[i])) ? mix(pair[0], WHITE, 45) : pair[0]))) return `+${lit}`;
   }
-  const others = [...new Set(colours)].slice(1).map((colour) => [colour, some((_, i) => colours[i] === colour)]);
-  const ofHair = (at) => others.find(([, list]) => list.includes(character(at)))?.[0] ?? first;
-  if (is((_, i) => ofHair(hairOf[i]) === colours[i] && colours[i])) return short(first) + others.map((o) => `!${o.join('')}`).join('');
+  // The colour that most of them have goes first.
+  const times = (colour) => colours.filter((c) => c === colour).length;
+  const [usual, ...less] = [...new Set(colours)].sort((a, b) => times(b) - times(a));
+  const others = less.map((colour) => [colour, some((_, i) => colours[i] === colour)]);
+  const ofHair = (at) => others.find(([, list]) => list.includes(character(at)))?.[0] ?? usual;
+  if (is((_, i) => ofHair(hairOf[i]) === colours[i] && colours[i])) return short(usual) + others.map((o) => `!${o.join('')}`).join('');
   const map = ACCENTS.map((accent) => colours[COLOURS.findIndex((pair) => accents(pair)[variant] === accent)] ?? WHITE);
   if (is((pair) => map[ACCENTS.indexOf(accents(pair)[variant])])) return `|${map.join('')}`;
   throw new Error('js/src/colours.ts has no rule that gives these colours. Add one there and here.');
@@ -329,7 +356,7 @@ if (!same(atHeights, SHAPES.haircuts) || !same(haircuts.slice(0, plainHeads.leng
 }
 
 /** Looks in a row that differ only in the mouth are written once, with all their mouths. */
-const lookGroups = LOOKS.map((all) => {
+const grouped = (all) => {
   const groups = [];
   for (const look of all) {
     const start = look.slice(0, 3).join('');
@@ -337,7 +364,8 @@ const lookGroups = LOOKS.map((all) => {
     else groups.push(look.join(''));
   }
   return groups.join(' ');
-});
+};
+const lookGroups = LOOKS.map(grouped);
 
 // Stars belong to a part, so that a block does not need its own.
 const partStars = Object.values(SETS.at(-1)).map((list) => list.map((p) => p.stars));
@@ -371,6 +399,15 @@ for (const b of blocks) {
   }
   groups.at(-1).things += character(b.accessory);
 }
+/** A tear or a sticker in one line, see js/src/marks.ts. */
+const packedMark = (mark) => {
+  const places = [mark.eyes, mark.column, mark.follows, mark.row + 1, mark.lowest];
+  if (places.some((n) => n < 0 || n > 15)) throw new Error('js/src/marks.ts reads one digit for each of these');
+  const picture = mark.picture.join('/').replaceAll('A', '5').replaceAll('B', '6');
+  const fields = [mark.name, places.map((n) => n.toString(16)).join('') + mark.sides, picture, grouped(mark.looks), rulesOf(mark)];
+  if (fields.some((field) => field.includes('_'))) throw new Error('js/src/marks.ts splits these at every underscore');
+  return fields.join('_');
+};
 const list = (items, per = 1) => `[\n${lines(items, per, '  ')}]`;
 /** Strings of the same length as one string. */
 const joined = (items, per = 6) =>
@@ -402,6 +439,7 @@ writeFileSync(
     js(ABOUT.dyeOf, `DYE_OF =\n  ${quote(DYE_OF.join(' '))}`),
     js(ABOUT.dyed, `DYED = [${DYED.map((d) => d.patterns).join(', ')}]`),
     js('What those are called.', `DYED_NAMES = [${DYED.map((d) => quote(d.name)).join(', ')}]`),
+    js(`${ABOUT.marks} In each are, with an underscore between them: the name; \n * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, and the lowest\n * row, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are.`, `MARKS = ${list(marks.map((m) => quote(packedMark(m))))}`),
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     js(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
@@ -447,7 +485,7 @@ writeFileSync(
   path('rust/src/tables.rs'),
   [
     '// Written by design/settle.mjs. Do not change it by hand.\n',
-    'use crate::{Accessory, Block, Extra, Over, Part, Rank, Track, Walk};\n',
+    'use crate::{Accessory, Block, Extra, Mark, Over, Part, Rank, Track, Walk};\n',
     rust(ABOUT.salt, `pub(crate) const SALT: &str = "${SALT}"`),
     rust('Hair, face, ink, cheek and tongue of every pair.', `pub(crate) static COLOURS: [[u32; 5]; ${COLOURS.length}] = ${array(COLOURS.map((r) => `[${r.map(hex).join(', ')}]`))}`),
     rust(ABOUT.haircuts, `pub(crate) static HAIRCUTS: [&[u8; 12]; ${SHAPES.haircuts.length}] = ${shapesIn(SHAPES.haircuts)}`),
@@ -466,6 +504,7 @@ writeFileSync(
     rust(ABOUT.dyes, `pub(crate) static DYES: [u32; ${DYES.length}] = [${DYES.map(hex).join(', ')}]`),
     rust(ABOUT.dyeOf, `pub(crate) static DYE_OF: [&[usize]; ${DYE_OF.length}] = ${array(DYE_OF.map((l) => `&[${[...l].join(', ')}]`), 6)}`),
     rust(ABOUT.dyed, `pub(crate) static DYED: [(&str, usize); ${DYED.length}] = [${DYED.map((d) => `("${d.name}", ${d.patterns})`).join(', ')}]`),
+    rust(ABOUT.marks, `pub(crate) static MARKS: [Mark; ${marks.length}] = [\n${marks.map((m) => `    Mark {\n        name: "${m.name}",\n        eyes: ${m.eyes},\n        hair: ${!!m.hair},\n        column: ${m.column},\n        follows: ${m.follows},\n        row: ${m.row},\n        lowest: ${m.lowest},\n        sides: &[${[...m.sides].join(', ')}],\n        picture: &[${m.picture.map((r) => `b"${r}"`).join(', ')}],\n        looks: &[\n${lines(m.looks.map((k) => `[${k.join(', ')}]`), 6, '            ')}        ],\n        variants: &[${m.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`).join('')}]`),
     rust(ABOUT.sets, `pub(crate) const NEWEST_SET: u32 = ${SETS.length}`),
     rust(ABOUT.usual, `pub(crate) const DEFAULT_SET: u32 = ${DEFAULT_SET}`),
     rust(ABOUT.count, `pub(crate) const COUNT: u32 = ${peeks}`),
@@ -505,6 +544,10 @@ writeFileSync(
     python(ABOUT.dyes, `DYES = ${tuple(DYES.map(hex))}`),
     python(ABOUT.dyeOf, `DYE_OF = ${tupled(DYE_OF.map((l) => tuple([...l])), 6)}`),
     python(ABOUT.dyed, `DYED = ${tuple(DYED.map((d) => tuple([double(d.name), d.patterns])))}`),
+    python(
+      `${ABOUT.marks} The name, the eyes part, if it is on the hair, the column, if it follows the eyes, the row, the lowest row,\n# the sides, the picture, the looks, and for each variant the tracks of its letters. SPEC.md says what these are.`,
+      `MARKS: tuple[\n    tuple[str, int, bool, int, int, int, int, tuple[int, ...], tuple[str, ...], tuple[tuple[int, int, int, int], ...], tuple[tuple[int, ...], ...]],\n    ...,\n] = (\n${marks.map((m) => `    (\n        ${[double(m.name), m.eyes, m.hair ? 'True' : 'False', m.column, m.follows, m.row, m.lowest, tuple([...m.sides])].join(', ')},\n        ${tuple(m.picture.map(double))},\n        (\n${lines(m.looks.map(tuple), 8, '            ')}        ),\n        ${tuple(m.variants.map(tuple))},\n    ),\n`).join('')})`,
+    ),
     python(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     python(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     python(ABOUT.count, `COUNT = ${peeks}`),

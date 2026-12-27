@@ -21,7 +21,7 @@ const { outputFiles } = buildSync({
   splitting: true, // what several of them need is in a file that they share
   chunkNames: '[hash]',
   // Names of our own that nobody outside sees, so they can be short.
-  mangleProps: /^(accessory|faceStep|faces|firstPair|hairIs|named|pairStep|weight)$/,
+  mangleProps: /^(accessory|column|faceStep|faces|firstPair|follows|hairIs|look|looks|lowest|named|pairStep|picture|row|rules|side|sides|variant|variants|weight)$/,
   format: 'esm',
   target: 'es2022',
   write: false,

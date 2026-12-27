@@ -12,7 +12,7 @@ struct Released {
     numbers: u64,
 }
 
-const RELEASED: [Released; 2] = [
+const RELEASED: [Released; 3] = [
     Released {
         layout: 0xe541_761e_c3c2_4d2a,
         step: 1009,
@@ -26,6 +26,13 @@ const RELEASED: [Released; 2] = [
         pictures: 0xbfd5_83dc_60c8_d40a,
         all: 0x3d51_e9db_dfdf_8742,
         numbers: 0x9b4a_4aaf_bd70_bba0,
+    },
+    Released {
+        layout: 0xdec2_2402_d321_5fe8,
+        step: 5003,
+        pictures: 0x2a65_fd50_18a6_029d,
+        all: 0x7939_824b_1f05_b161,
+        numbers: 0xe51b_5da6_fdbf_bcbf,
     },
 ];
 

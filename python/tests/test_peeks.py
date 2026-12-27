@@ -120,6 +120,7 @@ class Vectors(unittest.TestCase):
                 self.assertEqual(
                     (peek.wears, peek.stars, RANKS[peek.rank].name), (case["wears"], case["stars"], case["rank"])
                 )
+                self.assertEqual(peek.on_face, case.get("onFace"))
                 self.assertEqual(colours(peek), [int(case["key"][c], 16) for c in "".join(case["rows"])])
                 self.assertEqual(peek.svg(), case["svg"])
 

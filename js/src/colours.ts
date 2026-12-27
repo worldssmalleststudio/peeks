@@ -58,10 +58,9 @@ const accentsOf = (hair: string, face: string) => {
 };
 
 /** For each accessory, for each colour in its picture, a rule for every variant, or one if they are all the same. */
-type Rules = readonly (readonly string[])[];
-export const RULES: readonly Rules[] = /* @__PURE__ */ COLOUR_RULES.split(',').map((colours) =>
-  colours.split(' ').map((variants) => variants.split('/')),
-);
+export type Rules = readonly (readonly string[])[];
+export const rulesOf = (packed: string): Rules => packed.split(' ').map((variants) => variants.split('/'));
+export const RULES: readonly Rules[] = /* @__PURE__ */ COLOUR_RULES.split(',').map(rulesOf);
 
 /**
  * The colours of an accessory in a colour pair. A rule starts with a colour: six digits, or W for white, K for black, G for

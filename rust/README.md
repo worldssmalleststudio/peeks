@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 413,143,319 of them, the same in Rust,
+A little pixel face for every person, made from their email or user id. There are 634,146,941 of them, the same in Rust,
 [on the web and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -23,6 +23,8 @@ No dependencies and no `std`, only `alloc`. The optional `png` feature adds `Pee
   Use multiples of 12 pixels, like 24, 36 and 48, or some squares come out wider than others.
 - `rank()`, `stars()`, `parts()` and `wears()` tell how special it is. Names of ranks and parts may change, so compare
   positions.
+- `on_face()` is `Some("big tear")` for one with tears or a sticker, also when it wears a hat. From set 3 on there are
+  `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker` and `face paint`.
 - `frame(offset)` and `frame_rgba(offset, size)` draw it on the way in. They know its edge, so do not move the picture as
   well, or it moves twice. `motion::slide` and `motion::hop` give the offsets, with the timing of the web package.
 

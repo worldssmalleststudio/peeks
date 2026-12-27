@@ -42,6 +42,9 @@ fn choose(input: &str, set: u32) -> Peek {
     if wear == 2 && head == 1 {
         eyes = 0; // only glasses go with ears, and they hide the eyes
     }
+    if eyes > 3 && pose > 0 {
+        eyes = 0; // tears and stickers are for a Peek that just looks in
+    }
     let parts = [pose, wear, head, eyes];
     let fits = (1..=set).flat_map(|set| {
         let mine = &BLOCKS[BLOCKS.partition_point(|b| b.set < set)..];

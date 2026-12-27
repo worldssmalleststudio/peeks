@@ -5,7 +5,7 @@ A little pixel face for every person, made from their email or user id.
 ![A wall of Peeks](assets/wall.svg)
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **413,143,319 different Peeks:** 3,253,097 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **634,146,941 different Peeks:** 4,993,283 faces, each in 127 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -147,6 +147,11 @@ Every Peek has four parts, and each part has its own chance and its own stars.
 | | Wink or twitch | 10 in 100 | 1 |
 | | UwU | 2 in 100 | 2 |
 | | Boom | 0.1 in 100 | 5 |
+| | Tears, from set 3 on | 0 in 100 | 3 |
+| | Cheek sticker, from set 3 on | 0 in 100 | 3 |
+
+These are the chances in set 2, which you get when you do not say which set. In set 3, tears and stickers come up 1.1 times in
+100 each. Both eyes open go down to 85.7, something special to 3, and stepping in to 0.2.
 
 Some parts do not go together, and then one gives way. Add up the stars and you have the rank. The room is how many can be
 given out before a rank is full.
@@ -158,6 +163,8 @@ given out before a rank is full.
 | Rare | 2 | 14 in 100 | 273,552,110 |
 | Epic | 3 or 4 | 5.2 in 100 | 76,153,920 |
 | Mythic | 5 or more | 0.51 in 100 | 19,538,040 |
+
+In set 3 these chances are 56, 24, 14, 6.5 and 0.51 in 100.
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
@@ -192,8 +199,9 @@ set and refuses to draw them. So if several apps share the saved numbers, first 
 | --- | --- | --- |
 | 1 | The first faces, hats and glasses | 42,756,455 |
 | 2 | All of those, and shoes, socks, traffic cones, fried eggs, cats, sunglasses, ski goggles, an eye patch and dyed hair | 413,143,319 |
+| 3 | All of those, and tears, a sweat drop, stickers on the cheek and face paint | 634,146,941 |
 
-Set 2 is what you get when you do not say which. For only the designs of set 1, pass 1:
+Set 2 is what you get when you do not say which. For only the designs of set 1 pass 1, and for the newest ones pass 3:
 
 | | |
 | --- | --- |
@@ -202,7 +210,8 @@ Set 2 is what you get when you do not say which. For only the designs of set 1, 
 | Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
 
-About one text in six gets another face in the other set, so choose one before people have a face.
+About one text in six gets another face in set 2 than in set 1, and one in 13 gets another in set 3 than in set 2. So choose one
+before people have a face.
 
 ## Working on Peeks
 

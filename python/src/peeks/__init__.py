@@ -13,6 +13,7 @@ from urllib.parse import quote
 from . import _tables as _t
 from ._blocks import BY_PARTS, DYED_HAIR, WALKS, Block, block_of, number_at, numbers_from, position_of, same_drawing
 from ._draw import GRID, cells_at, draw, move, rectangles
+from ._marks import choose_mark, count_marks
 from ._numbers import SPACES, roller, shuffle, whole
 
 __all__ = [
@@ -147,6 +148,8 @@ class Peek:
             eyes = 0  # and UwU needs room
         if wear == 2 and head == 1:
             eyes = 0  # only glasses go with ears, and they hide the eyes
+        if eyes > 3 and pose:
+            eyes = 0  # tears and stickers are for a Peek that just looks in
         blocks = [block for block in BY_PARTS[pose, wear, head, eyes] if block.set <= set]
         block = blocks[choose([block.weight for block in blocks])]
         high = roll(1 << 21)
@@ -214,11 +217,22 @@ class Peek:
 
     @property
     def wears(self) -> str | None:
-        """What this Peek wears, for example `"crown"`, or how its hair is dyed. Colours do not matter."""
+        """What this Peek wears, for example `"crown"`, or how its hair is dyed. If it is neither, what `on_face` says.
+
+        Colours do not matter.
+        """
         accessory = self._block.accessory
         if accessory <= DYED_HAIR:
             return _t.DYED[DYED_HAIR - accessory][0]
-        return None if accessory < 0 else _t.ACCESSORIES[accessory][0]
+        return self.on_face if accessory < 0 else _t.ACCESSORIES[accessory][0]
+
+    @property
+    def on_face(self) -> str | None:
+        """The tears or the sticker on the face, for example `"big tear"`. Colours do not matter."""
+        block, _, face = self._place
+        choices = count_marks(block)
+        # It is the highest digit of the face.
+        return choose_mark(block.eyes, face // (block.faces // choices)).mark.name if choices else None
 
     @property
     def stars(self) -> int:

@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 413,143,319 of them, the same on the web,
+A little pixel face for every person, made from their email or user id. There are 634,146,941 of them, the same on the web,
 [in Rust and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -15,7 +15,7 @@ const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
-number and its SVG take 6.7 KB, and what you do not import is left out.
+number and its SVG take 7.7 KB, and what you do not import is left out.
 
 | | |
 | --- | --- |
@@ -29,16 +29,21 @@ number and its SVG take 6.7 KB, and what you do not import is left out.
 | `pairOf(number)`, `pairsOf(number)` | Which pair a Peek has, and all those its face comes in. |
 | `withPair(number, pair)` | The same face in another pair. |
 | `RANKS`, `rankOf(number)`, `starsOf(number)` | The ranks: `{ name, chance, room }`. Which one a Peek has, and its stars. |
-| `partsOf(number)`, `wears(number)` | Its `{ pose, wear, head, eyes }`, and what it wears, like `'crown'` or `null`. |
+| `partsOf(number)` | Its `{ pose, wear, head, eyes }`. |
+| `wears(number)` | What it wears, like `'crown'`, or how its hair is dyed. If neither, the same as `onFace`. |
+| `onFace(number)` | Its tears or sticker, like `'big tear'`, or `null`. See the list below. |
 | `POSES`, `WEAR`, `HEADS`, `EYES` | All the choices for each part: `{ name, chance, stars }`. |
 | `peekEdge(number)` | The edge it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
 | `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
 | `candidates(number, count, set)` | The first so many that `nextFree` tries, to ask your database about all at once. |
 | `setFor(joined, upgrades)`, `NEWEST_SET` | The set for somebody who joined at that time, and the newest there is. |
-| `PEEK_COUNT` | 413,143,319. They fit in a 32-bit integer. |
+| `PEEK_COUNT` | 634,146,941. They fit in a 32-bit integer. |
 
 For a numeric user id that does not count up, use `peekNumber(String(id))`. Names of ranks and parts may change, so compare
 positions.
+
+What can be on a face, from set 3 on: `'crying a river'`, `'laughing tears'`, `'trickle'`, `'big tear'`, `'sweat drop'`,
+`'flower sticker'`, `'heart sticker'` and `'face paint'`.
 
 ## React
 

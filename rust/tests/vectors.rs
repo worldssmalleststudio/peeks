@@ -58,6 +58,8 @@ struct Picture {
     head: String,
     eyes: String,
     wears: Option<String>,
+    #[serde(rename = "onFace")]
+    on_face: Option<String>,
     stars: u32,
     rank: String,
     key: BTreeMap<char, String>,
@@ -235,6 +237,7 @@ fn one_picture_of_every_block_with_its_parts_stars_and_rank() {
         assert_eq!(p.stars(), case.stars);
         assert_eq!(RANKS[p.rank()].name, case.rank);
         assert_eq!(p.wears(), case.wears.as_deref());
+        assert_eq!(p.on_face(), case.on_face.as_deref());
         let expected = drawn(&case.rows, &case.key);
         assert_eq!(
             colours(p.pixels()).as_slice(),
@@ -525,18 +528,20 @@ fn sign_ups() -> impl Iterator<Item = Peek> {
 
 /// Fails if the counts are further from the shares than chance explains.
 fn fits(what: &str, counts: &[u32], shares: &[f64]) {
-    let all = f64::from(counts.iter().sum::<u32>());
+    // What only a later set has never comes up.
+    let possible: Vec<_> = counts.iter().zip(shares).filter(|c| c.1 > &0.0).collect();
+    let all = f64::from(possible.iter().map(|c| c.0).sum::<u32>());
+    assert_eq!(all, f64::from(counts.iter().sum::<u32>()), "{what}");
     let whole = shares.iter().sum::<f64>();
-    let chi: f64 = counts
+    let chi: f64 = possible
         .iter()
-        .zip(shares)
-        .map(|(&count, &share)| {
+        .map(|&(&count, &share)| {
             let expected = all * share / whole;
             (f64::from(count) - expected).powi(2) / expected
         })
         .sum();
     // Distance from the chi-squared mean in standard deviations.
-    let free = (counts.len() - 1) as f64;
+    let free = (possible.len() - 1) as f64;
     let z = (chi - free) / (2.0 * free).sqrt();
     assert!(z < 4.0, "{what}: z = {z}");
 }

@@ -8,6 +8,7 @@ extern crate alloc;
 mod draw;
 mod free;
 mod ids;
+mod marks;
 pub mod motion;
 #[cfg(feature = "png")]
 mod png;
@@ -106,6 +107,28 @@ struct Accessory {
     picture: &'static [u8; 144],
     /// The picture for stepping in, if that is another one.
     stepping: Option<&'static [u8; 144]>,
+    /// For each variant, the tracks that give the letters their colours.
+    variants: &'static [&'static [usize]],
+}
+
+/// A tear or a sticker. SPEC.md says where its picture goes.
+struct Mark {
+    name: &'static str,
+    /// The position in [`EYES`].
+    eyes: usize,
+    /// If it is on the hair, and so needs a head with nothing on it.
+    hair: bool,
+    column: usize,
+    /// If it moves with the eyes: 0 is no, 1 with their gap, and 2 also with how wide they are.
+    follows: usize,
+    /// The row it starts in, counted from the first below the eyes, and the last one it may start in.
+    row: i32,
+    lowest: i32,
+    /// The choices of sides: 0 both, 1 left, 2 right.
+    sides: &'static [u8],
+    /// The rows, as they are on the left. A dot shows what is below, and A and B are its colours.
+    picture: &'static [&'static [u8]],
+    looks: &'static [[u8; 4]],
     /// For each variant, the tracks that give the letters their colours.
     variants: &'static [&'static [usize]],
 }
@@ -243,13 +266,26 @@ impl Peek {
         }
     }
 
-    /// What this Peek wears, for example `"crown"`, or how its hair is dyed. Colours do not matter.
+    /// What this Peek wears, for example `"crown"`, or how its hair is dyed. If it is neither, what
+    /// [`Peek::on_face`] says. Colours do not matter.
     pub fn wears(self) -> Option<&'static str> {
         match self.block().extra {
             Extra::Accessory(i) => Some(ACCESSORIES[i].name),
             Extra::Dyed(i) => Some(DYED[i].0),
-            _ => None,
+            _ => self.on_face(),
         }
+    }
+
+    /// The tears or the sticker on the face, for example `"big tear"`. Colours do not matter.
+    pub fn on_face(self) -> Option<&'static str> {
+        let (block, _, face) = self.place();
+        let choices = marks::count(block);
+        if choices == 0 {
+            return None;
+        }
+        // It is the highest digit of the face.
+        let choice = face as usize / (block.faces as usize / choices);
+        Some(marks::choose(block.parts[3], choice).mark.name)
     }
 
     /// How many stars this Peek has. Colours do not matter.

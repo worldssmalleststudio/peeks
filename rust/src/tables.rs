@@ -1,6 +1,6 @@
 // Written by design/settle.mjs. Do not change it by hand.
 
-use crate::{Accessory, Block, Extra, Over, Part, Rank, Track, Walk};
+use crate::{Accessory, Block, Extra, Mark, Over, Part, Rank, Track, Walk};
 
 /// The starting number. It goes in front of every text before hashing.
 pub(crate) const SALT: &str = "v700160:";
@@ -912,10 +912,10 @@ pub(crate) static ACCESSORIES: [Accessory; 35] = [
 pub(crate) const NINJA: usize = 2;
 
 /// The most colours one picture can have.
-pub(crate) const MAX_COLOURS: usize = 11;
+pub(crate) const MAX_COLOURS: usize = 13;
 
 /// The colours of accessories.
-pub(crate) static TRACKS: [Track; 114] = [
+pub(crate) static TRACKS: [Track; 125] = [
     Track {
         colours: &[0x1b1726],
         pairs: b"",
@@ -1372,6 +1372,50 @@ pub(crate) static TRACKS: [Track; 114] = [
         colours: &[0x472731, 0x411a24, 0x3b1c24, 0x2b1a23, 0x241622, 0x3f291a, 0x222420, 0x161e2a, 0x16262e, 0x122634, 0x192049, 0x1d234d, 0x16142b, 0x191b35, 0x271947, 0x201533, 0x3f1832, 0x191527, 0x441e39, 0x2e152b, 0x34183c, 0x1c183f, 0x152a3f, 0x1d2a28, 0x232033, 0x381631, 0x141c2e, 0xc3ddff, 0xffd3e0, 0xc4f0d6, 0xded3ff, 0xffdac6, 0xffe9a8, 0xbdefea, 0xffd25e, 0xffa6c9, 0xff8468, 0xffcb47, 0xcdbbff],
         pairs: b"001111222223333344444556666777778888899999:::::;;;;<<<<<====>>>>>?????@@@@@AAAAABBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKLMNOPQRSTUV",
     },
+    Track {
+        colours: &[0x2f9bff, 0xa9dcff],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0xa9dcff, 0xffffff],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0x1b6fe0, 0xa9dcff, 0x2f9bff],
+        pairs: b"0011111111122222222221111112222211111111111111111112222222222222222222111112222211122222222222211111111222222222222222222220020",
+    },
+    Track {
+        colours: &[0xa9dcff, 0xffffff],
+        pairs: b"0011111111100000000001111110000011111111111111111110000000000000000000111110000011100000000000011111111000000000000000000000000",
+    },
+    Track {
+        colours: &[0xf0408a, 0xfac9de],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0x7a4de0, 0xd9cdf6],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0x2f7bff, 0xc4daff],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0xe5383b, 0xf7c7c8],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0xd81b1b, 0xf4bfbf],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0x1f5fe0, 0xc0d2f6],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
+    Track {
+        colours: &[0x14803c, 0xbddbc8],
+        pairs: b"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111",
+    },
 ];
 
 /// The dyes for hair.
@@ -1406,23 +1450,195 @@ pub(crate) static DYE_OF: [&[usize]; 127] = [
 /// How hair is dyed, and how many patterns there are for each haircut.
 pub(crate) static DYED: [(&str, usize); 4] = [("dyed stripe", 45), ("dyed patch", 10), ("dyed half", 2), ("dyed tips", 1)];
 
+/// Tears and stickers.
+pub(crate) static MARKS: [Mark; 8] = [
+    Mark {
+        name: "crying a river",
+        eyes: 4,
+        hair: false,
+        column: 1,
+        follows: 1,
+        row: 0,
+        lowest: 9,
+        sides: &[0, 1, 2],
+        picture: &[b"AA", b"BA", b"AA", b"AB", b"AA", b"BA", b"AA", b"AB"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [0, 2, 0, 1], [0, 2, 0, 3], [0, 2, 0, 4], [1, 0, 0, 1], [1, 0, 0, 2],
+            [1, 0, 0, 3], [1, 0, 0, 4], [1, 1, 0, 1], [1, 1, 0, 3], [1, 1, 0, 4], [1, 2, 0, 1],
+            [1, 2, 0, 3], [1, 2, 0, 4], [2, 0, 0, 1], [2, 0, 0, 2], [2, 0, 0, 3], [2, 0, 0, 4],
+            [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4], [2, 2, 0, 1], [2, 2, 0, 3], [2, 2, 0, 4],
+            [3, 0, 0, 1], [3, 0, 0, 2], [3, 0, 0, 3], [3, 0, 0, 4], [3, 1, 0, 1], [3, 1, 0, 3],
+            [3, 1, 0, 4],
+        ],
+        variants: &[&[114, 115]],
+    },
+    Mark {
+        name: "laughing tears",
+        eyes: 4,
+        hair: false,
+        column: 0,
+        follows: 0,
+        row: -1,
+        lowest: 8,
+        sides: &[0, 1, 2],
+        picture: &[b"A", b"BA", b"AA"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [0, 2, 0, 1], [0, 2, 0, 3], [0, 2, 0, 4], [3, 0, 0, 1], [3, 0, 0, 2],
+            [3, 0, 0, 3], [3, 0, 0, 4], [3, 1, 0, 1], [3, 1, 0, 3], [3, 1, 0, 4], [6, 0, 0, 1],
+            [6, 0, 0, 3], [6, 0, 0, 4], [0, 0, 0, 5], [0, 0, 0, 6], [0, 1, 0, 5], [0, 1, 0, 6],
+            [3, 0, 0, 5], [3, 0, 0, 6], [3, 1, 0, 5], [3, 1, 0, 6], [6, 0, 0, 5], [6, 0, 0, 6],
+        ],
+        variants: &[&[114, 115]],
+    },
+    Mark {
+        name: "trickle",
+        eyes: 4,
+        hair: false,
+        column: 1,
+        follows: 2,
+        row: 0,
+        lowest: 9,
+        sides: &[1, 2],
+        picture: &[b"A", b"B", b"A", b"A", b"B", b"A", b"A", b"B"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [0, 2, 0, 1], [0, 2, 0, 3], [0, 2, 0, 4], [1, 0, 0, 1], [1, 0, 0, 2],
+            [1, 0, 0, 3], [1, 0, 0, 4], [1, 1, 0, 1], [1, 1, 0, 3], [1, 1, 0, 4], [2, 0, 0, 1],
+            [2, 0, 0, 2], [2, 0, 0, 3], [2, 0, 0, 4], [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4],
+            [3, 0, 0, 1], [3, 0, 0, 2], [3, 0, 0, 3], [3, 0, 0, 4], [3, 1, 0, 1], [3, 1, 0, 3],
+            [3, 1, 0, 4],
+        ],
+        variants: &[&[114, 115]],
+    },
+    Mark {
+        name: "big tear",
+        eyes: 4,
+        hair: false,
+        column: 0,
+        follows: 2,
+        row: 0,
+        lowest: 8,
+        sides: &[1, 2],
+        picture: &[b".A", b"AA", b"BA"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [0, 2, 0, 1], [0, 2, 0, 3], [0, 2, 0, 4], [2, 0, 0, 1], [2, 0, 0, 2],
+            [2, 0, 0, 3], [2, 0, 0, 4], [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4],
+        ],
+        variants: &[&[114, 115]],
+    },
+    Mark {
+        name: "sweat drop",
+        eyes: 4,
+        hair: true,
+        column: 1,
+        follows: 0,
+        row: 0,
+        lowest: 0,
+        sides: &[2],
+        picture: &[b".A", b"AAA", b"AAB"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 0, 1, 0], [0, 0, 1, 1],
+            [0, 0, 1, 2], [0, 0, 1, 3], [0, 0, 1, 4], [0, 1, 0, 1], [0, 1, 0, 3], [0, 1, 0, 4],
+            [0, 1, 1, 0], [0, 1, 1, 1], [0, 1, 1, 3], [0, 1, 1, 4], [0, 2, 0, 1], [0, 2, 0, 3],
+            [0, 2, 0, 4], [0, 2, 1, 0], [0, 2, 1, 1], [0, 2, 1, 3], [0, 2, 1, 4], [1, 0, 0, 1],
+            [1, 0, 0, 2], [1, 0, 0, 3], [1, 0, 0, 4], [1, 0, 1, 0], [1, 0, 1, 1], [1, 0, 1, 2],
+            [1, 0, 1, 3], [1, 0, 1, 4], [1, 1, 0, 1], [1, 1, 0, 3], [1, 1, 0, 4], [1, 1, 1, 0],
+            [1, 1, 1, 1], [1, 1, 1, 3], [1, 1, 1, 4], [1, 2, 0, 1], [1, 2, 0, 3], [1, 2, 0, 4],
+            [1, 2, 1, 0], [1, 2, 1, 1], [1, 2, 1, 3], [1, 2, 1, 4], [2, 0, 0, 1], [2, 0, 0, 2],
+            [2, 0, 0, 3], [2, 0, 0, 4], [2, 0, 1, 0], [2, 0, 1, 1], [2, 0, 1, 2], [2, 0, 1, 3],
+            [2, 0, 1, 4], [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4], [2, 1, 1, 0], [2, 1, 1, 1],
+            [2, 1, 1, 3], [2, 1, 1, 4], [2, 2, 0, 1], [2, 2, 0, 3], [2, 2, 0, 4], [2, 2, 1, 0],
+            [2, 2, 1, 1], [2, 2, 1, 3], [2, 2, 1, 4], [3, 0, 0, 1], [3, 0, 0, 2], [3, 0, 0, 3],
+            [3, 0, 0, 4], [3, 0, 1, 0], [3, 0, 1, 1], [3, 0, 1, 2], [3, 0, 1, 3], [3, 0, 1, 4],
+            [3, 1, 0, 1], [3, 1, 0, 3], [3, 1, 0, 4], [3, 1, 1, 0], [3, 1, 1, 1], [3, 1, 1, 3],
+            [3, 1, 1, 4],
+        ],
+        variants: &[&[116, 117]],
+    },
+    Mark {
+        name: "flower sticker",
+        eyes: 5,
+        hair: false,
+        column: 1,
+        follows: 0,
+        row: 1,
+        lowest: 9,
+        sides: &[1, 2],
+        picture: &[b".A", b"ABA", b".A"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [0, 2, 0, 1], [0, 2, 0, 3], [0, 2, 0, 4], [1, 0, 0, 1], [1, 0, 0, 2],
+            [1, 0, 0, 3], [1, 0, 0, 4], [1, 1, 0, 1], [1, 1, 0, 3], [1, 1, 0, 4], [1, 2, 0, 1],
+            [1, 2, 0, 3], [1, 2, 0, 4], [2, 0, 0, 1], [2, 0, 0, 2], [2, 0, 0, 3], [2, 0, 0, 4],
+            [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4], [2, 2, 0, 1], [2, 2, 0, 3], [2, 2, 0, 4],
+            [3, 0, 0, 1], [3, 0, 0, 2], [3, 0, 0, 3], [3, 0, 0, 4], [3, 1, 0, 1], [3, 1, 0, 3],
+            [3, 1, 0, 4], [6, 0, 0, 1], [6, 0, 0, 3], [6, 0, 0, 4],
+        ],
+        variants: &[&[118, 45], &[119, 45], &[120, 1]],
+    },
+    Mark {
+        name: "heart sticker",
+        eyes: 5,
+        hair: false,
+        column: 1,
+        follows: 0,
+        row: 1,
+        lowest: 9,
+        sides: &[1, 2],
+        picture: &[b"A.A", b"AAA", b".A"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [0, 2, 0, 1], [0, 2, 0, 3], [0, 2, 0, 4], [1, 0, 0, 1], [1, 0, 0, 2],
+            [1, 0, 0, 3], [1, 0, 0, 4], [1, 1, 0, 1], [1, 1, 0, 3], [1, 1, 0, 4], [1, 2, 0, 1],
+            [1, 2, 0, 3], [1, 2, 0, 4], [2, 0, 0, 1], [2, 0, 0, 2], [2, 0, 0, 3], [2, 0, 0, 4],
+            [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4], [2, 2, 0, 1], [2, 2, 0, 3], [2, 2, 0, 4],
+            [3, 0, 0, 1], [3, 0, 0, 2], [3, 0, 0, 3], [3, 0, 0, 4], [3, 1, 0, 1], [3, 1, 0, 3],
+            [3, 1, 0, 4], [6, 0, 0, 1], [6, 0, 0, 3], [6, 0, 0, 4],
+        ],
+        variants: &[&[121], &[118], &[119]],
+    },
+    Mark {
+        name: "face paint",
+        eyes: 5,
+        hair: false,
+        column: 1,
+        follows: 1,
+        row: 1,
+        lowest: 10,
+        sides: &[0],
+        picture: &[b"AA", b"AA"],
+        looks: &[
+            [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 0, 4], [0, 1, 0, 1], [0, 1, 0, 3],
+            [0, 1, 0, 4], [1, 0, 0, 1], [1, 0, 0, 2], [1, 0, 0, 3], [1, 0, 0, 4], [1, 1, 0, 1],
+            [1, 1, 0, 3], [1, 1, 0, 4], [2, 0, 0, 1], [2, 0, 0, 2], [2, 0, 0, 3], [2, 0, 0, 4],
+            [2, 1, 0, 1], [2, 1, 0, 3], [2, 1, 0, 4], [3, 0, 0, 1], [3, 0, 0, 2], [3, 0, 0, 3],
+            [3, 0, 0, 4], [3, 1, 0, 1], [3, 1, 0, 3], [3, 1, 0, 4],
+        ],
+        variants: &[&[122], &[123], &[124]],
+    },
+];
+
 /// How many sets of designs there are.
-pub(crate) const NEWEST_SET: u32 = 2;
+pub(crate) const NEWEST_SET: u32 = 3;
 
 /// The set for a call that does not ask for one. It stays the same until a new major version.
 pub(crate) const DEFAULT_SET: u32 = 2;
 
 /// How many different Peeks there are.
-pub(crate) const COUNT: u32 = 413143319;
+pub(crate) const COUNT: u32 = 634146941;
 
 /// For each set, the chances of every pose, wear, head and eyes, out of 1,000.
-pub(crate) static CHANCES: [[&[u32]; 4]; 2] = [
+pub(crate) static CHANCES: [[&[u32]; 4]; 3] = [
     [&[907, 45, 45, 3], &[845, 120, 35], &[840, 160], &[879, 100, 1, 20]],
     [&[907, 45, 45, 3], &[845, 120, 35], &[840, 120, 40], &[879, 100, 1, 20]],
+    [&[908, 45, 45, 2], &[850, 120, 30], &[840, 120, 40], &[857, 100, 1, 20, 11, 11]],
 ];
 
 /// A block is one drawing in a range of colour pairs. They are in the order of their numbers.
-pub(crate) static BLOCKS: [Block; 456] = [
+pub(crate) static BLOCKS: [Block; 522] = [
     Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::Nothing, weight: 8, stars: 0, start: 0, faces: 11193, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 1, parts: [0, 0, 0, 0], extra: Extra::CatMouth, weight: 2, stars: 0, start: 1421511, faces: 2988, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 1, parts: [0, 0, 0, 1], extra: Extra::Nothing, weight: 8, stars: 1, start: 1800987, faces: 2952, first_pair: 0, pairs: 127, named: 115 },
@@ -1879,6 +2095,72 @@ pub(crate) static BLOCKS: [Block; 456] = [
     Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(1), weight: 2, stars: 4, start: 411082871, faces: 12480, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(2), weight: 2, stars: 4, start: 412667831, faces: 2496, first_pair: 0, pairs: 127, named: 115 },
     Block { set: 2, parts: [0, 0, 2, 3], extra: Extra::Dyed(3), weight: 1, stars: 4, start: 412984823, faces: 1248, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 0, 4], extra: Extra::Nothing, weight: 2, stars: 3, start: 413143319, faces: 29796, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 1, 4], extra: Extra::Nothing, weight: 2, stars: 4, start: 416927411, faces: 8316, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 4], extra: Extra::Dyed(0), weight: 6, stars: 5, start: 417983543, faces: 412560, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 4], extra: Extra::Dyed(1), weight: 2, stars: 5, start: 470378663, faces: 91680, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 4], extra: Extra::Dyed(2), weight: 2, stars: 5, start: 482022023, faces: 18336, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 4], extra: Extra::Dyed(3), weight: 1, stars: 5, start: 484350695, faces: 9168, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(3), weight: 2, stars: 4, start: 485515031, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(4), weight: 2, stars: 4, start: 486193973, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(5), weight: 2, stars: 4, start: 486872915, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(6), weight: 2, stars: 4, start: 487551857, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(7), weight: 2, stars: 4, start: 488230799, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(8), weight: 2, stars: 4, start: 488909741, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(9), weight: 2, stars: 4, start: 489588683, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(10), weight: 2, stars: 4, start: 489814997, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(24), weight: 2, stars: 4, start: 490493939, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 4], extra: Extra::Accessory(25), weight: 2, stars: 4, start: 491172881, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(11), weight: 2, stars: 6, start: 491399195, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(12), weight: 2, stars: 6, start: 492078137, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(13), weight: 2, stars: 6, start: 492757079, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(14), weight: 2, stars: 6, start: 492983393, faces: 3564, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(15), weight: 2, stars: 6, start: 493436021, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(16), weight: 2, stars: 6, start: 493662335, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(17), weight: 2, stars: 6, start: 494341277, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(18), weight: 2, stars: 6, start: 494567591, faces: 3564, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(19), weight: 2, stars: 6, start: 495020219, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(20), weight: 2, stars: 6, start: 495699161, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(21), weight: 2, stars: 6, start: 496378103, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(22), weight: 1, stars: 6, start: 497057045, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(23), weight: 1, stars: 6, start: 497283359, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(26), weight: 2, stars: 6, start: 497509673, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(27), weight: 2, stars: 6, start: 498188615, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(28), weight: 2, stars: 6, start: 498867557, faces: 1782, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 4], extra: Extra::Accessory(29), weight: 2, stars: 6, start: 499093871, faces: 5346, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 0, 5], extra: Extra::Nothing, weight: 2, stars: 3, start: 499772813, faces: 43992, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 1, 5], extra: Extra::Nothing, weight: 2, stars: 4, start: 505359797, faces: 15792, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 5], extra: Extra::Dyed(0), weight: 6, stars: 5, start: 507365381, faces: 609120, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 5], extra: Extra::Dyed(1), weight: 2, stars: 5, start: 584723621, faces: 135360, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 5], extra: Extra::Dyed(2), weight: 2, stars: 5, start: 601914341, faces: 27072, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 0, 2, 5], extra: Extra::Dyed(3), weight: 1, stars: 5, start: 605352485, faces: 13536, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(3), weight: 2, stars: 4, start: 607071557, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(4), weight: 2, stars: 4, start: 608360861, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(5), weight: 2, stars: 4, start: 609650165, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(6), weight: 2, stars: 4, start: 610939469, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(7), weight: 2, stars: 4, start: 612228773, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(8), weight: 2, stars: 4, start: 613518077, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(9), weight: 2, stars: 4, start: 614807381, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(10), weight: 2, stars: 4, start: 615237149, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(24), weight: 2, stars: 4, start: 616526453, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 1, 0, 5], extra: Extra::Accessory(25), weight: 2, stars: 4, start: 617815757, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(11), weight: 2, stars: 6, start: 618245525, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(12), weight: 2, stars: 6, start: 619534829, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(13), weight: 2, stars: 6, start: 620824133, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(14), weight: 2, stars: 6, start: 621253901, faces: 6768, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(15), weight: 2, stars: 6, start: 622113437, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(16), weight: 2, stars: 6, start: 622543205, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(17), weight: 2, stars: 6, start: 623832509, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(18), weight: 2, stars: 6, start: 624262277, faces: 6768, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(19), weight: 2, stars: 6, start: 625121813, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(20), weight: 2, stars: 6, start: 626411117, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(21), weight: 2, stars: 6, start: 627700421, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(22), weight: 1, stars: 6, start: 628989725, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(23), weight: 1, stars: 6, start: 629419493, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(26), weight: 2, stars: 6, start: 629849261, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(27), weight: 2, stars: 6, start: 631138565, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(28), weight: 2, stars: 6, start: 632427869, faces: 3384, first_pair: 0, pairs: 127, named: 115 },
+    Block { set: 3, parts: [0, 2, 0, 5], extra: Extra::Accessory(29), weight: 2, stars: 6, start: 632857637, faces: 10152, first_pair: 0, pairs: 127, named: 115 },
 ];
 
 /// Which way a Peek looks in.
@@ -1903,12 +2185,14 @@ pub static HEADS: [Part; 3] = [
     Part { name: "Dyed hair", chance: 40, stars: 2 },
 ];
 
-/// The kinds of eyes.
-pub static EYES: [Part; 4] = [
+/// The kinds of eyes, and what is around them.
+pub static EYES: [Part; 6] = [
     Part { name: "Both open", chance: 879, stars: 0 },
     Part { name: "Wink or twitch", chance: 100, stars: 1 },
     Part { name: "Boom", chance: 1, stars: 5 },
     Part { name: "UwU", chance: 20, stars: 2 },
+    Part { name: "Tears", chance: 0, stars: 3 },
+    Part { name: "Cheek sticker", chance: 0, stars: 3 },
 ];
 
 /// The ranks, from the most common to the rarest.
@@ -1921,7 +2205,7 @@ pub static RANKS: [Rank; 5] = [
 ];
 
 /// A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
-pub(crate) static WALKS: [Walk; 9] = [
+pub(crate) static WALKS: [Walk; 11] = [
     Walk { set: 1, rank: 0, first_pair: 0, pairs: 115, pair_step: 96, faces: 14181, face_step: 8764 },
     Walk { set: 1, rank: 1, first_pair: 0, pairs: 115, pair_step: 96, faces: 25050, face_step: 15487 },
     Walk { set: 1, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 70802, face_step: 43759 },
@@ -1931,10 +2215,13 @@ pub(crate) static WALKS: [Walk; 9] = [
     Walk { set: 2, rank: 2, first_pair: 0, pairs: 115, pair_step: 96, faces: 2307912, face_step: 1426369 },
     Walk { set: 2, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 559368, face_step: 345709 },
     Walk { set: 2, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 46104, face_step: 28495 },
+    Walk { set: 3, rank: 3, first_pair: 0, pairs: 115, pair_step: 96, faces: 232212, face_step: 143515 },
+    Walk { set: 3, rank: 4, first_pair: 0, pairs: 115, pair_step: 96, faces: 1507974, face_step: 931979 },
 ];
 
 /// For each set, how many of every 10,000 ids that count up get each rank.
-pub(crate) static QUOTAS: [[u32; 5]; 2] = [
+pub(crate) static QUOTAS: [[u32; 5]; 3] = [
     [5659, 2680, 1124, 486, 51],
     [5659, 2410, 1363, 517, 51],
+    [5556, 2377, 1364, 652, 51],
 ];

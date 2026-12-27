@@ -6,6 +6,7 @@ from collections.abc import Iterable, Sequence
 
 from . import _tables as _t
 from ._blocks import CAT_MOUTH, DYED_HAIR, NOTHING, Block
+from ._marks import Chosen, choose_mark, count_marks
 
 GRID = 12
 
@@ -33,7 +34,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     """Draws a Peek as 144 cells, row by row. The pair and the face are positions in the block.
 
     Each is an index into the colours: 0 hair, 1 face, 2 ink, 3 cheek, 4 tongue, and from 5 on the colours of the
-    accessory or the dye.
+    accessory or the dye, and then those of a tear or a sticker.
     """
     pose, _, head, sort = block.parts
     accessory = block.accessory
@@ -49,6 +50,9 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     side = digit(2) if pose == 1 else 0
     own: tuple[int, ...] = ()
     dye: list[int] = []
+    # With a tear or a sticker, that and its look are one digit.
+    choices = count_marks(block)
+    chosen: Chosen | None = None
     pair += block.first_pair
     over = _t.ACCESSORIES[accessory][1] if accessory >= 0 else 0
     if over:
@@ -70,14 +74,21 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         _body(cells, _t.CUTS[0 if ninja else digit(len(_t.CUTS))])
         variants = _t.ACCESSORIES[accessory][4]
         own = variants[digit(len(variants))]
-        looks = _NINJA_LOOKS if ninja else (_NEAR_LOOKS if stepping else _t.LOOKS)[sort]
-        eyes, gap, cheeks, mouth = looks[digit(len(looks))]
+        if choices:
+            chosen = choose_mark(sort, digit(choices))
+            look = chosen.look
+        else:
+            looks = _NINJA_LOOKS if ninja else (_NEAR_LOOKS if stepping else _t.LOOKS)[sort]
+            look = looks[digit(len(looks))]
+        eyes, gap, cheeks, mouth = look
         for i, colour in _PICTURES[accessory][0]:
             cells[i] = colour
         if ninja:
             _face(cells, 2 + gap, 9 - gap, 6, eyes, 0, 0)
         else:
             _face(cells, 2 + gap, 9 - gap, 7, eyes, cheeks, mouth)
+        if chosen:
+            _mark(cells, chosen, 7, len(own))
         if stepping:
             # two columns are outside the picture
             for i in range(0, len(cells), GRID):
@@ -96,7 +107,8 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         if accessory <= DYED_HAIR:
             way = DYED_HAIR - accessory
             pattern = digit(_t.DYED[way][1])
-            top, least = _body(cells, _FOR_DYE[digit(len(_FOR_DYE))]), 0
+            shapes = _t.CUTS if choices else _FOR_DYE
+            top, least = _body(cells, shapes[digit(len(shapes))]), 0
             which = digit(4)
             dyed = _dyed(way, pattern, top)
             _put(cells, dyed, 5)
@@ -107,19 +119,28 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             dye = [_t.DYES[dyes[which]]]
         elif head:
             i = digit(len(_t.HEAD_SHAPES[1]))
-            down = digit(3)
+            down = digit(2 if choices else 3)
             top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
             least = 0 if i < _t.FIRST_HIGH_HEAD else down + 4
         else:
-            haircuts = _FOR_CATS if accessory == CAT_MOUTH else _HAIRCUTS[sort]
+            haircuts = _FOR_DYE if choices else _FOR_CATS if accessory == CAT_MOUTH else _HAIRCUTS[sort]
             top, least = _body(cells, haircuts[digit(len(haircuts))]), 0
-        looks = _t.LOOKS[sort] if head else _CAT_LOOKS if accessory == CAT_MOUTH else _FLAT_LOOKS[sort]
-        eyes, gap, cheeks, mouth = looks[digit(len(looks))]
+        if choices:
+            chosen = choose_mark(sort, digit(choices))
+            look = chosen.look
+        else:
+            looks = _t.LOOKS[sort] if head else _CAT_LOOKS if accessory == CAT_MOUTH else _FLAT_LOOKS[sort]
+            look = looks[digit(len(looks))]
+        eyes, gap, cheeks, mouth = look
         a, b = 2 + gap, 9 - gap
         # The first row below the hair where the eyes fit. Smiling ones and UwU are wider.
         inside = 2 if eyes in (6, 8) else 1
         y = max(least, *top[a - 1 : a + inside], *top[b + 1 - inside : b + 2]) + 1
+        if chosen:  # they need all of the face below the hair
+            y = max(max(top[1:11]) + 1, top[0], top[11])
         _face(cells, a, b, y, eyes, cheeks, mouth)
+        if chosen:
+            _mark(cells, chosen, y, len(dye))
 
     if pose == 1:
         # rolled onto one side or the other
@@ -137,11 +158,11 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             _mirror(cells)
 
     colours = list(_t.COLOURS[pair])
-    for track in own:
-        # one colour for everyone, or one per pair
-        each = _t.TRACKS[track]
-        colours.append(each[0 if len(each) == 1 else pair])
-    return colours + dye, cells
+    tracks = [_t.TRACKS[track] for track in (*own, *(chosen.tracks if chosen else ()))]
+    # one colour for everyone, or one per pair
+    more = [each[0 if len(each) == 1 else pair] for each in tracks]
+    colours += more[: len(own)] + dye + more[len(own) :]
+    return colours, cells
 
 
 def _body(cells: bytearray, shape: str, down: int = 0) -> list[int]:
@@ -167,6 +188,24 @@ def _dyed(way: int, pattern: int, top: list[int]) -> list[int]:
     if way == 2:  # half
         return [y * GRID + x for x in range(6 * pattern, 6 * pattern + 6) for y in range(top[x])]
     return [y * GRID + x for x, end in enumerate(top) for y in range(end - (2 if end > 4 else 1), end)]
+
+
+def _mark(cells: bytearray, chosen: Chosen, y: int, first: int) -> None:
+    """Puts a tear or a sticker on a face with its eyes at row y.
+
+    `first` is how many colours there are before its own, after the five of every Peek.
+    """
+    mark, (eyes, gap, _, _), _, side = chosen
+    left = mark.column + (gap if mark.follows else 0) + (mark.follows > 1 and eyes in (1, 2))
+    top = min(y + (1 if eyes in (0, 2) else 2) + mark.row, mark.lowest)
+    if mark.hair and any(cells[row * GRID + x] == 5 for row in range(3) for x in range(7, GRID)):
+        side = 1  # there is dye where it would be
+    for right in (False, True) if side == 0 else (side == 2,):
+        for j, row in enumerate(mark.picture):
+            for i, letter in enumerate(row):
+                if letter != ".":
+                    x = GRID - 1 - left - i if right else left + i
+                    _put(cells, ((top + j) * GRID + x,), ord(letter) - ord("A") + 5 + first)
 
 
 def _face(cells: bytearray, a: int, b: int, y: int, eyes: int, cheeks: int, mouth: int) -> None:

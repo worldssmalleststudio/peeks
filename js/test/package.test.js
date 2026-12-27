@@ -26,8 +26,8 @@ const read = (name) => readFileSync(join(root, name), 'utf8');
 // With a little room. If new drawings need more, raise the limits in the same change.
 test('the package stays small', (t) => {
   t.diagnostic(`${size} bytes to download, ${unpackedSize} unpacked`);
-  assert.ok(size <= 23_500, `${size} bytes to download`);
-  assert.ok(unpackedSize <= 58_000, `${unpackedSize} bytes unpacked`);
+  assert.ok(size <= 24_500, `${size} bytes to download`);
+  assert.ok(unpackedSize <= 60_500, `${unpackedSize} bytes unpacked`);
 });
 
 test('it has the licences, the README and the entry points, and no types of what is inside', () => {
@@ -51,7 +51,7 @@ test('only the file that moves things is for the browser alone', () => {
 const NAMES = {
   index: [
     'EYES', 'HEADS', 'NEWEST_SET', 'PAIRS', 'PEEK_COUNT', 'POSES', 'RANKS', 'WEAR', 'candidates', 'isPeekNumber', 'nextFree',
-    'pairOf', 'pairsOf', 'partsOf', 'peekDataUrl', 'peekEdge', 'peekNumber', 'peekNumberFromId', 'peekPixels', 'peekSvg',
+    'onFace', 'pairOf', 'pairsOf', 'partsOf', 'peekDataUrl', 'peekEdge', 'peekNumber', 'peekNumberFromId', 'peekPixels', 'peekSvg',
     'rankOf', 'setFor', 'starsOf', 'wears', 'withPair',
   ],
   motion: [

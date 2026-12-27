@@ -1,7 +1,7 @@
 import { valueAt } from './packed.js';
 import {
-  ACCESSORY_NAMES, BLOCK_FACES, BLOCK_PARTS, BLOCK_RUNS, BLOCK_THINGS, BLOCK_WEIGHTS, DYED_NAMES, EYES, HEADS, PEEK_COUNT,
-  POSES, POSE_TIMES, VARIANTS, WEAR, type Part,
+  BLOCK_FACES, BLOCK_PARTS, BLOCK_RUNS, BLOCK_THINGS, BLOCK_WEIGHTS, EYES, HEADS, PEEK_COUNT, POSES, POSE_TIMES, VARIANTS,
+  WEAR, type Part,
 } from './tables.js';
 
 /** One drawing in a range of colour pairs. A number in it is `start + (pair - firstPair) * faces + face`. */
@@ -83,12 +83,6 @@ export interface Parts {
 export function partsOf(n: number): Parts {
   const { pose, wear, head, eyes } = blockOf(n);
   return { pose: POSES[pose]!, wear: WEAR[wear]!, head: HEADS[head]!, eyes: EYES[eyes]! };
-}
-
-/** What a Peek wears, for example `'crown'`, or how its hair is dyed, or `null` for nothing. Colours do not matter. */
-export function wears(n: number): string | null {
-  const { accessory } = blockOf(n);
-  return ACCESSORY_NAMES[accessory] ?? DYED_NAMES[DYED_HAIR - accessory] ?? null;
 }
 
 /** The edge of the picture that a Peek comes in from. */

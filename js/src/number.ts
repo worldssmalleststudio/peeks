@@ -62,6 +62,7 @@ export function peekNumber(text: string, set: number = DEFAULT_SET): number {
   if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
   if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
   if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
+  if (eyes > 3 && pose) eyes = 0; // tears and stickers are for a Peek that just looks in
   const blocks = BLOCKS.filter(
     (b) => b.pose === pose && b.wear === wear && b.head === head && b.eyes === eyes && b.set <= set,
   );
