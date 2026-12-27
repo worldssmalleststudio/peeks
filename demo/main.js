@@ -1,4 +1,6 @@
-import { PAIRS, PEEK_COUNT, pairOf, peekDataUrl, peekNumber, peekPixels, peekSvg, withPair } from 'peeks';
+import {
+  PAIRS, PEEK_COUNT, pairOf, peekDataUrl, peekNumber, peekPixels, peekSvg, withPair,
+} from '@worldssmalleststudio/peeks';
 
 const $ = (id) => document.getElementById(id);
 const say = (n) => n.toLocaleString('en');

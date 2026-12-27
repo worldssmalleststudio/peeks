@@ -4,11 +4,11 @@ A little pixel face for every person, made from their email or user id. There ar
 [in Rust and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
-npm install peeks
+npm install @worldssmalleststudio/peeks
 ```
 
 ```js
-import { peekNumber, peekSvg } from 'peeks';
+import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('mia@example.com'); // 2037004
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
@@ -43,7 +43,7 @@ positions.
 ## React
 
 ```jsx
-import { Peek } from 'peeks/react';
+import { Peek } from '@worldssmalleststudio/peeks/react';
 
 <Peek name={user.email} />                    {/* decoration, next to a name */}
 <Peek name={user.email} title={user.name} />  {/* on its own */}
@@ -60,7 +60,7 @@ A number that does not exist throws a `RangeError`, and in React that can take t
 package also throws for the numbers of a newer set. So check a number that you did not make yourself:
 
 ```jsx
-import { isPeekNumber } from 'peeks';
+import { isPeekNumber } from '@worldssmalleststudio/peeks';
 
 {isPeekNumber(user.peek) ? <Peek number={user.peek} /> : <Initials user={user} />}
 ```
@@ -85,7 +85,7 @@ function Row({ user }) {
 ## Motion
 
 ```js
-import { movePeek } from 'peeks/motion';
+import { movePeek } from '@worldssmalleststudio/peeks/motion';
 
 const motion = movePeek(document.querySelector('canvas'), number); // slides in, and hops when pointed at
 motion.change(other); // ducks, and comes back as the other one
@@ -102,7 +102,7 @@ Nothing runs while nothing moves. People who prefer reduced motion see the finis
 ## Letting people choose colours
 
 ```js
-import { pairsOf, withPair } from 'peeks';
+import { pairsOf, withPair } from '@worldssmalleststudio/peeks';
 
 const choices = pairsOf(number).map((pair) => withPair(number, pair));
 ```

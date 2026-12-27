@@ -1,5 +1,5 @@
 {
-  "name": "peeks",
+  "name": "@worldssmalleststudio/peeks",
   "version": "0.1.0",
   "description": "A little pixel face for every person, made from their email or user id. The same on the web, in Rust and in Python.",
   "homepage": "https://github.com/worldssmalleststudio/peeks#readme",
@@ -16,6 +16,7 @@
     "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" }
   },
   "files": ["dist", "LICENSE-MIT", "LICENSE-APACHE"],
+  "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsc",
     "prepack": "npm run build",

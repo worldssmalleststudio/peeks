@@ -15,18 +15,18 @@ also where the screen is scaled to 125%. [How native apps avoid that](rust/READM
 ## Web
 
 ```sh
-npm install peeks
+npm install @worldssmalleststudio/peeks
 ```
 
 ```js
-import { peekNumber, peekSvg } from 'peeks';
+import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
 const number = peekNumber('mia@example.com'); // 2037004
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
 ```jsx
-import { Peek } from 'peeks/react';
+import { Peek } from '@worldssmalleststudio/peeks/react';
 
 <Peek name="mia@example.com" size={48} style={{ borderRadius: 8 }} motion />
 ```
@@ -74,7 +74,7 @@ If nobody may share, save the number with the user and draw from that. An ordina
 someone signs up, ask for the next free one:
 
 ```js
-import { nextFree, peekNumber } from 'peeks';
+import { nextFree, peekNumber } from '@worldssmalleststudio/peeks';
 
 async function givePeek(user) {
   while (true) {
@@ -173,7 +173,7 @@ people keep their face depends on what your app remembers, best first:
    people the newest. `setFor` works it out from the day somebody joined and the days your own app upgraded:
 
    ```js
-   import { peekNumber, setFor } from 'peeks';
+   import { peekNumber, setFor } from '@worldssmalleststudio/peeks';
 
    const UPGRADES = ['2027-01-01']; // the day this app started with set 2, and later the day it went over to set 3
    const number = peekNumber(user.email, setFor(user.joined, UPGRADES));

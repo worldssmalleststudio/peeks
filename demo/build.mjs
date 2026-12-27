@@ -10,7 +10,7 @@ const { buildSync } = createRequire(new URL('../js/package.json', import.meta.ur
 
 const script = buildSync({
   entryPoints: [here('main.js')],
-  alias: { peeks: here('../js/dist/index.js') },
+  alias: { '@worldssmalleststudio/peeks': here('../js/dist/index.js') },
   bundle: true,
   minify: true,
   format: 'iife',
