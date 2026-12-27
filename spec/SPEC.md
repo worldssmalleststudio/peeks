@@ -3,10 +3,9 @@
 This is all you need to draw the same Peeks in another language. The tables are in [`tables.json`](tables.json), and names
 `like this` below are keys in it. Check your work against [`vectors.json`](vectors.json).
 
-**Nothing is released yet, and numbers may still change.** After that, designs come in sets. A **block** is one drawing in a
-range of colour pairs, and it has a range of numbers of its own. A block of a released set never moves and never looks
-different, and the chances of the set stay the same. New designs, and new colours for old ones, are blocks of a new set, with
-numbers after all the others. So everybody keeps their face.
+Designs come in sets. A **block** is one drawing in a range of colour pairs, and it has a range of numbers of its own. A block
+of a released set never moves and never looks different, and the chances of the set stay the same. New designs, and new
+colours for old ones, are blocks of a new set, with numbers after all the others. So everybody keeps their face.
 
 All arithmetic is on whole numbers. `/` rounds down and `%` is the remainder. Lists count from 0.
 

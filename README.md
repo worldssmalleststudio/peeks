@@ -12,9 +12,11 @@ A little pixel face for every person, made from their email or user id.
 A Peek is 12 by 12 squares, so use sizes like 24, 36 and 48. In between, some squares come out wider than others, and
 also where the screen is scaled to 125%. [How native apps avoid that](rust/README.md#in-a-native-app).
 
-The packages are not on npm, crates.io and PyPI yet.
-
 ## Web
+
+```sh
+npm install peeks
+```
 
 ```js
 import { peekNumber, peekSvg } from 'peeks';
@@ -33,6 +35,10 @@ More in [js/README.md](js/README.md).
 
 ## Rust
 
+```sh
+cargo add peeks
+```
+
 ```rust
 use peeks::{Peek, Svg};
 
@@ -44,6 +50,10 @@ let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 More in [rust/README.md](rust/README.md).
 
 ## Python
+
+```sh
+pip install peeks
+```
 
 ```python
 from peeks import Peek
@@ -193,8 +203,6 @@ Set 2 is what you get when you do not say which. For only the designs of set 1, 
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
 
 About one text in six gets another face in the other set, so choose one before people have a face.
-
-Until the first release, faces may still change.
 
 ## Working on Peeks
 

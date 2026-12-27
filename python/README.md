@@ -3,6 +3,10 @@
 A little pixel face for every person, made from their email or user id. There are 413,143,319 of them, the same in Python,
 [on the web and in Rust](https://github.com/worldssmalleststudio/peeks).
 
+```sh
+pip install peeks
+```
+
 ```python
 from peeks import Peek
 
