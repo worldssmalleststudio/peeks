@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { NEWEST_SET, PEEK_COUNT, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg } from '../dist/index.js';
 import * as motion from '../dist/motion.js';
-import { BLOCKS, EDGES, FULL, describe, facesOf, fnv, framesDigest, picture, walk } from './helpers.js';
+import { BLOCKS, EDGES, FULL, describe, facesOf, fnv, framesDigest, picture, walk, timelines } from './helpers.js';
 
 const vectors = JSON.parse(readFileSync(new URL('../../spec/vectors.json', import.meta.url), 'utf8'));
 
@@ -49,7 +49,8 @@ test('order of free numbers', async () => {
 });
 
 test('edges, frames and timing', () => {
-  const { timing, edges, frames, digest } = vectors.motion;
+  const { timing, slides, hop, edges, frames, digest } = vectors.motion;
+  assert.deepEqual({ slides, hop }, timelines());
   for (const [name, value] of Object.entries(timing)) assert.equal(motion[name], value, name);
   assert.equal(fnv(facesOf(1).map((n) => EDGES.indexOf(peekEdge(n)))), edges);
   for (const { number, edge, offset, key, rows } of frames) {

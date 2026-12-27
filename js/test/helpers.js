@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PEEK_COUNT, RANKS, partsOf, peekPixels, rankOf, starsOf, wears } from '../dist/index.js';
-import { peekFrame } from '../dist/motion.js';
+import { peekFrame, peekMotion } from '../dist/motion.js';
 
 export const EDGES = ['bottom', 'top', 'left', 'right'];
 
@@ -120,3 +120,29 @@ export function framesDigest(numbers) {
   const offsets = Array.from({ length: 29 }, (_, i) => i - 14);
   return digestOf(numbers.flatMap((n) => offsets.map((offset) => colours(n, offset))));
 }
+
+/** What a Peek does when it looks every millisecond: the times at which its offset changes, and the new offsets. */
+export function timeline(start) {
+  const { matchMedia, requestAnimationFrame } = globalThis;
+  let now = 0;
+  let next;
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.requestAnimationFrame = (frame) => (next = frame);
+  performance.now = () => now;
+  const seen = [];
+  start(peekMotion(0, (_, offset) => seen.push([now, offset])));
+  for (; next; now++) {
+    const frame = next;
+    next = undefined;
+    frame(now);
+  }
+  delete performance.now; // the real one is on its prototype
+  Object.assign(globalThis, { matchMedia, requestAnimationFrame });
+  return seen;
+}
+
+/** Sliding in from some offsets, and a hop. */
+export const timelines = () => ({
+  slides: [12, 7, 1].map((from) => ({ from, changes: timeline((motion) => motion.slideIn(0, from)) })),
+  hop: timeline((motion) => motion.hop()),
+});

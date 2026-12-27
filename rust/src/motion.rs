@@ -11,8 +11,7 @@ use alloc::vec::Vec;
 pub const HIDDEN: i32 = GRID as i32;
 /// Sliding in takes this many milliseconds, and [`SLIDE_MS_PER_PIXEL`] more for every pixel.
 ///
-/// With `u` going from -1 to 0 in that time and `s` for [`SLIDE_OVERSHOOT`], the offset is where
-/// it started times `-((s + 1) * u * u * u + s * u * u)`.
+/// [`slide`] gives the offset.
 pub const SLIDE_MS: u32 = 170;
 /// See [`SLIDE_MS`].
 pub const SLIDE_MS_PER_PIXEL: u32 = 24;
@@ -20,8 +19,42 @@ pub const SLIDE_MS_PER_PIXEL: u32 = 24;
 pub const SLIDE_OVERSHOOT: f64 = 2.1;
 /// Going back behind the edge. With `t` going from 0 to 1, the offset is `12 * t * t`.
 pub const DUCK_MS: u32 = 150;
-/// A hop has offset -1 for the first half of this, and 0 for the other.
+/// A hop has offset -1 for the first half of this, and 0 for the other. [`hop`] gives the offset.
 pub const HOP_MS: u32 = 260;
+
+/// The offset of a Peek that slides in, so many milliseconds after it started at the offset `from`,
+/// which is usually [`HIDDEN`]. It goes a little below 0 on the way, so 0 alone does not mean that
+/// it is over. That is after `SLIDE_MS + from * SLIDE_MS_PER_PIXEL` milliseconds.
+pub fn slide(from: i32, ms: u32) -> i32 {
+    let total = f64::from(SLIDE_MS) + f64::from(from) * f64::from(SLIDE_MS_PER_PIXEL);
+    let ms = f64::from(ms);
+    if ms >= total {
+        return 0;
+    }
+    let (u, s) = (ms / total - 1.0, SLIDE_OVERSHOOT);
+    round(-f64::from(from) * ((s + 1.0) * u * u * u + s * u * u))
+}
+
+/// The offset of a Peek that hops, so many milliseconds after it started. It rests at 0 after half
+/// of [`HOP_MS`].
+pub fn hop(ms: u32) -> i32 {
+    if ms < HOP_MS / 2 {
+        -1
+    } else {
+        0
+    }
+}
+
+/// To the nearest whole number, and up from the middle, as in JavaScript. `f64::round` needs std.
+fn round(value: f64) -> i32 {
+    let up = value + 0.5;
+    let whole = up as i32; // towards 0
+    if f64::from(whole) > up {
+        whole - 1
+    } else {
+        whole
+    }
+}
 
 /// The edge of the picture that a Peek comes in from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

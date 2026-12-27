@@ -286,3 +286,5 @@ The timing is in `vectors.json`, under `motion`. Offsets are always rounded to w
 - **Duck** from offset `f`: takes `DUCK_MS`. With `t` going from 0 to 1, the offset is `f + (12 - f) * t²`. A change of Peek
   ducks, and then slides in as the new one.
 - **Hop**: offset -1 for the first half of `HOP_MS`, then 0.
+
+`slides` and `hop` there have the milliseconds at which the offset changes, and what it changes to.

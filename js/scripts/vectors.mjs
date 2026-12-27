@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { NEWEST_SET, PEEK_COUNT, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
 import * as motion from '../dist/motion.js';
-import { BLOCKS, EDGES, SETS, describe, facesOf, fnv, framesDigest, picture, walk } from '../test/helpers.js';
+import { BLOCKS, EDGES, SETS, describe, facesOf, fnv, framesDigest, picture, timelines, walk } from '../test/helpers.js';
 
 const own = peekNumber('mia@example.com', 1);
 const sets = Array.from({ length: NEWEST_SET }, (_, i) => i + 1);
@@ -106,10 +106,10 @@ const frames = EDGES.flatMap((edge) =>
   }),
 );
 const digest = framesDigest(first.map((block) => pictures[BLOCKS.indexOf(block)].number));
-const moving = { timing, edges, frames, digest };
+const moving = { timing, ...timelines(), edges, frames, digest };
 
 const file = { count: PEEK_COUNT, inputs, ids, pictures, svg, scaled, next, motion: moving };
 writeFileSync(
   new URL('../../spec/vectors.json', import.meta.url),
-  JSON.stringify(file, null, 1).replace(/\[[\s\d,]+\]/g, (list) => list.replace(/\s+/g, ' ').replace(/ ?([[\]]) ?/g, '$1')) + '\n',
+  JSON.stringify(file, null, 1).replace(/\[[\s\d,-]+\]/g, (list) => list.replace(/\s+/g, ' ').replace(/ ?([[\]]) ?/g, '$1')) + '\n',
 );

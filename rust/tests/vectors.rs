@@ -20,9 +20,17 @@ struct Vectors {
 #[derive(Deserialize)]
 struct Motion {
     timing: BTreeMap<String, f64>,
+    slides: Vec<Slide>,
+    hop: Vec<(u32, i32)>,
     edges: String,
     frames: Vec<Frame>,
     digest: String,
+}
+
+#[derive(Deserialize)]
+struct Slide {
+    from: i32,
+    changes: Vec<(u32, i32)>,
 }
 
 #[derive(Deserialize)]
@@ -461,6 +469,34 @@ fn edges_frames_and_timing() {
         assert_eq!(peek(0).frame(far), peek(0).frame(far.signum() * 12));
     }
     assert_eq!(peek(0).edge(), Edge::Bottom);
+}
+
+/// When the offset changes, and what it changes to.
+fn changes(offset_at: impl Fn(u32) -> i32) -> Vec<(u32, i32)> {
+    let mut all: Vec<_> = (0..1000).map(|ms| (ms, offset_at(ms))).collect();
+    all.dedup_by_key(|&mut (_, offset)| offset);
+    all
+}
+
+#[test]
+fn slides_and_hops_like_the_web_package() {
+    let v = vectors().motion;
+    for case in v.slides {
+        assert_eq!(changes(|ms| motion::slide(case.from, ms)), case.changes);
+    }
+    assert_eq!(changes(motion::hop), v.hop);
+
+    let slide = |ms| motion::slide(motion::HIDDEN, ms);
+    let end = motion::SLIDE_MS + 12 * motion::SLIDE_MS_PER_PIXEL;
+    assert_eq!([slide(0), slide(end), slide(u32::MAX)], [12, 0, 0]);
+    assert_eq!((0..end).map(slide).min(), Some(-2), "past its place");
+    assert_eq!([0, 129, 130, u32::MAX].map(motion::hop), [-1, -1, 0, 0]);
+    for ms in [0, 100, u32::MAX] {
+        assert_eq!(motion::slide(0, ms), 0);
+        for far in [i32::MIN, i32::MAX] {
+            motion::slide(far, ms); // does not panic
+        }
+    }
 }
 
 #[test]
