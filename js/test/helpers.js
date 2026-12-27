@@ -147,3 +147,14 @@ export const timelines = () => ({
   slides: [12, 7, 1].map((from) => ({ from, changes: timeline((motion) => motion.slideIn(0, from)) })),
   hop: timeline((motion) => motion.hop()),
 });
+
+/** From black, 0, to white, 1. */
+const brightness = (css) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** How far two colours are apart in brightness, as WCAG has it. */
+export const contrast = (a, b) => {
+  const [low, high] = [brightness(a), brightness(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+};
