@@ -25,7 +25,7 @@ const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length
 const WEAR_SAY = { wizard: 'a wizard hat', party: 'a party hat', cowboy: 'a cowboy hat', tophat: 'a top hat', propeller: 'a propeller cap', flowers: 'flowers', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', glasses3d: '3D glasses', patch: 'an eye patch', 'upside-down shoe': 'an upside-down shoe', 'classic shades': 'classic shades', aviators: 'aviators', 'round glasses': 'round glasses', 'ski goggles': 'ski goggles' };
 const DYE_SAY = { 'dyed half': 'hair in two colours', 'dyed tips': 'dyed tips' };
 const NO_EYES = new Set(['shades', 'glasses3d', 'classic shades', 'aviators', 'round glasses', 'ski goggles']);
-const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes'];
+const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes', 'tears', 'a sticker on the cheek'];
 function why(n) {
   const k = kindOf(n);
   const bits = [['Facing front', 'Turned sideways', 'Hanging upside down', 'Stepping in from the side'][k.p]];
@@ -678,7 +678,7 @@ function ensureTiers() {
 onSeen($('ranks'), ensureTiers, '400px 0px');
 onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.forEach((v, i) => v.pop(undefined, 12, t * 90 + i * (t ? 40 : 14)))); }, '-20% 0px');
 
-/* Four rolls. One plain face, with one thing changed at a time. */
+/* Four rolls. One plain face, with one thing changed at a time. What only later sets have comes last, with no chance here. */
 const ROLLS = [
   ['Which way in', POSES, [5553, 8953387, 22390107, 29107676]],
   ['Wearing', WEAR, [5553, 42757682, 43822202]],
@@ -686,10 +686,10 @@ const ROLLS = [
   ['Eyes', EYES, [5553, 1802358, 2175907, 2188096]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
-  const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', list.length);
+  const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', faces.length);
   const h = document.createElement('h3'); h.textContent = title; g.append(h);
   const row = document.createElement('div'); row.className = 'roll-row'; g.append(row);
-  const items = list.map((x, i) => {
+  const items = list.filter((x) => x.chance).map((x, i) => {
     const el = document.createElement('div'); el.className = 'opt';
     const c = tile(), v = new View(c);
     const b = document.createElement('b'); b.textContent = x.name;
