@@ -669,8 +669,8 @@ const API = {
       ['peek.rank()', 'usize', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars()', 'u32', 'How many stars it has. They decide the rank.'],
       ['peek.parts()', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`.'],
-      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`, or how its hair is dyed, like `"dyed tips"`. If neither, the same as `on_face`.'],
-      ['peek.on_face()', 'Option<&str>', 'Its tears or sticker, like `"big tear"`. These come with set 3.'],
+      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`, or how its hair is dyed or taped, like `"dyed tips"`. If neither, the same as `on_face`.'],
+      ['peek.on_face()', 'Option<&str>', 'Its tears, sticker or muffler, like `"big tear"`. These come with set 3.'],
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
@@ -710,8 +710,8 @@ const API = {
       ['rankOf(number)', 'number', 'Which rank a Peek has, as a position in `RANKS`.'],
       ['starsOf(number)', 'number', 'How many stars a Peek has. They decide the rank.'],
       ['partsOf(number)', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`, each `{ name, chance, stars }`.'],
-      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`, or how its hair is dyed, like `'dyed tips'`. If neither, the same as `onFace`."],
-      ['onFace(number)', 'string | null', "Its tears or sticker, like `'big tear'`. These come with set 3."],
+      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`, or how its hair is dyed or taped, like `'dyed tips'`. If neither, the same as `onFace`."],
+      ['onFace(number)', 'string | null', "Its tears, sticker or muffler, like `'big tear'`. These come with set 3."],
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
@@ -768,8 +768,8 @@ const API = {
       ['peek.rank', 'int', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars', 'int', 'How many stars it has. They decide the rank.'],
       ['peek.parts', 'Parts', 'Its four parts: `pose`, `wear`, `head` and `eyes`.'],
-      ['peek.wears', 'str | None', 'What it wears, like `"crown"`, or how its hair is dyed, like `"dyed tips"`. If neither, the same as `on_face`.'],
-      ['peek.on_face', 'str | None', 'Its tears or sticker, like `"big tear"`. These come with set 3.'],
+      ['peek.wears', 'str | None', 'What it wears, like `"crown"`, or how its hair is dyed or taped, like `"dyed tips"`. If neither, the same as `on_face`.'],
+      ['peek.on_face', 'str | None', 'Its tears, sticker or muffler, like `"big tear"`. These come with set 3.'],
       ['POSES, WEAR, HEADS, EYES', '', 'All the choices for each part: `name`, `chance` and `stars`.'],
     ]],
     ['Find a free one', [
