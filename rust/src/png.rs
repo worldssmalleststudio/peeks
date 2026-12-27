@@ -1,6 +1,6 @@
 //! From a number to a PNG file.
-use crate::draw::{cell_at, GRID};
-use crate::{rgb, Peek};
+use crate::draw::cell_at;
+use crate::{rgb, Peek, GRID};
 use alloc::vec::Vec;
 
 impl Peek {

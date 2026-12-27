@@ -2,12 +2,11 @@
 //!
 //! The offset is the one [`Peek::frame`] takes. It only changes in whole pixels: round it, and draw
 //! again when it changes.
-use crate::draw::GRID;
 use crate::tables::COLOURS;
-use crate::{rgba, Peek};
+use crate::{rgba, Peek, GRID};
 
 /// At this offset only hair is left.
-pub const HIDDEN: i32 = 12;
+pub const HIDDEN: i32 = GRID as i32;
 /// Sliding in takes this many milliseconds, and [`SLIDE_MS_PER_PIXEL`] more for every pixel.
 ///
 /// With `u` going from -1 to 0 in that time and `s` for [`SLIDE_OVERSHOOT`], the offset is where
@@ -52,7 +51,7 @@ impl Peek {
     pub fn frame(self, offset: i32) -> [[u8; 4]; 144] {
         let pixels = self.pixels();
         let hair = rgba(COLOURS[self.pair() as usize][0]);
-        let offset = offset.clamp(-12, 12);
+        let offset = offset.clamp(-HIDDEN, HIDDEN);
         let (dx, dy) = match self.edge() {
             Edge::Bottom => (0, -offset),
             Edge::Top => (0, offset),
@@ -62,7 +61,8 @@ impl Peek {
         core::array::from_fn(|i| {
             let (x, y) = ((i % GRID) as i32 + dx, (i / GRID) as i32 + dy);
             // Further in than its place, the row at the edge goes on.
-            let (inside_x, inside_y) = (x.clamp(0, 11), y.clamp(0, 11));
+            let last = GRID as i32 - 1;
+            let (inside_x, inside_y) = (x.clamp(0, last), y.clamp(0, last));
             if offset > 0 && (x, y) != (inside_x, inside_y) {
                 hair
             } else {

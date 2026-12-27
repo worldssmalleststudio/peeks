@@ -3,10 +3,8 @@ use crate::tables::{
     ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS,
     MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
 };
-use crate::{rgba, Extra, Over, Peek, Track};
+use crate::{rgba, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
-
-pub(crate) const GRID: usize = 12;
 
 /// Eyes, gap, cheeks and mouth.
 type Look = [usize; 4];
@@ -169,9 +167,9 @@ impl Peek {
                 for (i, c) in cells.0.into_iter().enumerate() {
                     let (x, y) = (i % GRID, i / GRID);
                     if side == 1 {
-                        cells.set(y, 11 - x, c);
+                        cells.set(y, GRID - 1 - x, c);
                     } else {
-                        cells.set(11 - y, x, c);
+                        cells.set(GRID - 1 - y, x, c);
                     }
                 }
             }

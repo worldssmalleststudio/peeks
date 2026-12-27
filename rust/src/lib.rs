@@ -31,6 +31,10 @@ pub const NEWEST_SET: u32 = tables::NEWEST_SET;
 /// The set of designs that [`Peek::of`] uses. It stays the same until a new major version.
 pub const DEFAULT_SET: u32 = tables::DEFAULT_SET;
 
+/// How many squares a Peek is wide and high. [`Peek::pixels`] and [`Peek::frame`] give that many rows
+/// of that many pixels.
+pub const GRID: usize = 12;
+
 /// How many different Peeks there are. Valid numbers are `0..COUNT`.
 pub const COUNT: u32 = tables::COUNT;
 

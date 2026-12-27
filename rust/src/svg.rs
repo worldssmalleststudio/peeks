@@ -1,6 +1,5 @@
 //! From a number to an SVG.
-use crate::draw::GRID;
-use crate::Peek;
+use crate::{Peek, GRID};
 use alloc::string::String;
 use core::fmt::Write;
 
