@@ -54,7 +54,7 @@
 .block .cmd code { font-size: clamp(14px, 0.86vw, 17px); font-weight: 600; }
 .block .src { padding: 22px 20px 26px; }
 .block .src pre { font-size: clamp(14px, 0.86vw, 17px); padding-right: 0; } .block .src code { font-size: 1em; font-weight: 400; }
-.block .src .act { top: 12px; }
+@media (min-width: 561px) { .block .src .act { top: 12px; } }
 /* no room beside the code: the button gets a row of its own */
 @media (min-width: 561px) and (max-width: 1760px) { .block .src { padding-top: 52px; } }
 .pairs + .block, #cdn .block { margin-top: 28px; }
