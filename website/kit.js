@@ -236,5 +236,7 @@ try {
   else if (document.readyState === 'complete') askStars();
   else addEventListener('load', askStars, { once: true });
 } catch { /* the Peeks do not wait for a number */ }
+/* Safari on an iPhone shows :active looks only on a page that listens for touches. */
+document.addEventListener('touchstart', () => {}, { passive: true });
 return { CDN, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();
