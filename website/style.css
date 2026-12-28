@@ -31,7 +31,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
-/* one notched corner, the same bite the studio mark has */
+/* one notched corner */
 .key, .field, .field::before, .star::before, .star::after { clip-path: polygon(0 0, calc(100% - var(--notch)) 0, calc(100% - var(--notch)) var(--notch), 100% var(--notch), 100% 100%, 0 100%); }
 
 /* the yellow key: it has a lower edge, and pressing it uses it up */
