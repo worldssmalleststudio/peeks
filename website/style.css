@@ -14,7 +14,7 @@
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 * { box-sizing: border-box; margin: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; } /* every control has a pressed look of its own */
 body { background: var(--paper); color: var(--ink); font: 400 17px/1.5 'Inter', system-ui, sans-serif; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; }
 h1, h2 { font-weight: 600; letter-spacing: -0.045em; line-height: 0.98; text-wrap: balance; }
 h2 { font-size: clamp(38px, 4.6vw, 88px); }
@@ -44,6 +44,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 .act > span { background: linear-gradient(currentColor 0 0) 0 100% / 0 2px no-repeat; transition: background-size 200ms var(--out); padding: 2px 0; }
 @media (hover: hover) { .act:not(:disabled):hover > span { background-size: 100% 2px; } }
 .act:active { transform: scale(0.97); }
+.act:not(:disabled):active > span { background-size: 100% 2px; }
 .act:disabled { color: #8A8A8F; cursor: default; }
 
 /* ---------- glass ----------
@@ -55,8 +56,17 @@ canvas.px { display: block; image-rendering: pixelated; }
 .glass::before { background: var(--tint); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); transition: background-color 200ms var(--out); }
 .glass::after { background: var(--catch, rgb(255 255 255 / 0.18)); -webkit-backdrop-filter: var(--edge); backdrop-filter: var(--edge); }
 .glass.smoke { --tint: rgb(17 17 19 / 0.6); --frost: blur(9px) saturate(2.3); --edge: blur(1.5px) saturate(1.6) brightness(1.25); --catch: rgb(17 17 19 / 0.12); }
+/* The bar has words on it all the time, so less of what is behind comes through. Keep this above the solid fallbacks. */
+.bar { --tint: rgb(250 250 248 / 0.84); } .bar.smoke { --tint: rgb(17 17 19 / 0.78); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { --tint: var(--paper); } .glass.smoke { --tint: var(--carbon); } }
 @media (prefers-reduced-transparency: reduce) { .glass { --tint: var(--paper); --catch: var(--line); } .glass.smoke { --tint: var(--carbon); --catch: #2A2A2E; } }
+
+/* ---------- fingers ----------
+   Small controls are easier to hit than they look: the extra room is an empty box around them. Neighbours never overlap. */
+.logo, .links a, .more, .wss, .foot p a, .tabs button { position: relative; }
+.logo::before, .links a::before, .more::before, .wss::before, .foot p a::before, .tabs button::before { content: ''; position: absolute; inset: -4px 0; }
+.links a::before { inset: 0 -4px; } .more::before { inset: -2px 0; } .wss::before { inset: -6px 0; } .foot p a::before { inset: -12px 0; } .tabs button::before { inset: 0 -6px; }
+.logo:active, .more:active, .wss:active, .back:active, .foot p a:active { opacity: 0.6; }
 
 /* ---------- hero ----------
    For older browsers: a plain property can carry its fallback just before it, but a custom property cannot. The last
@@ -65,7 +75,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 @supports (width: round(down, 1svh, 1px)) { .hero { --side: round(down, min(100svh, 62.5vw), 12px); } }
 .hero-left { container-type: inline-size; position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 clamp(20px, 2.6vw, 44px) var(--gut); pointer-events: none; }
 .hero-left > * { pointer-events: auto; }
-.stage { position: relative; width: var(--side); height: var(--side); -webkit-tap-highlight-color: transparent; }
+.stage { position: relative; width: var(--side); height: var(--side); }
 .stage #stage-peek { width: 100%; height: 100%; }
 .stage:focus-visible { outline: 6px solid var(--yellow); outline-offset: -6px; }
 .fringe { position: absolute; right: 100%; top: 0; width: calc(var(--side) / 6); height: 100%; pointer-events: none; }
@@ -76,6 +86,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 .links { display: flex; gap: clamp(14px, 1.3vw, 28px); gap: clamp(14px, 3.4cqw, 28px); }
 .links a { font-size: 16px; font-weight: 500; text-decoration: none; padding: 10px 0; background: linear-gradient(currentColor 0 0) 0 calc(100% - 8px) / 0 2px no-repeat; transition: background-size 200ms var(--out); }
 @media (hover: hover) { .links a:hover { background-size: 100% 2px; } }
+.links a:active { background-size: 100% 2px; }
 
 /* The star button: paper inside an ink line, so it reads on any face. The shape is on ::before and ::after, because a
    clip-path on the link would cut off its focus ring. The number hangs from the lower edge and moves nothing. */
@@ -162,6 +173,9 @@ section[id] { scroll-margin-top: 64px; }
 .wall-cv { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; contain: layout paint style; }
 .swatch { position: relative; z-index: 1; width: var(--cell); height: var(--cell); }
 .swatch::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 0 0 var(--ink); transition: box-shadow 140ms var(--out); pointer-events: none; }
+.swatch:active::after { box-shadow: 0 0 0 3px var(--ink); }
+/* a finger may land in the gap: each square takes half of it */
+@media (pointer: coarse) { .swatch::before { content: ''; position: absolute; inset: calc((100vw - 2 * var(--gut) - var(--cols) * var(--cell)) / (var(--cols) - 1) / -2); } }
 .swatch[aria-checked=true] { z-index: 2; }
 .swatch[aria-checked=true]::after { box-shadow: 0 0 0 5px var(--yellow), 0 0 0 7px var(--ink); }
 .swatch:focus-visible { outline: 0; }
@@ -196,6 +210,7 @@ section[id] { scroll-margin-top: 64px; }
 .filter.stuck button { color: #DEDEE1; } .filter.stuck button[aria-pressed=true] { color: var(--on-dark); }
 .filter button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; font-weight: 500; color: var(--soft-dark); box-shadow: inset 0 0 0 var(--yellow); transition: color 120ms, box-shadow 140ms var(--out); }
 .filter b { font-weight: 500; font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: left; }
+.filter button:active { color: var(--on-dark); box-shadow: inset 0 -2px 0 var(--yellow); }
 .filter button[aria-pressed=true] { color: var(--on-dark); box-shadow: inset 0 -4px 0 var(--yellow); }
 @media (hover: hover) { .filter button:hover { color: var(--on-dark); } }
 .crowd :focus-visible, .code :focus-visible, .foot :focus-visible { outline-color: var(--yellow); }
@@ -222,15 +237,17 @@ section[id] { scroll-margin-top: 64px; }
 .tier.yours .tier-cap { box-shadow: inset 0 6px 0 var(--yellow); }
 .tier-cap b { display: block; font-weight: 600; font-size: clamp(19px, 1.5vw, 26px); letter-spacing: -0.03em; line-height: 1.3; }
 .tier-cap span { color: var(--soft); font-size: 16px; }
-.act.icon { width: 44px; justify-content: flex-end; color: var(--soft); }
+.act.icon { flex: none; width: 44px; justify-content: flex-end; color: var(--soft); }
 @media (hover: hover) { .act.icon:hover { color: var(--ink); } }
+.act.icon:active { color: var(--ink); } .act.icon:active, .line .act:active { transform: scale(0.88); }
 .rolls { display: grid; grid-template-columns: 4fr 3fr 3fr 4fr; gap: 40px clamp(20px, 3vw, 60px); padding: 0 var(--gut); margin-top: clamp(56px, 5vw, 96px); }
 .roll-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
 .opt { position: relative; display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-content: start; font-size: 15px; line-height: 1.3; }
 .opt canvas { grid-column: 1 / -1; width: 72px; height: 72px; margin-bottom: 10px; }
 .opt b { grid-column: 1 / -1; font-weight: 500; }
 .opt span { color: var(--soft); font-variant-numeric: tabular-nums; }
-.opt.yours b { width: fit-content; box-shadow: inset 0 -0.45em 0 var(--yellow); }
+/* on the words, not on their box: a name can take two lines */
+.opt b span { color: inherit; } .opt.yours b span { box-shadow: inset 0 -0.45em 0 var(--yellow); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 /* ---------- install ---------- */
 .install { background: var(--white); contain: layout paint style; }
@@ -240,6 +257,7 @@ section[id] { scroll-margin-top: 64px; }
 .code { background: var(--carbon); color: var(--on-dark); display: flex; flex-direction: column; padding: clamp(28px, 6.5vw, 128px) var(--gut) clamp(40px, 3.6vw, 72px); min-width: 0; }
 .tabs { display: flex; gap: clamp(24px, 3vw, 52px); }
 .tabs button { font-size: clamp(30px, 3.1vw, 58px); font-weight: 600; letter-spacing: -0.045em; line-height: 1; padding: 6px 0 16px; color: #75757A; box-shadow: inset 0 0 0 var(--yellow); transition: color 120ms, box-shadow 140ms var(--out); }
+.tabs button:active { color: var(--on-dark); box-shadow: inset 0 -3px 0 var(--yellow); }
 .tabs button[aria-selected=true] { color: var(--on-dark); box-shadow: inset 0 -6px 0 var(--yellow); }
 @media (hover: hover) { .tabs button:hover { color: var(--on-dark); } }
 #panel { margin-top: clamp(28px, 3vw, 56px); flex: 1; display: flex; flex-direction: column; min-width: 0; }
