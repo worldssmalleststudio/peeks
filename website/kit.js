@@ -158,6 +158,13 @@ function onSeen(el, fn, margin = '0px') {
 /* ---------- installing ---------- */
 
 const INSTALL = { cargo: 'cargo add peeks', npm: 'npm install @worldssmalleststudio/peeks', pip: 'pip install peeks' };
+/* The same page without installing. The two READMEs for the web have it too, and js/test/docs.test.js compares them. */
+const VERSION = '0.1.0'; /* the newest one on npm */
+const CDN = `<div id="face"></div>
+<script type="module">
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@${VERSION}/+esm';
+  document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
+</script>`;
 
 /* ---------- code ---------- */
 
@@ -229,5 +236,5 @@ try {
   else if (document.readyState === 'complete') askStars();
   else addEventListener('load', askStars, { once: true });
 } catch { /* the Peeks do not wait for a number */ }
-return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+return { CDN, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

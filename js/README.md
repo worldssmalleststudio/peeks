@@ -14,6 +14,19 @@ const number = peekNumber('mia@example.com'); // 2037004
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
+Or install nothing, and load it from a CDN:
+
+```html
+<div id="face"></div>
+<script type="module">
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.1.0/+esm';
+  document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
+</script>
+```
+
+The script tag needs `type="module"`. Keep the version in the link, so an update cannot change your page. jsDelivr, unpkg and
+esm.sh all work.
+
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
 number and its SVG take 8.9 KB, and what you do not import is left out.
 

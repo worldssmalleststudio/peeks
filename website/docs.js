@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
-const { INSTALL, View, calm, copy, fmt, moving, onSeen, paintCode, tile } = PeeksKit;
+const { CDN, INSTALL, View, calm, copy, fmt, moving, onSeen, paintCode, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -307,13 +307,14 @@ all('.scroll table').forEach((t) => { const heads = all('th', t).map((h) => h.te
 
 /* ---------- code ---------- */
 
-const LANGS = { cargo: 'cargo', npm: 'npm', react: 'React', pip: 'pip' };
+const LANGS = { cargo: 'cargo', npm: 'npm', react: 'React', pip: 'pip', html: 'HTML' };
 const SAY = {
   from_id: { cargo: 'Peek::from_id', npm: 'peekNumberFromId', pip: 'Peek.from_id' },
   of: { cargo: 'Peek::of', npm: 'peekNumber', pip: 'Peek.of' },
   next_free: { cargo: 'next_free', npm: 'nextFree', pip: 'next_free' },
 };
 const CODE = {
+  cdn: { html: ['', () => CDN] },
   quick: {
     cargo: ['cargo', () => `use peeks::{Peek, Svg};
 
@@ -802,7 +803,7 @@ const blocks = all('[data-code]').map((el, at) => {
   const now = () => (langs.includes(lang) ? lang : langs.includes('npm') ? 'npm' : langs[0]);
   const tabs = langs.map((l, i) => {
     const b = make('button', '', LANGS[l]); b.type = 'button'; b.id = `tab-${at}-${l}`; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', panel.id);
-    b.addEventListener('click', () => choose(l, b));
+    b.addEventListener('click', () => choose(l === 'html' ? 'npm' : l, b)); /* only one block has HTML: for the others it means npm */
     b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const j = (i + d + langs.length) % langs.length; tabs[j].focus(); choose(langs[j], tabs[j]); } });
     bar.append(b); return b;
   });

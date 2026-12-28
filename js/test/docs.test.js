@@ -25,3 +25,11 @@ test('the documents have the right numbers', () => {
   for (const { name, room } of RANKS) assert.match(read('README.md'), new RegExp(`\\| ${name} \\|.*\\| ${say(room)} \\|`));
   expect('spec/SPEC.md', `There are ${say(PEEK_COUNT)} Peeks`, `together, there are ${faces}.`);
 });
+
+test('the example without installing is the same everywhere, with the version of this package', () => {
+  const { version } = JSON.parse(read('js/package.json'));
+  const kit = read('website/kit.js');
+  assert.equal(kit.match(/const VERSION = '(.+?)'/)?.[1], version, 'website/kit.js');
+  const example = kit.match(/const CDN = `(.+?)`;/s)[1].replace('${VERSION}', version);
+  for (const path of ['README.md', 'js/README.md']) assert.ok(read(path).includes('```html\n' + example + '\n```'), path);
+});

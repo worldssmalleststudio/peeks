@@ -53,7 +53,7 @@
 .block .src .act { top: 12px; }
 /* no room beside the code: the button gets a row of its own */
 @media (min-width: 561px) and (max-width: 1760px) { .block .src { padding-top: 52px; } }
-.pairs + .block { margin-top: 28px; }
+.pairs + .block, #cdn .block { margin-top: 28px; }
 .shown { display: flex; align-items: center; gap: 18px; padding: 18px 20px; background: var(--carbon); font-size: 15px; color: var(--soft-dark); }
 .shown canvas { width: 48px; height: 48px; }
 
