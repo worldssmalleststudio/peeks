@@ -94,9 +94,17 @@ struct Next {
 
 /// Where the numbers of each design are, see spec/SPEC.md.
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Tables {
+    dyed_pairs: Vec<Place>,
     blocks: Vec<Block>,
     sets: Vec<Vec<u32>>,
+}
+
+/// A colour pair for dyed hair.
+#[derive(Deserialize)]
+struct Place {
+    pair: u32,
 }
 
 #[derive(Deserialize)]
@@ -109,6 +117,15 @@ struct Block {
     first_pair: u32,
     pairs: u32,
     named: u32,
+    dyed: Option<u32>,
+}
+
+impl Block {
+    /// The colour pair at a position in its range. Dyed hair counts the places in a list of its own.
+    fn pair_at(&self, places: &[Place], i: u32) -> u32 {
+        let place = self.first_pair + i;
+        self.dyed.map_or(place, |_| places[place as usize].pair)
+    }
 }
 
 fn read<T: serde::de::DeserializeOwned>(name: &str) -> T {
@@ -206,12 +223,13 @@ fn set_for_gives_the_set_an_app_had_when_somebody_joined() {
 #[test]
 fn every_number_is_a_peek_without_holes() {
     let mut end = 0;
+    let places = read::<Tables>("tables").dyed_pairs;
     for b in blocks() {
         assert_eq!(b.start, end);
         assert!(b.faces > 0 && b.named > 0 && b.named <= b.pairs);
         end += b.faces * b.pairs;
-        assert_eq!(peek(b.start).pair(), b.first_pair);
-        assert_eq!(peek(end - 1).pair(), b.first_pair + b.pairs - 1);
+        assert_eq!(peek(b.start).pair(), b.pair_at(&places, 0));
+        assert_eq!(peek(end - 1).pair(), b.pair_at(&places, b.pairs - 1));
     }
     assert_eq!(end, COUNT);
     assert!(i32::try_from(COUNT).is_ok(), "it fits in a 32-bit column");
@@ -265,12 +283,14 @@ fn scaled_pixels() {
 /// The first case goes past the end of its rank.
 #[test]
 fn order_of_free_numbers() {
-    let blocks = blocks();
+    let Tables {
+        blocks, dyed_pairs, ..
+    } = read("tables");
     let hair: Vec<_> = pairs().map(|p| p.hair).collect();
     let about = |n: u32| {
         let b = &blocks[blocks.partition_point(|b| b.start <= n) - 1];
         let (pair, face) = ((n - b.start) / b.faces, (n - b.start) % b.faces);
-        let hair = hair[(b.first_pair + pair) as usize];
+        let hair = hair[b.pair_at(&dyed_pairs, pair) as usize];
         ((b.start, face), (b.set, b.kind, b.first_pair), hair)
     };
     for case in vectors().next {
@@ -523,7 +543,8 @@ fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
         ranks[p.rank()] += 1;
         let block = &blocks[blocks.partition_point(|b| b.start <= p.number()) - 1];
         kinds[block.kind] += 1;
-        by_pair[p.pair() as usize] += 1; // out of range if a dark or a later pair is given
+        // Out of range if a dark or a later pair is given. Dyed hair only comes in some of them.
+        by_pair[p.pair() as usize] += u32::from(block.dyed.is_none());
         parts.push(p.parts());
     }
     fits("ranks", &ranks, &RANKS.map(|r| r.chance));
@@ -569,7 +590,7 @@ fn ids_that_count_up_never_share_and_get_the_exact_ranks() {
 #[test]
 #[ignore = "only in the full check"]
 fn ids_that_count_up_never_share_until_a_kind_is_full() {
-    let Tables { blocks, sets } = read("tables");
+    let Tables { blocks, sets, .. } = read("tables");
     let full = sets[0].iter().enumerate().map(|(kind, &chance)| {
         let mine = blocks.iter().filter(|b| b.set == 1 && b.kind == kind);
         mine.map(|b| b.faces * b.named).sum::<u32>() / chance

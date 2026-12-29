@@ -38,7 +38,10 @@ test('each kind comes up as often as it should, in every set', () => {
 test('every face and every light colour pair of a kind is equally likely', () => {
   const mine = emails(1);
   const places = mine.map(placeOf);
-  fits('colour pairs', tally(light, mine.map(pairOf)), new Array(light).fill(1)); // and no dark ones
+  // Dyed hair only comes in the pairs where it is strong. Nobody gets a dark one.
+  const free = mine.filter((_, i) => places[i].block.dyed === undefined);
+  assert.ok(mine.every((n) => pairOf(n) < light));
+  fits('colour pairs', tally(light, free.map(pairOf)), new Array(light).fill(1));
   for (const kind of [0, 1, 2, 3, 4, 5]) {
     const blocks = BLOCKS.filter((b) => b.set === 1 && b.kind === kind);
     const own = places.filter(({ block }) => block.kind === kind);
@@ -48,11 +51,11 @@ test('every face and every light colour pair of a kind is equally likely', () =>
   fits('plain faces', tally(plain.faces, places.filter(({ block }) => block === plain).map(({ face }) => face)), new Array(plain.faces).fill(1));
 });
 
-test('about 42 in 100 wear something, and ordinary names are no different', () => {
+test('about 44 in 100 wear something, and ordinary names are no different', () => {
   const first = ['Mia', 'Omar', 'Yuki', 'Lena', 'Noah', 'Priya', 'Diego', 'Wei', 'Amara', 'Jonas'];
   const names = Array.from({ length: 20_000 }, (_, i) => `${first[i % 10]} ${String.fromCharCode(65 + (i % 26))}${'aeiou'[i % 5]}${(i * 7).toString(36).replace(/\d/g, 'n')}`);
   for (const texts of [names, names.map((name) => name.replace(' ', '.') + '@example.com')]) {
     const share = texts.filter((text) => wears(peekNumber(text))).length / texts.length;
-    assert.ok(share > 0.41 && share < 0.44, String(share));
+    assert.ok(share > 0.43 && share < 0.46, String(share));
   }
 });

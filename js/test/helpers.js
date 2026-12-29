@@ -5,7 +5,10 @@ import { peekFrame, peekMotion } from '../dist/motion.js';
 export const EDGES = ['bottom', 'top', 'left', 'right'];
 
 /** Where the numbers of each design are, see spec/SPEC.md. */
-export const { blocks: BLOCKS, sets: SETS, kinds: KINDS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+export const { blocks: BLOCKS, sets: SETS, kinds: KINDS, dyedPairs: DYED_PAIRS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+
+/** The colour pair at a position in the range of a block. Dyed hair counts the places in a list of its own. */
+export const pairAt = ({ firstPair, dyed }, i) => (dyed === undefined ? firstPair + i : DYED_PAIRS[firstPair + i].pair);
 
 /** How many Peeks of each kind a set can give out: every face in every light pair. */
 export const roomsOf = (set) =>

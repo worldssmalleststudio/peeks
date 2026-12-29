@@ -23,7 +23,7 @@ mod text;
 pub use motion::Edge;
 pub use sets::set_for;
 pub use svg::Svg;
-use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED, TAPES};
+use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED, DYED_PAIRS, TAPES};
 pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 
 /// How many sets of designs there are. Every release of new designs adds one.
@@ -55,6 +55,7 @@ struct Block {
     start: u32,
     faces: u32,
     /// The first colour pair, how many there are, and how many of those can be given by name.
+    /// For dyed hair, a position in [`DYED_PAIRS`]. See [`Block::pair_at`].
     first_pair: u32,
     pairs: u32,
     named: u32,
@@ -91,10 +92,22 @@ impl Block {
         }
     }
 
+    /// The colour pair at a position in its range. Dyed hair only comes in some pairs, so its
+    /// blocks count the places in a list of those.
+    fn pair_at(&self, i: u32) -> u32 {
+        let place = self.first_pair + i;
+        match self.extra {
+            Extra::Dyed(_) => DYED_PAIRS[place as usize].0,
+            _ => place,
+        }
+    }
+
     /// The blocks with the same drawing. New colours for an old drawing are a block of their own.
+    /// Dyed hair with one bright colour has fewer dyes, and so fewer faces, than with others, and it
+    /// stays among its own.
     fn same_drawing(&self) -> impl Iterator<Item = &'static Block> {
-        let (parts, extra) = (self.parts, self.extra);
-        let same = move |b: &&Block| b.parts == parts && b.extra == extra;
+        let (parts, extra, faces) = (self.parts, self.extra, self.faces);
+        let same = move |b: &&Block| b.parts == parts && b.extra == extra && b.faces == faces;
         BLOCKS.iter().filter(same)
     }
 }
@@ -264,13 +277,13 @@ impl Peek {
     /// Which colour pair this Peek has, as a position in [`pairs`].
     pub fn pair(self) -> u32 {
         let (block, pair, _) = self.place();
-        block.first_pair + pair
+        block.pair_at(pair)
     }
 
     /// All the colour pairs this face comes in, as positions in [`pairs`].
     pub fn pairs(self) -> impl Iterator<Item = u32> {
         let blocks = self.block().same_drawing();
-        blocks.flat_map(|b| b.first_pair..b.first_pair + b.pairs)
+        blocks.flat_map(|b| (0..b.pairs).map(|i| b.pair_at(i)))
     }
 
     /// The four parts this Peek is made of. Colours do not matter.
@@ -321,12 +334,10 @@ impl Peek {
     /// [`Peek::pairs`]. Somebody else can have it already, so check that first if nobody may share.
     pub fn with_pair(self, pair: u32) -> Option<Self> {
         let (own, _, face) = self.place();
-        let block = own
-            .same_drawing()
-            .find(|b| (b.first_pair..b.first_pair + b.pairs).contains(&pair))?;
-        Some(Self(
-            block.start + (pair - block.first_pair) * block.faces + face,
-        ))
+        own.same_drawing().find_map(|b| {
+            let place = (0..b.pairs).find(|&i| b.pair_at(i) == pair)?;
+            Some(Self(b.start + place * b.faces + face))
+        })
     }
 }
 

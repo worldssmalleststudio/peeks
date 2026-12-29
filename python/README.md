@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 1,318,861,536 of them, the same in Python,
+A little pixel face for every person, made from their email or user id. There are 954,258,504 of them, the same in Python,
 [on the web and in Rust](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-peek.number  # 196750410
+peek.number  # 201069322
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -31,7 +31,7 @@ No dependencies. Needs Python 3.11 or later.
 
 ## Letting people choose colours
 
-`PAIRS` lists the 392 colour pairs, `pairs` the ones that a face comes in (a hood or a ghost has no dark ones), and `with_pair` gives the same face, and the same
+`PAIRS` lists the 392 colour pairs, `pairs` the ones that a face comes in (a hood or a ghost has no dark ones, and dyed hair has only those where the dye is strong), and `with_pair` gives the same face, and the same
 rank, in another one.
 
 ```python

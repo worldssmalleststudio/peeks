@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PAIRS } from '../dist/index.js';
-import { PAIR_COLOURS, dyesFor } from '../build/colours.js';
 import { contrast } from './helpers.js';
 
-const { dyes } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+const { dyes, dyedPairs } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
 const light = PAIRS.filter(({ dark }) => !dark);
 
 /** Lightness, and how red and how yellow a colour is, as CIELAB has it. */
@@ -66,13 +65,36 @@ test('hair and face stand out from each other', () => {
   assert.equal(PAIRS.filter(({ hair, face }) => contrast(hair, face) < 2.5).length, 4);
 });
 
-test('every pair has four dyes besides white, and they stand out from the hair and the face', () => {
-  PAIR_COLOURS.forEach((pair) => {
-    const own = dyesFor(pair, false);
-    assert.ok(dyesFor(pair, true).length >= 4 && !dyesFor(pair, true).includes('ffffff'));
-    for (const dye of own) {
-      assert.ok(dyes.includes(dye));
-      for (const colour of pair.colours.slice(0, 2)) assert.ok(distance('#' + dye, '#' + colour) >= 10, `${dye} on ${colour}`);
+/** The hue of a colour, and how strong it is. */
+const hueOf = (css) => {
+  const [, a, b] = lab(css);
+  return { hue: (Math.atan2(b, a) * 180) / Math.PI, chroma: Math.hypot(a, b) };
+};
+
+test('dyed hair is strong: two hues that stand out from each other, and from the face where they touch it', () => {
+  const colours = dyes.map((dye) => '#' + dye);
+  const close = new Set();
+  for (const { pair, dyes: own } of dyedPairs) {
+    const { hair, face, dark } = PAIRS[pair];
+    assert.ok(!dark && new Set(own).size === own.length && [1, 4].includes(own.length));
+    for (const dye of own.map((at) => colours[at])) {
+      const from = contrast(dye, hair);
+      if (from < 4) close.add(`${dye} on ${hair}`);
+      assert.ok(from >= 3.25, `${dye} on ${hair}`);
+      const [one, two] = [hueOf(dye), hueOf(hair)];
+      const turn = Math.abs(((one.hue - two.hue + 540) % 360) - 180);
+      // A single bright one may be a much paler sister of the hair.
+      assert.ok(turn > 28 || two.chroma < 12 || own.length === 1, `${dye} on ${hair} is ${turn} apart`);
+      // No dye is of the same colour family as the face it touches, like green on a green face.
+      const skin = hueOf(face);
+      if (own.length > 1 && skin.chroma > 12) assert.ok(Math.abs(((one.hue - skin.hue + 540) % 360) - 180) > 24, `${dye} is like ${face}`);
+      // Those bright ones are never far from the face in brightness, so they need another hue. The orange on lilac was chosen by eye.
+      const least = own.length === 1 ? 1 : face === '#dcd3ff' ? 1.64 : 1.73;
+      assert.ok(contrast(dye, face) >= least && distance(dye, face) >= 20, `${dye} on ${face}`);
     }
-  });
+  }
+  assert.deepEqual([...close].sort(), [
+    // Violet and red on nearly black hair, and coral and orange on green, blue-green and violet: chosen by eye.
+    '#a86bff on #2b2f3a', '#a86bff on #5a0f3c', '#f0485a on #1c1a85', '#f0485a on #1e294d', '#f0485a on #2b2f3a', '#ff6f61 on #054c1e', '#ff6f61 on #14505c', '#ff6f61 on #4c3073', '#ff8a3d on #14505c',
+  ]);
 });

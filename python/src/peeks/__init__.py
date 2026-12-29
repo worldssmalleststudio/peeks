@@ -165,13 +165,13 @@ class Peek:
     def pair(self) -> int:
         """Which colour pair this Peek has, as a position in `PAIRS`."""
         block, pair, _ = self._place
-        return block.first_pair + pair
+        return block.pair_at(pair)
 
     @property
     def pairs(self) -> tuple[int, ...]:
         """All the colour pairs this face comes in, as positions in `PAIRS`."""
         blocks = same_drawing(self._block)
-        return tuple(pair for b in blocks for pair in range(b.first_pair, b.first_pair + b.pairs))
+        return tuple(b.pair_at(i) for b in blocks for i in range(b.pairs))
 
     @property
     def parts(self) -> Parts:
@@ -227,8 +227,9 @@ class Peek:
         """
         own, _, face = self._place
         for block in same_drawing(own) if type(pair) is int else ():
-            if block.first_pair <= pair < block.first_pair + block.pairs:
-                return Peek(block.start + (pair - block.first_pair) * block.faces + face)
+            for place in range(block.pairs):
+                if block.pair_at(place) == pair:
+                    return Peek(block.start + place * block.faces + face)
         raise ValueError(f"This face does not come in a pair {pair!r}")
 
     def next_free(self, is_taken: Callable[[Peek], bool], set: int = _DEFAULT_SET) -> Peek | None:

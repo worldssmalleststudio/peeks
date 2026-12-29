@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, GOLD, HOOD_STANDS_OUT, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
-  TAPES, WHITE, accents, apart, dark, dyesFor, isDark, light, mix, rankOfStars, tapeColours,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, COW_SPOTS, DEFAULT_SET, DYED, DYED_PAIRS, DYES, GOLD, HOOD_STANDS_OUT, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
+  TAPES, WHITE, accents, apart, dark, isDark, light, mix, rankOfStars, tapeColours,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
@@ -79,8 +79,16 @@ const [DYED_HAIR, CAT_MOUTH, NOTHING] = [-3, -2, -1];
 const EXTRAS = { null: NOTHING, 'cat mouth': CAT_MOUTH };
 const TAPED_HAIR = DYED_HAIR - DYED.length;
 const dyed = (block) => DYED_HAIR - block.accessory;
-const DYES_EACH = 4;
-if (COLOURS.some((pair) => dyesFor(pair).filter((dye) => dye !== WHITE).length < DYES_EACH)) throw new Error('Some pair has too few dyes');
+if (DYED_PAIRS.some(({ pair }) => pair < 0)) throw new Error('Dyed hair in a colour pair that there is not');
+/** The colour pair at a place in the range of a block. */
+const pairAt = (isDyed, place) => (isDyed ? DYED_PAIRS[place].pair : place);
+/** How many dyes each of the colour pairs of a block has. */
+function dyesEach({ firstPair, pairs }) {
+  const places = DYED_PAIRS.slice(firstPair, firstPair + pairs);
+  const [count, ...others] = new Set(places.map(({ dyes }) => dyes.length));
+  if (others.length || new Set(places.map(({ pair }) => pair)).size < pairs) throw new Error('Every pair once, with as many dyes');
+  return count;
+}
 /** How many choices of a tear or a sticker there are: which one, on which side, with which look. */
 const marksOf = (eyes, onHair) =>
   marks
@@ -90,7 +98,7 @@ marks.forEach((mark, i) => {
   if (mark.hair && marks[i + 1]?.eyes === mark.eyes && !marks[i + 1].hair) throw new Error('What is on the hair comes last');
 });
 /** How many faces a block has: the product of its digits, see SPEC.md. */
-function facesOf({ parts: [pose, , head, eyes], accessory, stars }) {
+function facesOf({ parts: [pose, , head, eyes], accessory, stars, ...range }) {
   const stepping = pose === 3;
   const cuts = SHAPES.cutsFor(stars);
   const looks = (LOOKS[eyes] ?? []).filter(([, gap]) => gap > 0 || !stepping);
@@ -101,7 +109,7 @@ function facesOf({ parts: [pose, , head, eyes], accessory, stars }) {
   const drawn = eyes > 3 ? marksOf(eyes, accessory < 0 && head % 2 === 0) : looks.length;
   const upright = () => {
     if (head === 3) return 2 * tape.length * cuts.filter(TAPES[TAPED_HAIR - accessory].fits).length * drawn;
-    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * cuts.length * DYES_EACH * drawn;
+    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * cuts.length * dyesEach(range) * drawn;
     if (over > 3) {
       // No cheek of a cat mouth may be in the first or the last column, where the hood is or the ghost ends.
       const inside = looks.filter(([, gap, cheeks, mouth]) => gap || !cheeks || mouth < 5).length;
@@ -134,9 +142,9 @@ SETS.forEach((_, i) => {
     const drawing = [rest.parts, extra, firstPair].join();
     if (seen.has(drawing)) throw new Error(`Twice: ${drawing}`);
     seen.add(drawing);
-    const block = { ...rest, accessory, stars: STARS(rest) };
+    const block = { ...rest, accessory, stars: STARS(rest), firstPair, pairs };
     const faces = facesOf(block);
-    blocks.push({ ...block, start: peeks, faces, firstPair, pairs, named });
+    blocks.push({ ...block, start: peeks, faces, named });
     peeks += faces * pairs;
   }
 });
@@ -156,9 +164,10 @@ function distance(a, b) {
   const mean = (r + r2) / 2;
   return Math.sqrt((2 + mean / 256) * (r - r2) ** 2 + 4 * (g - g2) ** 2 + (2 + (255 - mean) / 256) * (b1 - b2) ** 2);
 }
-function pairStepOf(first, count) {
+function pairStepOf(isDyed, first, count) {
+  const hair = (i) => COLOURS[pairAt(isDyed, first + (i % count))][0];
   const hairStep = (step, times) =>
-    Array.from({ length: count }, (_, i) => distance(COLOURS[first + i][0], COLOURS[first + ((i + step * times) % count)][0]));
+    Array.from({ length: count }, (_, i) => distance(hair(i), hair(i + step * times)));
   const [{ step, least }] = Array.from({ length: count - 1 }, (_, i) => i + 1)
     .filter((step) => gcd(step, count) === 1)
     .map((step) => ({
@@ -181,13 +190,16 @@ const rankOfKind = KINDS.map((name, kind) => {
 const walks = [];
 SETS.forEach((_, i) => KINDS.forEach((_, kind) => {
   const mine = blocks.filter((b) => b.set === i + 1 && b.kind === kind);
+  const isDyed = ({ parts }) => parts[2] === 2;
   for (const range of new Set(mine.map((b) => [b.firstPair, b.named].join()))) {
     const [firstPair, pairs] = range.split(',').map(Number);
-    const faces = add(mine.filter((b) => [b.firstPair, b.named].join() === range), 'faces');
+    const inRange = mine.filter((b) => [b.firstPair, b.named].join() === range);
+    if (new Set(inRange.map(isDyed)).size > 1) throw new Error('A walk goes over places for dyed hair or over pairs, not both');
+    const faces = add(inRange, 'faces');
     // Near the golden ratio, every few faces are far apart.
     let faceStep = Math.round(faces / ((1 + Math.sqrt(5)) / 2));
     while (gcd(faceStep, faces) !== 1) faceStep++;
-    walks.push({ set: i + 1, kind, firstPair, pairs, pairStep: pairStepOf(firstPair, pairs), faces, faceStep });
+    walks.push({ set: i + 1, kind, firstPair, pairs, pairStep: pairStepOf(isDyed(inRange[0]), firstPair, pairs), faces, faceStep });
   }
 }));
 
@@ -241,7 +253,9 @@ const spec = {
   ninja,
   defaultSet: DEFAULT_SET,
   dyes: DYES,
+  dyedPairs: DYED_PAIRS,
   dyed: DYED.map(({ name, patterns }) => ({ name, patterns })),
+  cowSpots: COW_SPOTS,
   tapes: TAPES.map(({ name, picture }) => ({ name, picture })),
   tapeTracks,
   marks: marks.map(({ letters, looks, ...mark }) => ({ ...mark, looks: looks.map((look) => look.join('')) })),
@@ -303,6 +317,8 @@ const ABOUT = {
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
   ninja: 'The one that covers all but the eyes.',
   dyes: 'The dyes for hair.',
+  dyedPairs: 'The places for dyed hair: a colour pair, and positions in DYES. The ranges of blocks with dyed hair are places in this list.',
+  cowSpots: 'Two pictures of cow spots: for each row, a bit for each column, with the highest for the left one.',
   dyed: 'How hair is dyed, and how many patterns there are for each haircut.',
   marks: 'Tears, stickers and mufflers.',
   sets: 'How many sets of designs there are.',
@@ -412,6 +428,7 @@ function digitsOf({ letters, choices }, picture) {
 const TIMES = [1, 2, 1, 4];
 
 /** Blocks in a row that differ only in what they wear, and so in how many variants there are. */
+const LOWEST = 24; // js/src/blocks.ts takes this off again
 const groups = [];
 const runs = [];
 for (const b of blocks) {
@@ -424,8 +441,21 @@ for (const b of blocks) {
     groups.push({ key, parts: b.parts.join(''), kind: b.kind, each, things: '' });
     runs.at(-1).count++;
   }
-  groups.at(-1).things += character(b.accessory);
+  groups.at(-1).things += character(b.accessory + LOWEST);
 }
+/** Places for dyed hair in a row with the same hair and the same dyes: a character for the hair, one for each face, and digits. */
+const placesOf = [];
+for (const { pair, dyes } of DYED_PAIRS) {
+  const hair = character(hairOf[pair]);
+  const digits = dyes.map((dye) => dye.toString(16)).join('');
+  const letter = String.fromCharCode(65 + faces.indexOf(COLOURS[pair][1]));
+  if (isDark(COLOURS[pair]) || dyes.some((dye) => dye > 15)) throw new Error('js/src/colours.ts can not read these places');
+  const last = placesOf.at(-1);
+  if (last?.hair === hair && last.digits === digits) last.faces += letter;
+  else placesOf.push({ hair, digits, faces: letter });
+}
+/** Cow spots as three digits for each row. */
+const spots = COW_SPOTS.map((rows) => rows.map((row) => parseInt([...row.padEnd(12, '.')].map((c) => +(c === 'A')).join(''), 2)));
 /** Tape in the hair, as the digits of js/src/packed.ts. */
 const packedTape = ({ picture }) => picture.join('/').replace(/[A-D]/g, (letter) => letter.charCodeAt(0) - 60);
 /** A tear, a sticker or a muffler in one line, see js/src/marks.ts. */
@@ -465,6 +495,8 @@ writeFileSync(
     js('For each, the rules that give its colours, with a comma between them. See colours.ts.', `COLOUR_RULES =\n${accessories.map((a, i) => `  ${quote((i ? ',' : '') + rulesOf(a))}`).join(' +\n')}`),
     js(ABOUT.ninja, `NINJA = ${ninja}`),
     js(ABOUT.dyes, `DYES = ${quote(DYES.join(''))}`),
+    js(`${ABOUT.dyedPairs}\n * Ones in a row with the same hair and dyes are together: a character for the hair, like in COLOUR_RULES, one for each face,\n * like in HAIRS, and one digit in base 16 for each dye.`, `DYED_PAIRS =\n  ${quote(placesOf.map((g) => g.hair + g.faces + g.digits).join(' '))}`),
+    js(`${ABOUT.cowSpots} Three digits in base 16 for each row.`, `COW_SPOTS = ${list(spots.map((rows) => quote(rows.map((bits) => bits.toString(16).padStart(3, '0')).join(''))))}`),
     js(ABOUT.dyed, `DYED = [${DYED.map((d) => d.patterns).join(', ')}]`),
     js('What those are called, and then what the kinds of tape are called.', `DYED_NAMES = ${list([...DYED, ...TAPES].map((d) => quote(d.name)), 4)}`),
     js('Tape on the left side of the hair, like PICTURES.', `TAPES = ${quote(TAPES.map(packedTape).join(' '))}`),
@@ -475,7 +507,7 @@ writeFileSync(
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
     js(ABOUT.chances, `CHANCES = ${list(SETS.map((chances) => `[${chances.join(', ')}]`))}`),
     js(`${ABOUT.blocks}\n * Ones in a row that differ only in what they wear are a group. One digit per group for its pose, wear, head and eyes.`, `BLOCK_PARTS = ${list([0, 1, 2, 3].map((i) => quote(groups.map((g) => g.parts[i]).join(''))))}`),
-    js('What the blocks of each group wear, one character each, counting from the character 0. A slash is nothing, a dot is a\n * cat mouth, and - , + * are the four in DYED. The four after those are the kinds of tape.', `BLOCK_THINGS =\n  ${quote(groups.map((g) => g.things).join(' '))}`),
+    js('What the blocks of each group wear, one character each, counting from the character 0 for -24. So G is nothing, F a cat mouth,\n * E and the ones before it are in DYED, and the four before those are the kinds of tape.', `BLOCK_THINGS =\n  ${quote(groups.map((g) => g.things).join(' '))}`),
     js('Which kind each group is. All faces of a kind are equally likely. One character per group, counting from the character 0.', `BLOCK_KINDS =\n  ${quote(characters(groups.map((g) => g.kind)))}`),
     js('The number of faces of each block in a group, for each variant of what it wears, and before POSE_TIMES.', `BLOCK_FACES = ${list(groups.map((g) => g.each), 20)}`),
     js('How many times as many faces each pose has: turned to two sides, or from two sides with a hand or without.', `POSE_TIMES = [${TIMES.join(', ')}]`),
@@ -531,6 +563,8 @@ writeFileSync(
     rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
     rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs).replaceAll('\\', '\\\\')}",\n    },\n`).join('')}]`),
     rust(ABOUT.dyes, `pub(crate) static DYES: [u32; ${DYES.length}] = [${DYES.map(hex).join(', ')}]`),
+    rust(ABOUT.dyedPairs, `pub(crate) static DYED_PAIRS: [(u32, &[usize]); ${DYED_PAIRS.length}] = ${array(DYED_PAIRS.map(({ pair, dyes }) => `(${pair}, &[${dyes.join(', ')}])`), 4)}`),
+    rust(ABOUT.cowSpots, `pub(crate) static COW_SPOTS: [[u16; ${spots[0].length}]; ${spots.length}] = [${spots.map((rows) => `[${rows.join(', ')}]`).join(', ')}]`),
     rust(ABOUT.dyed, `pub(crate) static DYED: [(&str, usize); ${DYED.length}] = [${DYED.map((d) => `("${d.name}", ${d.patterns})`).join(', ')}]`),
     rust(ABOUT.tapes, `pub(crate) static TAPES: [Tape; ${TAPES.length}] = [\n${TAPES.map((t) => `    Tape {\n        name: "${t.name}",\n        colours: ${lettersOf(t)},\n        picture: &[${t.picture.map((r) => `b"${r}"`).join(', ')}],\n    },\n`).join('')}]`),
     rust(`${ABOUT.tapeTracks} They are here twice, to start at any of them.`, `pub(crate) static TAPE_TRACKS: [usize; 8] = [${[...tapeTracks, ...tapeTracks].join(', ')}]`),
@@ -572,6 +606,8 @@ writeFileSync(
     python(ABOUT.ninja, `NINJA = ${ninja}`),
     python('The colours of accessories: one for everyone, or one per pair.', `TRACKS: tuple[tuple[int, ...], ...] = ${tupled(allTracks.map(([colours, pairs]) => tuple((pairs.length ? pairs.map((i) => colours[i]) : colours).map(hex))))}`),
     python(ABOUT.dyes, `DYES = ${tuple(DYES.map(hex))}`),
+    python(ABOUT.dyedPairs, `DYED_PAIRS: tuple[tuple[int, tuple[int, ...]], ...] = ${tupled(DYED_PAIRS.map(({ pair, dyes }) => tuple([pair, tuple(dyes)])), 4)}`),
+    python(ABOUT.cowSpots, `COW_SPOTS = ${tuple(spots.map(tuple))}`),
     python(ABOUT.dyed, `DYED = ${tuple(DYED.map((d) => tuple([double(d.name), d.patterns])))}`),
     python(ABOUT.tapes, `TAPES: tuple[tuple[str, tuple[str, ...]], ...] = ${tupled(TAPES.map((t) => tuple([double(t.name), tuple(t.picture.map(double))])))}`),
     python(ABOUT.tapeTracks, `TAPE_TRACKS = ${tuple(tapeTracks)}`),

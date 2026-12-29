@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from peeks import COUNT, NEWEST_SET, PAIRS, RANKS, Peek, motion, set_for
 
 VECTORS = json.loads((Path(__file__).parents[2] / "spec/vectors.json").read_text("utf-8"))
-BLOCKS = json.loads((Path(__file__).parents[2] / "spec/tables.json").read_text("utf-8"))["blocks"]
+TABLES = json.loads((Path(__file__).parents[2] / "spec/tables.json").read_text("utf-8"))
+BLOCKS, DYED_PAIRS = TABLES["blocks"], TABLES["dyedPairs"]
 # The full check looks at very many more Peeks. It takes minutes, see test.sh.
 FULL = bool(os.environ.get("PEEKS_FULL"))
 SETS = range(1, NEWEST_SET + 1)
@@ -181,7 +182,9 @@ class Api(unittest.TestCase):
             self.assertEqual(block["start"], end)
             end += block["faces"] * block["pairs"]
             pairs = Peek(block["start"]).pair, Peek(end - 1).pair
-            self.assertEqual(pairs, (block["firstPair"], block["firstPair"] + block["pairs"] - 1))
+            first, last = block["firstPair"], block["firstPair"] + block["pairs"] - 1
+            # Dyed hair counts the places in a list of its own.
+            self.assertEqual(pairs, tuple(DYED_PAIRS[i]["pair"] for i in (first, last)) if "dyed" in block else (first, last))
         self.assertEqual(end, COUNT)
         self.assertLess(end, 2**31, "it fits in a 32-bit column of a database")
 

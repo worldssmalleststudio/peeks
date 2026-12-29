@@ -17,7 +17,7 @@ const bayer = (x, y) => (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
 /* ---------- state ---------- */
 
 const you = { name: 'wade', pair: null, empty: false };
-/* A hood or a ghost does not come in the dark pairs, which are the last ones. */
+/* A hood or a ghost does not come in the dark pairs, and dyed hair only in those where the dye is strong. */
 const inPair = (n, pair) => (pairsOf(n).includes(pair) ? withPair(n, pair) : n);
 const numberOf = () => { const n = peekNumber(you.name); return you.pair === null ? n : inPair(n, you.pair); };
 let N = peekNumber(you.name);
@@ -25,7 +25,7 @@ const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length
 
 /* anything not in here is said as it is, with an article */
 const WEAR_SAY = { wizard: 'a wizard hat', party: 'a party hat', cowboy: 'a cowboy hat', tophat: 'a top hat', propeller: 'a propeller cap', flowers: 'flowers', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', glasses3d: '3D glasses', patch: 'an eye patch', 'upside-down shoe': 'an upside-down shoe', 'classic shades': 'classic shades', aviators: 'aviators', 'round glasses': 'round glasses', 'ski goggles': 'ski goggles' };
-const DYE_SAY = { 'dyed half': 'hair in two colours', 'dyed tips': 'dyed tips' };
+const DYE_SAY = { 'dyed half': 'hair in two colours', 'dyed tips': 'dyed tips', 'slanted dye': 'dye cut on a slant', 'grown-out roots': 'grown-out roots', 'dyed roots': 'dyed roots', 'checked hair': 'checked hair', 'cow spots': 'cow spots in the hair', 'dyed front locks': 'two dyed front locks', 'round spot': 'a round spot in the hair' };
 const NO_EYES = new Set(['shades', 'glasses3d', 'classic shades', 'aviators', 'round glasses', 'ski goggles']);
 const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes', 'tears', 'a sticker on the cheek', 'a knitted muffler', 'a muffler up to the nose', 'a muffler with a hanging end'];
 function why(n) {
@@ -95,7 +95,7 @@ const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
 
 let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 28;
 let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
-let wallCount = PAIRS.length; /* how many pairs this face comes in */
+let wallHas = new Set(PAIRS.keys()); /* the pairs this face comes in */
 let wallSeen = false, wallNear = false, wallDirty = false;
 
 const wall = PAIRS.map(({ hair, face }, i) => {
@@ -110,13 +110,14 @@ const wall = PAIRS.map(({ hair, face }, i) => {
 });
 
 function wallMeasure() {
-  if (!wall.length) return false;
-  const first = wall[0].b;
+  const shown = wall.filter((s) => wallHas.has(s.i));
+  if (!shown.length) return false;
+  const first = shown[0].b;
   const ox = first.offsetLeft;
   let maxRight = 0, maxBot = 0, cols = 0;
   const row0Top = first.offsetTop;
-  for (let i = 0; i < wall.length; i++) {
-    const s = wall[i], el = s.b;
+  for (const s of shown) {
+    const el = s.b;
     const x = el.offsetLeft - ox, y = el.offsetTop, sz = el.offsetWidth;
     s.x = x; s.y = y; s.size = sz;
     if (y === row0Top) cols++;
@@ -157,19 +158,22 @@ function wallEnsureInks(n) {
   for (let i = 0; i < PAIRS.length; i++) drawAt(withPair(n, i), 0).colours.forEach((c, k) => { wallInks[i * 5 + k] = rgba('#' + c); });
 }
 function wallEnsurePixels(n) {
-  const faceKey = withPair(n, 0); /* the same for this face in any colours */
+  const has = pairsOf(n).sort((a, b) => a - b), faceKey = withPair(n, has[0]); /* the same for this face in any colours */
   if (wallPaintedN === faceKey && wallPx) return;
-  wallCount = pairsOf(n).length;
-  wall.forEach((s, i) => { s.b.disabled = i >= wallCount; });
+  wallHas = new Set(has);
+  /* only those are on the wall, side by side */
+  wall.forEach((s, i) => { s.b.hidden = !wallHas.has(i); });
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
   /* One drawing does for all pairs, and only the colours are looked up. Things to wear bring colours of their own, so those are drawn one by one. */
   const { colours, cells } = drawAt(n, 0);
   if (colours.length === 5) {
     if (!wallInks) wallEnsureInks(n);
     for (let i = 0, at = 0; i < PAIRS.length; i++) for (let k = 0; k < 144; k++) wallPx[at++] = wallInks[i * 5 + cells[k]];
-  } else for (let i = 0; i < wallCount; i++) packPixels(withPair(n, i), wallPx, i * 144);
+  } else for (const i of has) packPixels(withPair(n, i), wallPx, i * 144);
   wallFrom = peekEdge(n);
   wallPaintedN = faceKey;
+  if (wallOut) wallOut.fill(0);
+  wallMeasure();
 }
 
 function wallSample(i, x, y, off) {
@@ -185,10 +189,7 @@ function wallSample(i, x, y, off) {
 function wallBlitTile(s) {
   if (!wallOut || !s.size) return;
   const { i, x, y, size, off } = s, out = wallOut, w = wallW;
-  if (i >= wallCount) {
-    for (let py = 0; py < size; py++) out.fill(0, (y + py) * w + x, (y + py) * w + x + size);
-    return;
-  }
+  if (!wallHas.has(i)) return;
   if (off >= 12 || !wallPx || wallPaintedN < 0) {
     const hair = PAIR_HAIR[i];
     for (let py = 0; py < size; py++) {
@@ -270,7 +271,7 @@ wallEl.addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
   if (!d) return;
   e.preventDefault();
-  const j = Math.min(wallCount - 1, Math.max(0, i + d));
+  const shown = [...wallHas], j = shown[Math.min(shown.length - 1, Math.max(0, shown.indexOf(i) + d))];
   wall[j].b.focus(); pickPair(j);
 });
 
@@ -285,14 +286,14 @@ function drawWall(mode) {
   wallDirty = false;
   if (!wallEnsureCanvas()) return;
   wallEnsurePixels(N);
-  const mine = pairOf(N), cols = wallCols, now = performance.now();
+  const home = wall[pairOf(N)], now = performance.now();
   const animate = (mode === 'wave' || mode === 'type') && !calm.matches;
   let anyActive = false;
   for (let i = 0; i < wall.length; i++) {
     const s = wall[i];
     if (animate) {
       const from = mode === 'wave' ? 12 : 3;
-      const d = Math.hypot(i % cols - mine % cols, Math.floor(i / cols) - Math.floor(mine / cols));
+      const d = Math.hypot(s.x - home.x, s.y - home.y) / home.size;
       s.off = from;
       s.plan = { kind: 'up', from, start: now + d * (mode === 'wave' ? 34 : 9), ms: 170 + from * 24 };
       anyActive = true;
@@ -687,10 +688,10 @@ onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.
 
 /* The four parts. One plain face, and next to it one for every other choice. */
 const ROLLS = [
-  ['Which way in', POSES, [7904500, 312954521, 653572711, 1146002936]],
-  ['Wearing', WEAR, [7904500, 45489557, 725022583, 723522381, 1079249853]],
-  ['Head', HEADS, [7904500, 43283461, 498431993, 191431481]],
-  ['Eyes', EYES, [7904500, 41030123, 1145404389, 320170010, 844624951, 847366253, 306752271, 309325008, 535989903]],
+  ['Which way in', POSES, [7904500, 319684205, 472206331, 847775200]],
+  ['Wearing', WEAR, [7904500, 49119677, 543656203, 542156001, 781022117]],
+  ['Head', HEADS, [7904500, 46913581, 305579620, 195750393]],
+  ['Eyes', EYES, [7904500, 41030123, 847176653, 326899694, 663258571, 665999873, 313481955, 316054692, 354623523]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
   const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', faces.length);
@@ -767,8 +768,8 @@ const sizeViews = SIZES.map((s) => { const c = tile(); c.style.width = c.style.h
 let tab = 'cargo';
 /* These follow the package READMEs and run as they are. */
 function source() {
-  const q = JSON.stringify(you.name.trim()), sq = "'" + q.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'") + "'", p = you.pair, n = N;
-  const rank = RANKS[rankOf(n)].name, other = (pairOf(n) + 1) % pairsOf(n).length;
+  const q = JSON.stringify(you.name.trim()), sq = "'" + q.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'") + "'", n = N, has = pairsOf(n), p = has.includes(you.pair) ? you.pair : null;
+  const rank = RANKS[rankOf(n)].name, other = has[(has.indexOf(pairOf(n)) + 1) % has.length];
   if (tab === 'cargo') return `use peeks::{Peek, Svg};
 
 // Every user id gets a face of its own.
@@ -901,7 +902,7 @@ function fromHash() {
   const q = new URLSearchParams(location.hash.slice(1)), n = q.get('n'), c = q.get('c');
   if (!n || !n.trim()) return false;
   you.name = n.slice(0, 80); you.empty = false; you.touched = true;
-  you.pair = c !== null && /^\d+$/.test(c) && +c < pairsOf(peekNumber(you.name)).length ? +c : null;
+  you.pair = c !== null && /^\d+$/.test(c) && pairsOf(peekNumber(you.name)).includes(+c) ? +c : null;
   N = numberOf();
   return true;
 }

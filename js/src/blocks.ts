@@ -19,13 +19,15 @@ export interface Block {
   /** The first number of this block, and how many faces it has. */
   start: number;
   faces: number;
-  /** The first colour pair, how many there are, and how many of those can be given by name. */
+  /**
+   * The first colour pair, how many there are, and how many of those can be given by name. For dyed hair they are places in
+   * DYED_PLACES, see `pairAt`.
+   */
   firstPair: number;
   pairs: number;
   named: number;
 }
-// What the characters / . and - are in BLOCK_THINGS. The first way in DYED is DYED_HAIR, the next is one less.
-// After those come the four in TAPES.
+// The first way in DYED is DYED_HAIR, the next is one less. After those come the four in TAPES.
 export const NOTHING = -1;
 export const CAT_MOUTH = -2;
 export const DYED_HAIR = -3;
@@ -41,7 +43,7 @@ export const BLOCKS: readonly Block[] = /* @__PURE__ */ (() => {
       const [pose, wear, head, eyes] = BLOCK_PARTS.map((all) => valueAt(all, group)) as [number, number, number, number];
       const kind = valueAt(BLOCK_KINDS, group);
       for (const thing of things[group]!) {
-        const accessory = valueAt(thing);
+        const accessory = valueAt(thing) - 24;
         const faces = BLOCK_FACES[group]! * POSE_TIMES[pose]! * (accessory < 0 ? 1 : valueAt(VARIANTS, accessory));
         blocks.push({ set, kind, pose, wear, head, eyes, accessory, start, faces, firstPair, pairs, named });
         start += faces * pairs;

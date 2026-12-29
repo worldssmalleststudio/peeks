@@ -58,16 +58,18 @@ Go through these blocks, taking `faces * named` off `i`, and stop at the first t
 
 ## 2. From a number to its parts
 
-There are 1,318,861,536 Peeks, numbered from 0. All faces of all blocks together, there are 3371520. A signed 32-bit number is
+There are 954,258,504 Peeks, numbered from 0. All faces of all blocks together, there are 3608874. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
 `i % faces` and the pair is at position `i / faces`. The colours are those at `firstPair` and that position. There are `pairs`
 of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen. Hoods
-and the ghost have only the light ones.
+and the ghost have only the light ones. For a block with `dyed`, `firstPair` and `pairs` are not about `colours` but about
+`dyedPairs`: the entry there has the `pair`, and the `dyes` it can have.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
-later set: one with the same parts, and the same `accessory`, `catMouth`, `dyed` or `tape`.
+later set: one with the same parts, the same `accessory`, `catMouth`, `dyed` or `tape`, and the same number of `faces`. The last matters
+for dyed hair: with one bright colour it is in blocks of its own, and stays among those.
 
 A block has the four parts, its stars, and the `accessory` as a position in `accessories`, or `dyed` as a
 position in the list `dyed`, or `tape` as one in the list `tapes`, if it has one. 0, 1 and 2 stars
@@ -141,7 +143,7 @@ Digits, with `dyed` as the way:
 
 1. A pattern from as many as `patterns` says for this way.
 2. A cut.
-3. A dye of 4.
+3. A dye, from the `dyes` of the entry in `dyedPairs`. There are 4, or 1 for a bright colour.
 4. A look, from the whole list for the eyes.
 
 Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y` below the digit `e` of its column, is dyed if:
@@ -155,11 +157,18 @@ Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y
 | 1, patch | 0 to 9 | `x` is `p`, `p+1` or `p+2`, and `y` is above 1, or above 0 for `p+1` |
 | 2, half | 0 and 1 | `x` is below 6 for 0, and above 5 for 1 |
 | 3, tips | 0 | `y` is `e-1`, or also `e-2` if `e` is above 4 |
+| 4, slanted | 0 to 3 | `x + y` is above 8, with `11-x` for `x` if `p` is odd. For 2 and 3, the cells where it is not |
+| 5, grown-out roots | 0 to 3 | `y` is 2 or more, or 3 or more if `x + p` is a multiple of 4 |
+| 6, dyed roots | 0 to 3 | the cells that way 5 leaves out |
+| 7, middle | 0 and 1 | `x` is 4 to 7 for 0, and any other for 1 |
+| 8, checks | 0 and 1 | `x/2 + y/2`, both rounded down, is even for 0, and odd for 1 |
+| 9, cow spots | 0 and 1 | there is an `A` at column `x` of row `y` of `cowSpots[p]` |
+| 10, front locks | 0 | `x` is below 2 or above 9 |
+| 11, round spot | 0 to 3 | in the 4 by 4 cells at row 0 and column 1, 2, 6 or 7, but not in a corner of them |
 
-The colour is one of the `dyes`. Two colours are as far apart as the differences of their red, green and blue added up. Only
-dyes that are at least 120 from both the hair and the face of the pair count, and not white, `ffffff`, if a dyed cell is in
-column 0 or 11. With the pair's position `q` in `colours`, the dye digit `d`, and `m` dyes that count, take the one at
-position `(q + d) % m`.
+The colour is the one at the dye's position in the list `dyes`. Dyed hair only comes in the pairs of `dyedPairs`, so the two colours of the
+hair always stand out from each other: with another hue, and a contrast of about 4 or more. A dye that can touch the face
+has one of about 1.8 or more with that. The bright ones on their own were chosen by eye.
 
 ### Head: tape in the hair
 

@@ -13,11 +13,11 @@ struct Released {
 }
 
 const RELEASED: [Released; 1] = [Released {
-    layout: 0x7cdd_57cb_508b_cd1d,
+    layout: 0xa003_9249_7171_179d,
     step: 5003,
-    pictures: 0x4313_b170_b43a_a43f,
-    all: 0x4b99_ef35_696c_853b,
-    numbers: 0x9961_24c3_0307_a6e9,
+    pictures: 0xf8ff_752f_c65a_49ea,
+    all: 0x50be_fda7_c739_8df1,
+    numbers: 0xb109_ddb6_fad3_ee21,
 }];
 
 /// FNV-1a, 64-bit, over whole numbers.

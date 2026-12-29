@@ -140,19 +140,84 @@ export const SHAPES = {
 
 // ---------- dyed hair ----------
 
-/** A second colour in the hair. */
-export const DYES = [WHITE, GOLD, 'ff7eb0', '7fd3ff', '7be0a8', 'b79bff', 'e5383b', '2f62d6', '6c44cc'];
+/** A second colour in the hair. The first ones are in the middle, and the last ones are bright. */
+const DYE = {
+  orange: 'ff8a3d', pink: 'ff5fa8', coral: 'ff6f61', teal: '1fa8c9', violet: 'a86bff', amber: 'e8a200', red: 'f0485a', green: '2fb887',
+  gold: GOLD, yellow: 'ffd84d', rose: 'ff8fc4', cyan: '7fe3ff', salmon: 'ffb0a0', mint: '8fe8b0',
+};
+export const DYES = Object.values(DYE);
 /**
- * The dyes for a pair: the ones that differ from its hair and its face by 120 or more, over all three channels. There are always
- * four besides white. White vanishes into a white page, so hair that is dyed up to the edge of the picture leaves it out.
+ * Dyed hair only comes in colour pairs where the dye is strong. Each line is a hair colour, its dyes, and the faces it has them with.
+ * The two colours of the hair always have other hues and a contrast of about 4 or more, and a dye that can touch the face has one
+ * of about 1.8 or more with that, and is never of the same colour family. The tests check this, and name the few that come close and were chosen by eye.
  */
-export const dyesFor = ([hair, face]) => DYES.filter((dye) => Math.min(apart(dye, hair), apart(dye, face)) >= 120);
+const strong = (lines) =>
+  lines.flatMap((line) => {
+    const [hair, dyes, faces] = line.split(': ').map((part) => part.split(' '));
+    return faces.map((name) => ({
+      pair: LIGHT_PAIRS.findIndex((pair) => pair[0] === hair[0] && pair[1] === FACE[name]), dyes: dyes.map((dye) => DYES.indexOf(DYE[dye])),
+    }));
+  });
+const NEAR_BLACK = strong([
+  '2b2f3a: orange pink teal amber: cream',
+  '2b2f3a: orange pink violet amber: aqua',
+  '2b2f3a: orange pink teal violet: butter lemon ice',
+  '2b2f3a: orange pink red violet: mint lime',
+  '1e294d: orange pink teal amber: cream lime ice',
+  '1e294d: orange pink teal coral: butter mint lemon',
+  '1e294d: orange pink red coral: aqua',
+  '1c1a85: orange pink teal amber: cream lime ice',
+  '1c1a85: orange pink teal coral: butter mint lemon',
+  '1c1a85: orange pink coral red: aqua',
+  '5a0f3c: orange teal green amber: cream ice',
+  '5a0f3c: orange teal green violet: butter lemon rose',
+  '5a0f3c: orange teal green coral: lilac',
+  '381046: orange teal coral amber: cream lime ice',
+  '381046: orange pink teal coral: butter mint lemon',
+  '054c1e: orange rose coral amber: cream ice',
+  '14505c: orange rose coral amber: cream ice',
+]);
+const OTHER_DARK = strong(['4c3073: orange coral green amber: cream ice']);
+/** Bright hair with one dark dye, or the other way round. Only where the bright colour does not vanish into the face. */
+const BRIGHT = strong([
+  '2b2f3a: gold: aqua sky rose lilac',
+  '1e294d: salmon: butter aqua lemon mint',
+  '1c1a85: cyan: orchid rose butter lemon',
+  '1c1a85: yellow: sky aqua lilac',
+  '5a0f3c: rose: lemon butter aqua mint',
+  '381046: mint: rose peach lilac orchid',
+  '381046: yellow: aqua sky azure',
+  'a229ab: yellow: aqua sky rose lilac',
+  '86101f: salmon: butter lemon aqua ice',
+  '86101f: cyan: rose peach orchid',
+  '14505c: mint: rose peach tan',
+  '7d1a78: gold: aqua mint sky lilac',
+]);
+/** The places for dyed hair: a colour pair, and its dyes. Blocks with dyed hair count these, and not the pairs. New ones go on the end. */
+export const DYED_PAIRS = [...NEAR_BLACK, ...OTHER_DARK, ...BRIGHT];
+const range = (first, { length }) => [first, length, length];
+const nearBlack = range(0, NEAR_BLACK);
+const strongColours = range(0, [...NEAR_BLACK, ...OTHER_DARK]);
+const brightColours = range(NEAR_BLACK.length + OTHER_DARK.length, BRIGHT);
+/** Two pictures of cow spots. */
+export const COW_SPOTS = [
+  ['AAAA', 'AAAA...AAA', 'AAA...AAAA', '.......AA..A', 'AA........AA', 'A', ''],
+  ['...AAAA', '...AAA...AA', 'AA......AAAA', 'AAA......AA', '.A...AA', '.....AA', ''],
+];
 /** How it is dyed, and how many patterns there are for each haircut. SPEC.md says what they look like. */
 export const DYED = [
   { name: 'dyed stripe', patterns: 45 },
   { name: 'dyed patch', patterns: 10 },
   { name: 'dyed half', patterns: 2 },
   { name: 'dyed tips', patterns: 1 },
+  { name: 'slanted dye', patterns: 4 },
+  { name: 'grown-out roots', patterns: 4 },
+  { name: 'dyed roots', patterns: 4 },
+  { name: 'dyed middle', patterns: 2 },
+  { name: 'checked hair', patterns: 2 },
+  { name: 'cow spots', patterns: 2 },
+  { name: 'dyed front locks', patterns: 1 },
+  { name: 'round spot', patterns: 4 },
 ];
 
 // ---------- tape in the hair ----------
@@ -670,7 +735,8 @@ export const KINDS = [];
 /**
  * A block is one drawing in a range of colour pairs. It has a range of numbers of its own, and those never move. Its
  * `parts` are positions in the lists of PARTS, and `extra` is what else there is to see: a thing to wear, a cat mouth,
- * tape, or how its hair is dyed. `colours` is the first pair, how many there are, and how many of those can be given by name.
+ * tape, or how its hair is dyed. `colours` is the first pair, how many there are, and how many of those can be given by name. For
+ * dyed hair these are positions in DYED_PAIRS.
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
@@ -689,32 +755,55 @@ const PLAIN_OR_EARS = [0, 1];
 const OPEN_OR_WINK = [0, 1];
 const thingsOf = (wear, over) => ACCESSORIES.filter((a) => a.wear === wear && !!a.over === over && a.name !== 'ninja').map(({ name }) => name);
 const [SMALL, SIMPLE_GLASSES, SPECIAL, SPECIAL_GLASSES] = [thingsOf(1, false), thingsOf(1, true), thingsOf(2, false), thingsOf(2, true)];
-const EVERY_DYE = DYED.map(({ name }) => name);
+/** The ones that also go with something else. */
+const EVERY_DYE = DYED.slice(0, 4).map(({ name }) => name);
 const EVERY_TAPE = TAPES.map(({ name }) => name);
 
 /**
  * Adds a kind to the first set, with its chance and its drawings. Each of those is a list for every part, and one of extras.
  */
 function kind(name, chance, ...drawings) {
+  const coloursOf = (wear, head) => (head === 2 ? strongColours : wear > 2 ? lightColours : everyColour);
   KINDS.push(name);
   SETS[0].push(chance);
   for (const [poses, wear, heads, eyes, extras = [null]] of drawings) {
-    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra, wear > 2 ? lightColours : everyColour);
+    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra, coloursOf(wear, head));
   }
+}
+/** The same for one way to dye hair, in some of the strong colours. */
+function dyedKind(name, chance, dye, colours) {
+  KINDS.push(name);
+  SETS[0].push(chance);
+  for (const eye of OPEN_OR_WINK) release(1, name, [0, 0, 2, eye], dye, colours);
 }
 
 // Common
-kind('plain', 4738, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
+kind('plain', 4533, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
+// Rare ones, right after a kind that they take their chance from, so that nobody else gets another kind for them.
+dyedKind('slanted dye', 70, 'slanted dye', strongColours);
+dyedKind('grown-out roots', 75, 'grown-out roots', strongColours);
+dyedKind('dyed middle', 60, 'dyed middle', strongColours);
 kind('ears or a tuft', 300, [FRONT, 0, [1], OPEN_OR_WINK]); // among the many haircuts, nobody would get these
 // Uncommon
-kind('something small', 950, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
+kind('something small', 890, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
+dyedKind('checked hair', 60, 'checked hair', nearBlack);
 kind('simple glasses', 350, [FRONT, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
-kind('tape', 720, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
+kind('tape', 540, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
+dyedKind('cow spots', 60, 'cow spots', nearBlack);
+dyedKind('dyed front locks', 60, 'dyed front locks', nearBlack);
+dyedKind('round spot', 60, 'round spot', nearBlack);
 kind('muffler', 350, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
 kind('sideways', 600, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
 // Rare
 kind('UwU', 100, [FRONT, 0, PLAIN_OR_EARS, [3]]);
-for (const [i, chance] of [200, 100, 60, 40].entries()) kind(EVERY_DYE[i], chance, [FRONT, 0, [2], OPEN_OR_WINK, [EVERY_DYE[i]]]);
+dyedKind('dyed stripe', 100, 'dyed stripe', strongColours);
+dyedKind('slanted dye, bright', 35, 'slanted dye', brightColours);
+dyedKind('dyed patch', 60, 'dyed patch', strongColours);
+dyedKind('dyed roots', 40, 'dyed roots', strongColours);
+dyedKind('dyed half', 60, 'dyed half', strongColours);
+dyedKind('dyed roots, bright', 35, 'dyed roots', brightColours);
+dyedKind('dyed tips', 40, 'dyed tips', strongColours);
+dyedKind('dyed middle, bright', 30, 'dyed middle', brightColours);
 kind('muffler with a hanging end', 50, [FRONT, 0, PLAIN_OR_EARS, [8]]);
 kind('something small, sideways', 160, [SIDEWAYS, 1, [0], OPEN_OR_WINK, SMALL], [SIDEWAYS, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
 kind('something small and a muffler', 60, [FRONT, 1, [0], [6, 7], SMALL]);

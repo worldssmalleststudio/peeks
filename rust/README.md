@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 1,318,861,536 of them, the same in Rust,
+A little pixel face for every person, made from their email or user id. There are 954,258,504 of them, the same in Rust,
 [on the web and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 196750410);
+assert_eq!(peek.number(), 201069322);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -99,7 +99,7 @@ impl Face {
 
 ## Letting people choose colours
 
-`pairs()` lists the 392 colour pairs, `Peek::pairs` the ones that a face comes in (a hood or a ghost has no dark ones), and `with_pair` gives the same face, and
+`pairs()` lists the 392 colour pairs, `Peek::pairs` the ones that a face comes in (a hood or a ghost has no dark ones, and dyed hair has only those where the dye is strong), and `with_pair` gives the same face, and
 the same rank, in another one.
 
 ```rust

@@ -15,11 +15,11 @@ from peeks._tables import CHANCES
 
 RELEASED = [
     {
-        "layout": "7cdd57cb508bcd1d",
+        "layout": "a00392497171179d",
         "step": 5003,
-        "pictures": "4313b170b43aa43f",
-        "all": "4b99ef35696c853b",
-        "numbers": "996124c30307a6e9",
+        "pictures": "f8ff752fc65a49ea",
+        "all": "50befda7c7398df1",
+        "numbers": "b109ddb6fad3ee21",
     },
 ]
 

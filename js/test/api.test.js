@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, candidates, isPeekNumber, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
-import { FULL, BLOCKS, KINDS, placeOf } from './helpers.js';
+import { FULL, BLOCKS, DYED_PAIRS, KINDS, pairAt, placeOf } from './helpers.js';
 
 test('numbers outside the range are refused', () => {
   for (const n of [-1, PEEK_COUNT, 1.5, NaN, Infinity, '5', [5], null, undefined]) {
@@ -40,12 +40,15 @@ test('setFor gives the set an app had when somebody joined', () => {
 
 test('every number is a Peek: there are no holes', () => {
   let end = 0;
-  for (const { start, faces, pairs, firstPair, named } of BLOCKS) {
+  for (const block of BLOCKS) {
+    const { start, faces, pairs, firstPair, named, dyed } = block;
     assert.equal(start, end);
-    assert.ok(faces > 0 && named > 0 && named <= pairs && firstPair + pairs <= PAIRS.length);
+    assert.ok(faces > 0 && named > 0 && named <= pairs && firstPair + pairs <= (dyed === undefined ? PAIRS : DYED_PAIRS).length);
     end += faces * pairs;
-    assert.deepEqual([pairOf(start), pairOf(end - 1)], [firstPair, firstPair + pairs - 1]);
-    assert.ok(pairsOf(start).includes(firstPair));
+    assert.deepEqual([pairOf(start), pairOf(end - 1)], [pairAt(block, 0), pairAt(block, pairs - 1)]);
+    const all = pairsOf(start);
+    assert.ok(new Set(all).size === all.length && all.includes(pairAt(block, 0)));
+    for (const pair of all) assert.equal(pairOf(withPair(start, pair)), pair);
     assert.equal(peekPixels(end - 1).length, 576);
   }
   assert.equal(end, PEEK_COUNT);

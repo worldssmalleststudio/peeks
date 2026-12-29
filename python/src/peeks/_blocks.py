@@ -35,6 +35,7 @@ class Block(NamedTuple):
     """The first number of this block."""
     faces: int
     first_pair: int
+    """For dyed hair, a position in `DYED_PAIRS`, see `pair_at`."""
     pairs: int
     named: int
     """How many of the pairs can be given by name. They come first."""
@@ -42,6 +43,11 @@ class Block(NamedTuple):
     @property
     def parts(self) -> tuple[int, int, int, int]:
         return self.pose, self.wear, self.head, self.eyes
+
+    def pair_at(self, i: int) -> int:
+        """The colour pair at a position in its range. Dyed hair only comes in some, so its blocks count the places in a list."""
+        place = self.first_pair + i
+        return _t.DYED_PAIRS[place][0] if TAPED_HAIR < self.accessory <= DYED_HAIR else place
 
     @property
     def rank(self) -> int:
@@ -101,8 +107,12 @@ def block_of(number: int) -> Block:
 
 
 def same_drawing(own: Block) -> list[Block]:
-    """The blocks with the same drawing. New colours for an old drawing are a block of their own."""
-    return [block for block in BLOCKS if block.accessory == own.accessory and block.parts == own.parts]
+    """The blocks with the same drawing. New colours for an old drawing are a block of their own.
+
+    Dyed hair with one bright colour has fewer dyes, and so fewer faces, than with others, and it stays among its own.
+    """
+    same = (own.accessory, own.parts, own.faces)
+    return [block for block in BLOCKS if (block.accessory, block.parts, block.faces) == same]
 
 
 @cache

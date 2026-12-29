@@ -1,8 +1,8 @@
 //! From a number to a picture.
 use crate::marks::{self, Chosen};
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, DYED, DYES, EARED_HEADS, FIRST_HIGH_HEAD, FRINGES, HAIRCUTS, LOOKS,
-    MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
+    ACCESSORIES, COLOURS, COW_SPOTS, CUTS, DYED, DYED_PAIRS, DYES, EARED_HEADS, FIRST_HIGH_HEAD,
+    FRINGES, HAIRCUTS, LOOKS, MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
 use crate::{rgba, Accessory, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
@@ -194,15 +194,10 @@ impl Peek {
                     // A row higher, there is room for any eyes above a muffler.
                     top = cells.body(digits.one_of(cuts()), -i32::from(eyes > 5));
                     least = 0;
-                    let which = digits.next(4);
-                    let edge = cells.dye(way, pattern, &top);
-                    // White would vanish into a white page at the edge.
-                    let [hair, face, ..] = COLOURS[self.pair() as usize];
-                    let mut dyes = DYES.iter().filter(|&&dye| {
-                        apart(dye, hair).min(apart(dye, face)) >= 120 && !(edge && dye == 0xff_ffff)
-                    });
-                    let nth = (self.pair() as usize + which) % dyes.clone().count();
-                    dye = dyes.nth(nth).copied();
+                    let (block, place, _) = self.place();
+                    let dyes = DYED_PAIRS[(block.first_pair + place) as usize].1;
+                    dye = Some(DYES[dyes[digits.next(dyes.len())]]);
+                    cells.dye(way, pattern, &top);
                 } else if head == 0 {
                     // Boom, UwU and a cat mouth need room below the hair, and so do eyes above a muffler.
                     let shape = match eyes {
@@ -299,10 +294,9 @@ fn below_all(top: &[usize; GRID]) -> usize {
     deepest.max(top[0]).max(top[11])
 }
 
-/// How far two colours are apart, over all three channels.
-fn apart(a: u32, b: u32) -> u32 {
-    let channels = a.to_be_bytes().into_iter().zip(b.to_be_bytes());
-    channels.map(|(a, b)| u32::from(a.abs_diff(b))).sum()
+/// If a cell is in a cow spot of one of the two pictures.
+fn cow_spot(picture: usize, x: usize, y: usize) -> bool {
+    (COW_SPOTS[picture][y] >> (GRID - 1 - x)) & 1 == 1
 }
 
 /// The haircuts with the face starting above a row in all of these columns.
@@ -384,9 +378,8 @@ impl Cells {
     }
 
     /// Dyes hair in one of the patterns of a way in [`DYED`], above the row where the face starts in
-    /// each column. Says if it reaches the edge.
-    fn dye(&mut self, way: usize, pattern: usize, top: &[usize; GRID]) -> bool {
-        let mut edge = false;
+    /// each column.
+    fn dye(&mut self, way: usize, pattern: usize, top: &[usize; GRID]) {
         for (x, &end) in top.iter().enumerate() {
             for y in 0..end {
                 let dyed = match way {
@@ -404,15 +397,29 @@ impl Cells {
                         (pattern..pattern + 3).contains(&x) && (y > 1 || x == pattern + 1 && y > 0)
                     }
                     2 => (x > 5) == (pattern == 1),
-                    _ => y + if end > 4 { 2 } else { 1 } >= end,
+                    3 => y + if end > 4 { 2 } else { 1 } >= end,
+                    4 => {
+                        let from_side = if pattern % 2 == 1 { GRID - 1 - x } else { x };
+                        (from_side + y > 8) == (pattern < 2)
+                    }
+                    // roots with an uneven edge: the hair below them is dyed, or they are
+                    5 => y > 1 + usize::from((x + pattern) % 4 == 0),
+                    6 => y < 2 + usize::from((x + pattern) % 4 == 0),
+                    7 => (4..8).contains(&x) == (pattern == 0),
+                    8 => (x / 2 + y / 2) % 2 == pattern,
+                    9 => cow_spot(pattern, x, y),
+                    10 => !(2..10).contains(&x),
+                    _ => {
+                        let left = [1, 2, 6, 7][pattern];
+                        let corner = usize::from(y == 0 || y == 3);
+                        y < 4 && (left + corner..left + 4 - corner).contains(&x)
+                    }
                 };
                 if dyed {
                     self.set(x, y, 5);
-                    edge |= x % 11 == 0;
                 }
             }
         }
-        edge
     }
 
     fn mirror(&mut self) {

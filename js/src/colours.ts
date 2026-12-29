@@ -1,5 +1,5 @@
 import { cut } from './packed.js';
-import { ACCENTS, COLOUR_RULES, DYES, FACES, HAIRS, WARM_FACES } from './tables.js';
+import { ACCENTS, COLOUR_RULES, DYED_PAIRS, DYES, FACES, HAIRS, WARM_FACES } from './tables.js';
 
 // A colour is six hexadecimal digits. Most of them follow from the hair and the face by the rules below. That is a lot less
 // to download than a list of them all. design/settle.mjs checks that the rules give what is in the design.
@@ -56,9 +56,17 @@ const accentsOf = (pair: PairColours) =>
     .map((accent) => ({ accent, score: standsOut(accent, pair) }))
     .sort((a, b) => b.score - a.score)
     .map(({ accent }) => accent);
-/** The dyes that hair can have in a pair. White vanishes into a white page, so it is left out for hair dyed up to the edge. */
-export const dyesFor = (pair: PairColours, edge: boolean) =>
-  cut(DYES, 6).filter((dye) => standsOut(dye, pair) >= 120 && !(edge && dye === WHITE));
+/** The places for dyed hair: a colour pair, and the dyes it has there. */
+export const DYED_PLACES: readonly { readonly pair: number; readonly dyes: readonly string[] }[] = /* @__PURE__ */ DYED_PAIRS.split(' ').flatMap(
+  (packed) => {
+    const [, letters, digits] = /^.([A-`]+)(.+)/.exec(packed)!;
+    const dyes = Array.from(digits!, (digit) => cut(DYES, 6)[parseInt(digit, 16)]!);
+    return Array.from(letters!, (letter) => {
+      const face = cut(FACES, 6)[letter.charCodeAt(0) - 65];
+      return { pair: PAIR_COLOURS.findIndex((own) => own.hairIs === packed[0] && own.colours[1] === face), dyes };
+    });
+  },
+);
 
 /** For each accessory, for each colour in its picture, a rule for every variant, or one if they are all the same. */
 export type Rules = readonly (readonly string[])[];

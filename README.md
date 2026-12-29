@@ -6,7 +6,7 @@ A little pixel face for every person, made from their email or user id.
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel. Capital letters and
   spaces at the ends make no difference, and everything else does.
-- **1,318,861,536 different Peeks:** 3,371,520 faces, in 392 colour pairs. People can change the colours and keep their face.
+- **954,258,504 different Peeks:** 3,608,874 faces, in 392 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -22,7 +22,7 @@ npm install @worldssmalleststudio/peeks
 ```js
 import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
-const number = peekNumber('mia@example.com'); // 196750410
+const number = peekNumber('mia@example.com'); // 201069322
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -57,7 +57,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 196750410);
+assert_eq!(peek.number(), 201069322);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -73,7 +73,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-assert peek.number == 196750410
+assert peek.number == 201069322
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -82,7 +82,7 @@ More in [python/README.md](python/README.md).
 ## Two people can get the same Peek
 
 The number comes from the text alone, and a hash cannot promise that two texts never meet. Any two people have a chance of about
-1 in 142 million to match, and with about 14,000 people there is an even chance that at least two of them do. If
+1 in 140 million to match, and with about 13,900 people there is an even chance that at least two of them do. If
 that is fine, just draw from the email every time.
 
 If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
@@ -145,7 +145,7 @@ Anyone can work out the id from the picture.
 ## Ranks
 
 A text first gets a kind of Peek, like plain, tape in the hair, or a muffler. Within a kind, every face in every colour is
-equally likely. About 42 in 100 people wear something, most of them something small. A Peek has four parts, and this is how
+equally likely. About 44 in 100 people wear something, most of them something small. A Peek has four parts, and this is how
 often each comes up:
 
 | Part | | Chance | Stars |
@@ -155,33 +155,33 @@ often each comes up:
 |  | Hanging | 2.9 in 100 | 1 |
 |  | Stepping in | 0.2 in 100 | 5 |
 | Wearing | Nothing | 75 in 100 | 0 |
-|  | Something small, like a bow, a party hat or round glasses | 16 in 100 | 1 |
-|  | Something special, like a crown or ski goggles | 4.1 in 100 | 3 |
+|  | Something small, like a bow, a party hat or round glasses | 15 in 100 | 1 |
+|  | Something special, like a crown or ski goggles | 4.2 in 100 | 3 |
 |  | An animal hood: shark, dino, bunny, bear, cat or fox | 4.5 in 100 | 2 |
 |  | A ghost | 1 in 100 | 3 |
-| Head | Plain hair | 77 in 100 | 0 |
+| Head | Plain hair | 75 in 100 | 0 |
 |  | Ears or a tuft | 11 in 100 | 0 |
-|  | Dyed hair | 4.4 in 100 | 2 |
-|  | Tape in the hair | 7.9 in 100 | 1 |
+|  | Dyed hair, like tips, grown-out roots, checks or cow spots | 8.7 in 100 | 2 |
+|  | Tape in the hair | 6.2 in 100 | 1 |
 | Eyes | Both open | 73 in 100 | 0 |
 |  | Wink or twitch | 19 in 100 | 0 |
 |  | Boom | 0.09 in 100 | 5 |
 |  | UwU | 1 in 100 | 2 |
 |  | Tears | 0.65 in 100 | 3 |
 |  | Cheek sticker | 1 in 100 | 3 |
-|  | Knitted muffler | 3.8 in 100 | 1 |
-|  | Muffler up to the nose | 0.98 in 100 | 1 |
-|  | Muffler with a hanging end | 0.58 in 100 | 2 |
+|  | Knitted muffler | 3.7 in 100 | 1 |
+|  | Muffler up to the nose | 0.96 in 100 | 1 |
+|  | Muffler with a hanging end | 0.69 in 100 | 2 |
 
 Add up the stars and you have the rank. The room is how many can be given out before a rank is full.
 
 | Rank | Stars | Chance | Room |
 | --- | --- | --- | --- |
-| Common | 0 | 50 in 100 | 43,530,520 |
-| Uncommon | 1 | 30 in 100 | 266,823,460 |
-| Rare | 2 | 12 in 100 | 392,017,880 |
-| Epic | 3 or 4 | 7.3 in 100 | 410,575,940 |
-| Mythic | 5 or more | 0.5 in 100 | 168,229,800 |
+| Common | 0 | 48 in 100 | 43,530,520 |
+| Uncommon | 1 | 27 in 100 | 266,823,460 |
+| Rare | 2 | 17 in 100 | 217,129,868 |
+| Epic | 3 or 4 | 7.3 in 100 | 297,687,208 |
+| Mythic | 5 or more | 0.5 in 100 | 104,110,888 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.

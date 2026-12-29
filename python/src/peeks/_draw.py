@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from functools import cache
 
 from . import _tables as _t
@@ -82,7 +82,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     # With a tear, a sticker or a muffler, that and its look are one digit.
     choices = count_marks(block)
     chosen: Chosen | None = None
-    pair += block.first_pair
+    place, pair = block.first_pair + pair, block.pair_at(pair)
     over = _t.ACCESSORIES[accessory][1] if accessory >= 0 else 0
     if over > 3:
         if over == 4:
@@ -163,12 +163,9 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             shapes = CUTS[few]
             # A row higher, there is room for any eyes above a muffler.
             top, least = _body(cells, shapes[digit(len(shapes))], -1 if sort > 5 else 0), 0
-            which = digit(4)
-            dyed = _dyed(way, pattern, top)
-            _put(cells, dyed, 5)
-            # White would vanish into a white page at the edge.
-            dyes = _dyes_for(pair, any(i % GRID in (0, 11) for i in dyed))
-            dye = [dyes[(pair + which) % len(dyes)]]
+            dyes = _t.DYED_PAIRS[place][1]
+            dye = [_t.DYES[dyes[digit(len(dyes))]]]
+            _put(cells, _dyed(way, pattern, top), 5)
         elif head:
             i = digit(len(_t.EARED_HEADS))
             down = digit(2 if choices else 3)
@@ -229,17 +226,6 @@ def _body(cells: bytearray, shape: str, down: int = 0) -> list[int]:
     return top
 
 
-@cache
-def _dyes_for(pair: int, edge: bool) -> tuple[int, ...]:
-    """The dyes that stand out from the hair and the face of a pair, without white for hair dyed up to the edge."""
-    own = [colour.to_bytes(3) for colour in _t.COLOURS[pair][:2]]
-    return tuple(
-        dye
-        for dye in _t.DYES
-        if all(sum(abs(a - b) for a, b in zip(dye.to_bytes(3), colour)) >= 120 for colour in own) and not (edge and dye == 0xFFFFFF)
-    )
-
-
 def _dyed(way: int, pattern: int, top: list[int]) -> list[int]:
     """The cells that are dyed in one of the patterns of a way in `DYED`. The face starts at a row in each column."""
     if way == 0:  # a stripe
@@ -254,7 +240,24 @@ def _dyed(way: int, pattern: int, top: list[int]) -> list[int]:
         return [y * GRID + x for x in range(pattern, pattern + 3) for y in range(1 if x == pattern + 1 else 2, top[x])]
     if way == 2:  # half
         return [y * GRID + x for x in range(6 * pattern, 6 * pattern + 6) for y in range(top[x])]
-    return [y * GRID + x for x, end in enumerate(top) for y in range(end - (2 if end > 4 else 1), end)]
+    if way == 3:  # the tips
+        return [y * GRID + x for x, end in enumerate(top) for y in range(end - (2 if end > 4 else 1), end)]
+    hair = ((x, y) for x, end in enumerate(top) for y in range(end))
+    return [y * GRID + x for x, y in hair if _DYE_PATTERNS[way - 4](pattern, x, y)]
+
+
+# The rest of the ways: if a cell is dyed, for a pattern and its column and row.
+_DYE_PATTERNS: tuple[Callable[[int, int, int], bool], ...] = (
+    lambda p, x, y: ((11 - x if p % 2 else x) + y > 8) != p // 2,  # on a slant
+    # roots with an uneven edge: the hair below them is dyed, or they are
+    lambda p, x, y: y >= 2 + ((x + p) % 4 == 0),
+    lambda p, x, y: y < 2 + ((x + p) % 4 == 0),
+    lambda p, x, y: (x < 4 or x > 7) == p,  # the middle or the sides
+    lambda p, x, y: (x // 2 + y // 2) % 2 == p,  # checks
+    lambda p, x, y: _t.COW_SPOTS[p][y] >> (11 - x) & 1 == 1,
+    lambda _, x, y: x < 2 or x > 9,  # front locks
+    lambda p, x, y: y < 4 and (y in (0, 3)) <= x - (1, 2, 6, 7)[p] < 4 - (y in (0, 3)),  # a round spot
+)
 
 
 def _mark(cells: bytearray, chosen: Chosen, y: int, first: int) -> None:

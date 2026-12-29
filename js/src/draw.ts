@@ -1,11 +1,11 @@
 import { CAT_MOUTH, DYED_HAIR, blockOf } from './blocks.js';
-import { PAIR_COLOURS, RULES, coloursOf, dyesFor, rulesOf } from './colours.js';
+import { DYED_PLACES, PAIR_COLOURS, RULES, coloursOf, rulesOf } from './colours.js';
 import { chooseMark, marksFor, type Marked } from './marks.js';
 import { cut, looksOf, pictureOf, valueAt, type Look, type Picture } from './packed.js';
 import { pairOf } from './pairs.js';
 import { starsOf } from './ranks.js';
 import {
-  CUT_HALVES, DYED, EARED_HEADS, FIRST_HIGH_HEAD, FRINGE_HALVES, HALVES, LOOKS, NINJA, OVER, PICTURES, STEP_SHAPES,
+  COW_SPOTS, CUT_HALVES, DYED, EARED_HEADS, FIRST_HIGH_HEAD, FRINGE_HALVES, HALVES, LOOKS, NINJA, OVER, PICTURES, STEP_SHAPES,
   TAPES, TAPE_RULES, VARIANTS,
 } from './tables.js';
 
@@ -69,6 +69,19 @@ const DYE_PATTERNS: readonly ((pattern: number, x: number, y: number, end: numbe
   (left, x, y) => x >= left && x < left + 3 && y > +(x !== left + 1),
   (right, x) => +(x > 5) === right,
   (_, x, y, end) => y >= end - (end > 4 ? 2 : 1),
+  (pattern, x, y) => +((pattern & 1 ? GRID - 1 - x : x) + y > 8) !== pattern >> 1,
+  // roots with an uneven edge: the hair below them is dyed, or they are
+  (pattern, x, y) => y > 1 + +((x + pattern) % 4 === 0),
+  (pattern, x, y) => y < 2 + +((x + pattern) % 4 === 0),
+  (sides, x) => +(x < 4 || x > 7) === sides,
+  (pattern, x, y) => (((x >> 1) + (y >> 1)) & 1) === pattern,
+  (pattern, x, y) => ((parseInt(COW_SPOTS[pattern]!.substr(y * 3, 3), 16) >> (GRID - 1 - x)) & 1) > 0,
+  (_, x) => x < 2 || x > 9,
+  (pattern, x, y) => {
+    const left = [1, 2, 6, 7][pattern]!;
+    const [i, side] = [x - left, y === 0 || y === 3];
+    return y < 4 && i >= +side && i < 4 - +side;
+  },
 ];
 
 const ALL_LOOKS = /* @__PURE__ */ LOOKS.map(looksOf);
@@ -110,15 +123,15 @@ const MOUTHS = /* @__PURE__ */ [
 
 /** Draws a Peek as cells. */
 export function draw(n: number): Drawing {
-  const pair = pairOf(n);
-  const own = PAIR_COLOURS[pair]!;
-  const { pose, head, eyes: sort, accessory, start, faces } = blockOf(n);
+  const own = PAIR_COLOURS[pairOf(n)]!;
+  const { pose, head, eyes: sort, accessory, start, faces, firstPair } = blockOf(n);
   const stepping = pose === 3;
   const marked = sort > 3;
   const stars = starsOf(n);
   const few = +(stars > 1) + +(stars > 3);
   const cells = new Uint8Array(GRID * GRID);
 
+  const place = firstPair + Math.floor((n - start) / faces);
   n = (n - start) % faces;
   /** Takes the lowest digit off the number. */
   const next = (count: number) => {
@@ -266,21 +279,16 @@ export function draw(n: number): Drawing {
     let rows = pick(patterns || (marked && !muffled) ? CUTS[few]! : muffled ? MUFFLER_HAIRCUTS : free);
     // Below dyed hair a row higher, there is room for any eyes above a muffler.
     if (patterns && muffled) rows = rows.map((row) => row - 1);
-    const which = patterns ? next(4) : 0;
+    if (patterns) dye = [pick(DYED_PLACES[place]!.dyes)];
     const look = pickLook(patterns || sort > 1 ? ALL_LOOKS[sort]! : ALL_LOOKS[sort]!.filter((look) => hasCatMouth(look) === cat));
     const a = 2 + look[1];
     body(rows);
     if (patterns) {
-      let edge = false;
       rows.forEach((end, x) => {
         for (let y = 0; y < end; y++) {
-          if (!DYE_PATTERNS[way]!(pattern, x, y, end)) continue;
-          set(x, y, 5);
-          edge ||= x % 11 === 0;
+          if (DYE_PATTERNS[way]!(pattern, x, y, end)) set(x, y, 5);
         }
       });
-      const dyes = dyesFor(own, edge);
-      dye = [dyes[(pair + which) % dyes.length]!];
     }
     face(a, below(rows, a, look[0]), look);
   }
