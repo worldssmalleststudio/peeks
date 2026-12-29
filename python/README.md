@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 839,098,452 of them, the same in Python,
+A little pixel face for every person, made from their email or user id. There are 1,231,008,576 of them, the same in Python,
 [on the web and in Rust](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-peek.number  # 14986915
+peek.number  # 165135178
 svg = peek.svg(size=48, title="Mia")
 ```
 

@@ -1,8 +1,8 @@
 //! From a number to a picture.
 use crate::marks::{self, Chosen};
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, DYED, DYES, EARED_HEADS, FIRST_HIGH_HEAD,
-    HAIRCUTS, LOOKS, MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
+    ACCESSORIES, COLOURS, CUTS, DYED, DYES, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUTS, LOOKS,
+    MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
 use crate::{rgba, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
@@ -34,7 +34,10 @@ impl Peek {
         let [pose, _, head, eyes] = block.parts;
         let stepping = pose == 3;
         // Peeks with two or three stars have every fifth cut, and with more every 21st.
-        let every = [1, 1, 5, 5].get(block.stars as usize).copied().unwrap_or(21);
+        let every = [1, 1, 5, 5]
+            .get(block.stars as usize)
+            .copied()
+            .unwrap_or(21);
         let cuts = || CUTS.iter().copied().step_by(every);
         let mut cells = Cells([0; 144]);
         let mut digits = Digits(face as usize);
@@ -74,7 +77,14 @@ impl Peek {
             }
             Extra::Accessory(i) => {
                 let ninja = i == NINJA;
-                cells.body(if ninja { CUTS[0] } else { digits.one_of(cuts()) }, 0);
+                cells.body(
+                    if ninja {
+                        CUTS[0]
+                    } else {
+                        digits.one_of(cuts())
+                    },
+                    0,
+                );
                 let variants = ACCESSORIES[i].variants;
                 own = variants[digits.next(variants.len())];
                 let look = if choices > 0 {
@@ -124,7 +134,9 @@ impl Peek {
                 let fits = |rows: &&[u8; GRID]| {
                     tape.picture.iter().enumerate().all(|(y, row)| {
                         let mut cells = row.iter().zip(rows.iter());
-                        cells.all(|(&letter, &top)| letter == b'.' || usize::from(top - b'0') > y + 1)
+                        cells.all(|(&letter, &top)| {
+                            letter == b'.' || usize::from(top - b'0') > y + 1
+                        })
                     })
                 };
                 let mut top = cells.body(digits.one_of(cuts().filter(fits)), 0);
@@ -268,10 +280,7 @@ fn apart(a: u32, b: u32) -> u32 {
 }
 
 /// The haircuts with the face starting above a row in all of these columns.
-fn haircuts(
-    columns: Range<usize>,
-    below: u8,
-) -> impl Iterator<Item = &'static [u8; GRID]> + Clone {
+fn haircuts(columns: Range<usize>, below: u8) -> impl Iterator<Item = &'static [u8; GRID]> + Clone {
     let high = move |rows: &&[u8; GRID]| rows[columns.clone()].iter().all(|&row| row < below);
     HAIRCUTS.iter().copied().filter(high)
 }

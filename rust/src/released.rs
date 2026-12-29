@@ -13,11 +13,11 @@ struct Released {
 }
 
 const RELEASED: [Released; 1] = [Released {
-    layout: 0xLAYOUT,
+    layout: 0x0fd1_26b7_1906_3f7d,
     step: 5003,
-    pictures: 0xPICTURES,
-    all: 0xALL,
-    numbers: 0xNUMBERS,
+    pictures: 0x0f23_3ea4_644b_8805,
+    all: 0x4488_73f4_f9fa_546f,
+    numbers: 0xbaef_dccb_6855_7034,
 }];
 
 /// FNV-1a, 64-bit, over whole numbers.
@@ -82,8 +82,9 @@ fn no_picture_ever_changes_with_many_more_of_them() {
     for (set, released) in sets() {
         let first = blocks_of(set).next().unwrap().start;
         let last = blocks_of(set).last().unwrap();
-        let faces = blocks_of(set)
-            .flat_map(|b| (b.start..b.start + b.faces).step_by(b.faces.div_ceil(50_000) as usize | 1));
+        let faces = blocks_of(set).flat_map(|b| {
+            (b.start..b.start + b.faces).step_by(b.faces.div_ceil(50_000) as usize | 1)
+        });
         let spread = (first..last.start + last.faces * last.pairs).step_by(released.step);
         let all = digest_of(faces.chain(spread));
         assert_eq!(all, released.all, "set {set}: {all:016x}");

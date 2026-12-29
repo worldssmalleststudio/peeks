@@ -1,7 +1,7 @@
 // What a Peek looks like. Everything else is made from this, see settle.mjs.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'peeks 14374:';
+export const SALT = 'peeks 14514:';
 
 // ---------- colours ----------
 
@@ -90,7 +90,7 @@ export const COLOURS = [...LIGHT_PAIRS.map(light), ...DARK_PAIRS.map(dark)];
 // half is flat, so no haircut is. The tests check that.
 /** The left half. For the right one it is mirrored. */
 const HALVES = [
-  '666655', '777766', '665544', '433344', '544455', '555444', '334455', '345554', '456665', '544566', '554433', '567776',
+  '666655', '777766', '665544', '433344', '533455', '555444', '334455', '345554', '456665', '544566', '554433', '567776',
   '655677', '665566', '776677', '335533', '443333', '446644', '455566', '466554', '553355', '557755', '566677', '577665',
   '665433', '776544', '777654', '777774', '876655', '333663', '444774', '663366', '774477', '654365', '566556',
   '677667',
@@ -436,7 +436,7 @@ export const ACCESSORIES = [
 
 // ---------- tears, stickers and mufflers ----------
 
-const [WATER, DEEP_WATER, GLINT] = ['2f9bff', '1b6fe0', 'a9dcff'];
+const [WATER, DEEP_WATER, GLINT] = ['2a96fa', '1b6fe0', 'a9dcff'];
 /** Blue with a lighter glint, or on a dark face light blue with a white one. */
 const tears = (pair) => (isDark(pair) ? { A: GLINT, B: WHITE } : { A: WATER, B: GLINT });
 /** This one is on the hair, so it has the first blue that stands out from that. */

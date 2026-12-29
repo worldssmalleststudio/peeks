@@ -127,9 +127,7 @@ fn blocks() -> Vec<Block> {
 /// The faces of set 1 in their first pair, but at most about 5,000 of a block, and of both sides.
 fn faces() -> impl Iterator<Item = u32> {
     let first = blocks().into_iter().filter(|b| b.set == 1);
-    first.flat_map(|b| {
-        (b.start..b.start + b.faces).step_by(b.faces.div_ceil(5000) as usize | 1)
-    })
+    first.flat_map(|b| (b.start..b.start + b.faces).step_by(b.faces.div_ceil(5000) as usize | 1))
 }
 
 fn peek(n: u32) -> Peek {
@@ -320,7 +318,10 @@ fn next_free_moves_down_when_everything_above_is_full() {
 
 /// The rank that somebody of a rank gets when all of these ranks are full.
 fn rank_after(rank: usize, full: RangeInclusive<usize>) -> Option<usize> {
-    let p = blocks().iter().map(|b| peek(b.start)).find(|p| p.rank() == rank);
+    let p = blocks()
+        .iter()
+        .map(|b| peek(b.start))
+        .find(|p| p.rank() == rank);
     let free = p.unwrap().next_free(|q| full.contains(&q.rank()));
     free.map(Peek::rank)
 }
@@ -513,7 +514,7 @@ fn fits(what: &str, counts: &[u32], shares: &[f64]) {
 fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
     let blocks = blocks();
     let mut ranks = [0; RANKS.len()];
-    let mut kinds = vec![0; blocks.last().unwrap().kind + 1];
+    let mut kinds = vec![0; blocks.iter().map(|b| b.kind).max().unwrap() + 1];
     let mut by_pair = vec![0; blocks[0].named as usize];
     let mut parts = Vec::new();
     for p in sign_ups() {
@@ -550,7 +551,11 @@ fn nobody_shares_and_nobody_loses_their_rank() {
         moved += u32::from(mine != p);
     }
     assert_eq!(taken.len(), SIGN_UPS as usize);
-    assert!(moved > 1000, "the run must really have had clashes");
+    // About one pair in 135 million is a clash, so 148 are expected.
+    assert!(
+        (90..210).contains(&moved),
+        "{moved}: the run must really have had clashes"
+    );
 }
 
 #[test]

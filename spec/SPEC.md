@@ -58,7 +58,7 @@ Go through these blocks, taking `faces * named` off `i`, and stop at the first t
 
 ## 2. From a number to its parts
 
-There are 839,098,452 Peeks, numbered from 0. All faces of all blocks together, there are 4815534. A signed 32-bit number is
+There are 1,231,008,576 Peeks, numbered from 0. All faces of all blocks together, there are 3140328. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
@@ -88,8 +88,8 @@ A **shape** is a text with one digit per column: the row where the face starts. 
 there down.
 
 `haircuts` are made from `halves`: every left half, in order, with every mirrored one, in order, that ends within a row of it in
-the middle. `cuts` are made from `cutHalves` in the same way. A block with two stars or more has only every fifth of the cuts,
-at positions 0, 5, 10 and so on. Below, "a cut" is a digit from the ones that the block has.
+the middle. `cuts` are made from `cutHalves` in the same way. A block with two or three stars has only every fifth of the cuts,
+at positions 0, 5, 10 and so on, and one with more stars only every 21st. Below, "a cut" is a digit from the ones that the block has.
 
 ### Face
 
@@ -155,8 +155,10 @@ Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y
 | 2, half | 0 and 1 | `x` is below 6 for 0, and above 5 for 1 |
 | 3, tips | 0 | `y` is `e-1`, or also `e-2` if `e` is above 4 |
 
-The colour is one of the `dyes`. `dyeOf` has a line for each pair from `firstClassic` on, with their positions, one digit
-each. Take the one at the position of the dye digit. If that line starts with 0, which is white, and a dyed cell is in column 0 or 11, take the next one.
+The colour is one of the `dyes`. Two colours are as far apart as the differences of their red, green and blue added up. Only
+dyes that are at least 120 from both the hair and the face of the pair count, and not white, `ffffff`, if a dyed cell is in
+column 0 or 11. With the pair's position `q` in `colours`, the dye digit `d`, and `m` dyes that count, take the one at
+position `(q + d) % m`.
 
 ### Head: tape in the hair
 

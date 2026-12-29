@@ -17,7 +17,7 @@ test('the documents have the right numbers', () => {
   for (const path of ['js/README.md', 'rust/README.md', 'python/README.md']) {
     expect(path, `${say(PEEK_COUNT)} of them`, `the ${PAIRS.length} colour pairs`, mia);
   }
-  expect('README.md', `**${say(PEEK_COUNT)} different Peeks:** ${say(faces)} faces. The common ones come in all ${PAIRS.length} colour pairs`, mia);
+  expect('README.md', `**${say(PEEK_COUNT)} different Peeks:** ${say(faces)} faces, each in ${PAIRS.length} colour pairs`, mia);
   // The chances of set 1: how many ids are all different, and how likely two people match.
   const rooms = roomsOf(1);
   const ids = Math.min(...SETS[0].map((chance, kind) => Math.floor(rooms[kind] / chance))) * 10_000;

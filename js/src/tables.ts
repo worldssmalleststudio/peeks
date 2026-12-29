@@ -1,25 +1,25 @@
 // Written by design/settle.mjs. Do not change it by hand.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'peeks 14374:';
+export const SALT = 'peeks 14514:';
 
 /** Every colour of a face, six digits each. The first ones go with warm cheeks. */
 export const FACES =
-  'ffd8ccfec69dffd3e0fff06af0f6ffbdefeafff4e5ffe9a8c2daffc2edcbe6f4b499dbfef2bcffdcd3ff2f62d6db3f6e1f7d5c6c44ccc9522f7e48280f7c78212c4f4c2f702b2f3a';
+  'ffd8ccffd3e0fec69dfff4e5ffe9a8bdefeafff06af0f6ffc2edcbc2daffe6f4b499dbfedcd3fff2bcff2f62d6db3f6e1f7d5c6c44ccc9522f7e48280f7c78212c4f4c2f702b2f3a';
 
 /** How many of those that are. */
 export const WARM_FACES = 3;
 
 /** Every hair colour with its faces: one character each, counting from the character A. A dash is for dark faces. */
 export const HAIRS =
-  'e5492fDEFb3300cGABHDCEFI824b27DJFE5e3524GCFKDELd98a00E58751dDJEF1f5b49FDBE1f7d5cADFE0f7c78DEIK2f62d6DEFLCJ1e294dGBLDJFMEK1e497aHALFDENCK5a40ecAMEDIF4c3073MHGDIEJLKe52561EDFN2b2f3aHAILCKDMEf0588eE8a2b48BMENDFIa229abMEADIF3b3fa8GLMEDFAJK1b8fa8DEK3e8e41DEJ5a6472HLFNAEDKMb8336aHCMEDI14505cGALIDEKCc81e33GHACEDBIFN86101fGHABCEDIFNJM5a0f3cGHABCMNEDIFJL7d1a78GHACMNEDIFJd130aeGHCNEDAF691da7GHNMCEDIFAJL9b45e4GHNCEDF1c1a85GHNMILCEDFBAJK0a6a9cGHAILFEDJKCN054c1eGHABKJDEF2e6b30GHAKJDEB381046GHABNMCEDILFJKff8468GHe5492fGAHC824b27GAHBC5e3524ABHJId98a00GH58751dGKHA1f5b49JGHAK1f7d5cJGKHC0f7c78FGHAJ2f62d6IGHAN1e294dIAHCN1e497aIBGJ5a40ecNGHCJ4c3073NCBAFe52561CGHAI2b2f3aJNGFBf0588eGCH8a2b48CGAHa229abCNGH3b3fa8NICH1b8fa8FGHC3e8e41KGHA5a6472IGJCb8336aAGNF14505cJBHFc3ddff-Offd3e0-Pc4f0d6-Qded3ff-Rffdac6-Sffe9a8-Tbdefea-Uffd25e-Vffa6c9-Wff8468-Vffcb47-Xcdbbff-X';
+  'ff8468DEe5492fDAEFBGH824b27DACEIFBGH5e3524DACEIFJBKGLHd98a00DEH58751dDAEIFKGH1f5b49DACEIFKGH1f7d5cDAEIFBKGH0f7c78DAEIFJKGH2f62d6DAEIFJMBGLH1e294dDACEIFJMBKGLNH1e497aDACEIFJMBKGLH5a40ecDAEIFJMBGNH4c3073DACEIFJMBKGLNHe52561DAEFJMBGH2b2f3aDACEIFJMBKGLNHf0588eDEBH8a2b48DACEFJMBGNHa229abDAEFJMBGNH3b3fa8DAEIFJMBKGLNH1b8fa8DEFBKGH3e8e41DAEIKGH5a6472DAEIFJMBKGLNHb8336aDAEFJMBGNH14505cDACEIFJBKGLHb3300cDACEFJBGHc81e33DACEFJMBGH86101fDACEIFJMBGNH5a0f3cDACEIFJMBGLNH7d1a78DAEIFJMBGNHd130aeDAEFMBGH691da7DAEIFJMBGLNH9b45e4DEFMBGH1c1a85DACEIFJMBKGLNH0a6a9cDAEIFJMBKGLH054c1eDACEIFKGH2e6b30DACEIKGH381046DACEIFJMBKGLNHc3ddff-Offd3e0-Pc4f0d6-Qded3ff-Rffdac6-Sffe9a8-Tbdefea-Uffd25e-Vffa6c9-Wff8468-Vffcb47-Xcdbbff-X';
 
 /** The colours of small things, six digits each. */
 export const ACCENTS = 'e5492f2f62d62fb887f0588e8b6bf0ff9a2e';
 
 /** The row where the face starts, for each column of the left half. Any half goes with any mirrored one that ends within a row of it. */
 export const HALVES =
-  '666655777766665544433344544455555444334455345554456665544566554433567776' +
+  '666655777766665544433344533455555444334455345554456665544566554433567776' +
   '655677665566776677335533443333446644455566466554553355557755566677577665' +
   '665433776544777654777774876655333663444774663366774477654365566556677667';
 
@@ -115,31 +115,31 @@ export const COLOUR_RULES =
   ',HK72 A' +
   ',A AK35' +
   ',A |ffc83dffc83dffc83dffc83dffc83dffffff' +
-  ',G!7bd88f014>@BIMOUnopqrstuvwxy/ff9ec0!ffc83d@BMOnopqrstvy/W!ff9ec0nopqty e09a12!3e9e5c014>@BIMOUnopqrstuvwxy/d65a8a!e09a12@BMOnopqrstvy/c9d2e3!d65a8anopqty' +
+  ',G!7bd88f014>@BIJNPVWXYZ[\\]^_`a/ff9ec0!ffc83d@BNPVWXYZ[\\^a/W!ff9ec0VWXY\\a e09a12!3e9e5c014>@BIJNPVWXYZ[\\]^_`a/d65a8a!e09a12@BNPVWXYZ[\\^a/c9d2e3!d65a8aVWXY\\a' +
   ',W A AK28' +
   ',AW45 A' +
-  ',+ux G ff7eb0/3f8cff/2fb887 W' +
-  ',+ux G K ff9a2e e09a12' +
-  ',+ux/+orsv/+nqy G/ff9ec0/7fd3ff' +
+  ',+]` G ff7eb0/3f8cff/2fb887 W' +
+  ',+]` G K ff9a2e e09a12' +
+  ',+]`/+WZ[^/+VYa G/ff9ec0/7fd3ff' +
   ',G A e09a12' +
-  ',+12569;<ABCFGHILNQS/+36:;=?ACHJKLNPRT/+1236;<=ABCFHIJLNQRS 5b3fd6/27315f/8e2f5c G W' +
+  ',+2569;<ABCFGHIJMORT/+36:;=?ACHKLMOQSU/+236;<=ABCFHIJKMORST 5b3fd6/27315f/8e2f5c G W' +
   ',G' +
   ',f2542d/2f7bff ff9a2e/7fd3ff ffd84d/W' +
   ',+E 6cc24a W K 3f8f34' +
   ',+E ff7eb0/W/8b6bf0 W/8b6bf0/ff7eb0 8b6bf0/ff7eb0/W G 6cc24a' +
-  ',+01>GI e5383b 8d97ab G 3f8cff' +
-  ',+01235A/+36:;=?AEHKST 9a5b2e/3a3340 6e3d1c/c9d2e3' +
-  ',+36:?KPRT K e5383b/3f8cff/G' +
-  ',+pvy/+01>GI/+9 a9b4c6/e5383b/2f7bff 4a5368/K/K e6ecf5/ff9c94/a9ccff 6f7b91/a81f2b/1c4fb0' +
-  ',+pvy/+01>GI/+9 e6ecf5/ff9c94/a9ccff a9b4c6/e5383b/2f7bff 4a5368/K/K 6f7b91/a81f2b/1c4fb0' +
-  ',+04Uw d9703f f4a070 a84e28' +
-  ',+04Uw 6cc24a 3f8f34 a84e28 f4a070 d9703f' +
-  ',+noqrst W ff7eb0/2fb887/8b6bf0 ff7eb0/ffd84d/ff9a2e' +
-  ',+noqrst W ffe08a ffc21f' +
-  ',+01>GI/+9/+36:?KPRT a81f2b/1c4fb0/0e0b15 e5383b/2f7bff/K W' +
-  ',+01>GI/+9/+36:?KPRT W e5383b/2f7bff/K a81f2b/1c4fb0/0e0b15' +
-  ',+04Uw ff7a1a W d95b05' +
-  ',+Uuwx/+367:;=?ACEFHKST/+nopqrst d9731a/332e40/d8d2c4 ff9a3d/4a4458/f4f1ea K/ffd84d/K' +
+  ',+1>GIJ e5383b 8d97ab G 3f8cff' +
+  ',+1235AI/+36:;=?AEHLTU 9a5b2e/3a3340 6e3d1c/c9d2e3' +
+  ',+36:?LQSU K e5383b/3f8cff/G' +
+  ',+X^a/+1>GIJ/+9 a9b4c6/e5383b/2f7bff 4a5368/K/K e6ecf5/ff9c94/a9ccff 6f7b91/a81f2b/1c4fb0' +
+  ',+X^a/+1>GIJ/+9 e6ecf5/ff9c94/a9ccff a9b4c6/e5383b/2f7bff 4a5368/K/K 6f7b91/a81f2b/1c4fb0' +
+  ',+014_ d9703f f4a070 a84e28' +
+  ',+014_ 6cc24a 3f8f34 a84e28 f4a070 d9703f' +
+  ',+VWYZ[\\ W ff7eb0/2fb887/8b6bf0 ff7eb0/ffd84d/ff9a2e' +
+  ',+VWYZ[\\ W ffe08a ffc21f' +
+  ',+1>GIJ/+9/+36:?LQSU a81f2b/1c4fb0/0e0b15 e5383b/2f7bff/K W' +
+  ',+1>GIJ/+9/+36:?LQSU W e5383b/2f7bff/K a81f2b/1c4fb0/0e0b15' +
+  ',+014_ ff7a1a W d95b05' +
+  ',+0]_`/+367:;=?ACEFHLTU/+VWXYZ[\\ d9731a/332e40/d8d2c4 ff9a3d/4a4458/f4f1ea K/ffd84d/K' +
   ',K~/6b3f22~/1c2f6b~/b3202c~/1f5b49~/4c2f70~ W~K' +
   ',6b3f22~/27315f~/1f5b49~/4c2f70~/2b2f3a~/a63a1e~ 432822~/1e2143~/1a3837~/32204c~/20202f~/64261f~ W~K' +
   ',2f62d6~/1f7d5c~/6c44cc~/K~/0f7c78~/a81f2b~ W~K K~' +
@@ -150,14 +150,7 @@ export const COLOUR_RULES =
 export const NINJA = 2;
 
 /** The dyes for hair. */
-export const DYES = 'ffffff ffc83d ff7eb0 7fd3ff 7be0a8 b79bff e5383b 2f62d6 6c44cc';
-
-/** The first of the colour pairs that everything comes in. */
-export const FIRST_CLASSIC = 274;
-
-/** The dyes of each of those pairs, as positions in that list. There are four, and one more if the first is white. */
-export const DYE_OF =
-  '3478 03578 3578 03578 03578 04578 2578 02578 02357 03578 02457 02567 05678 02357 02567 01267 3578 03578 2578 2578 02578 02578 2568 2568 02356 02568 2356 02568 2568 2568 02356 04568 01256 2356 02356 02356 02568 01256 2346 02356 02356 01246 01267 02567 02356 04567 01267 01256 02356 2356 01256 01246 2346 02356 02456 01256 01246 02456 02356 02356 01256 04578 3478 03578 03578 01578 02567 01678 2567 02567 05678 3478 01478 03478 02457 2357 02357 02357 01245 01245 1345 02345 01246 01256 02456 02356 01256 1246 02356 01246 2568 2568 02568 02568 01256 2345 01256 02456 03457 3457 01247 01257 1256 02356 02356 01256 1256 4578 2678 1246 2578 5678 2678 5678 04678 03478 5678 1678';
+export const DYES = 'ffffffffc83dff7eb07fd3ff7be0a8b79bffe5383b2f62d66c44cc';
 
 /** How hair is dyed, and how many patterns there are for each haircut. */
 export const DYED = [45, 10, 2, 1];
@@ -173,27 +166,27 @@ export const TAPES = '/.5555//.6666 /.555/.666/.777 //555//666 /.55....77//....6
 
 /** The four colours that tape can have. A rule for each, like COLOUR_RULES. */
 export const TAPE_RULES =
-  'ff6fa8!ffc93c05789>DEGIMO!f0453anopqrstux!5b2bb0Uvwy!bdebff@!c9f7dc4/ffc93c!35b7f15789GI!4fd08a>MO!ffc2dc0DE!5b2bb04nopqrstux!1c3f9eUvwy!c9f7dc@/35b7f1!4fd08a5789GI!ffc2dc>MO!bdebff0DE!1c3f9e4nopqrstux!0f5a3cUvwy!5b2bb0@/4fd08a!ffc2dc5789GI!bdebff>MO!c9f7dc0DE!0f5a3c4nopqrstux!8a1230Uvwy!1c3f9e@';
+  'ff6fa8!ffc93c15789>DEGJNP!f0453aVWXYZ[\\]`!5b2bb00^_a!bdebff@!c9f7dc4/ffc93c!35b7f15789GJ!4fd08a>NP!ffc2dc1DE!5b2bb04VWXYZ[\\]`!1c3f9e0^_a!c9f7dc@/35b7f1!4fd08a5789GJ!ffc2dc>NP!bdebff1DE!1c3f9e4VWXYZ[\\]`!0f5a3c0^_a!5b2bb0@/4fd08a!ffc2dc5789GJ!bdebff>NP!c9f7dc1DE!0f5a3c4VWXYZ[\\]`!8a12300^_a!1c3f9e@';
 
 /** Tears, stickers and mufflers. In each are, with an & between them: the name;
  * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, the lowest
  * and the highest row and if it needs a head with only hair, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are. */
 export const MARKS = [
-  'crying a river&4111900012&55/65/55/56/55/65/55/56&0001234 010134 020134 1001234 110134 120134 2001234 210134 220134 3001234 310134&2f9bff~a9dcff a9dcff~W',
-  'laughing tears&4000800012&5/65/55&0001234 010134 020134 3001234 310134 600134 00056 01056 30056 31056 02056 60056&2f9bff~a9dcff a9dcff~W',
-  'trickle&412190012&5/6/5/5/6/5/5/6&0001234 010134 020134 1001234 110134 2001234 210134 3001234 310134&2f9bff~a9dcff a9dcff~W',
-  'big tear&402180012&.5/55/65&0001234 010134 020134 2001234 210134&2f9bff~a9dcff a9dcff~W',
-  'sweat drop&41010012&.5/555/556&0001234 00101234 010134 0110134 020134 0210134 1001234 10101234 110134 1110134 120134 1210134 2001234 20101234 210134 2110134 220134 2210134 3001234 30101234 310134 3110134&2f9bff!a9dcff045789>@DEMO!1b6fe0Uvwy a9dcff!ffffff045789>@DEMO',
+  'crying a river&4111900012&55/65/55/56/55/65/55/56&0001234 010134 020134 1001234 110134 120134 2001234 210134 220134 3001234 310134&2a96fa~a9dcff a9dcff~W',
+  'laughing tears&4000800012&5/65/55&0001234 010134 020134 3001234 310134 600134 00056 01056 30056 31056 02056 60056&2a96fa~a9dcff a9dcff~W',
+  'trickle&412190012&5/6/5/5/6/5/5/6&0001234 010134 020134 1001234 110134 2001234 210134 3001234 310134&2a96fa~a9dcff a9dcff~W',
+  'big tear&402180012&.5/55/65&0001234 010134 020134 2001234 210134&2a96fa~a9dcff a9dcff~W',
+  'sweat drop&41010012&.5/555/556&0001234 00101234 010134 0110134 020134 0210134 1001234 10101234 110134 1110134 120134 1210134 2001234 20101234 210134 2110134 220134 2210134 3001234 30101234 310134 3110134&2a96fa!a9dcff145789>@DEGJNP!1b6fe00^_a a9dcff!ffffff145789>@DEGJNP',
   'flower sticker&510290012&.5/565/.5&0001234 010134 020134 1001234 110134 120134 2001234 210134 220134 3001234 310134 600134&f0408a~/7a4de0~/2f7bff~ ffd84d/ffd84d/W',
   'heart sticker&510290012&5.5/555/.5&0001234 010134 020134 1001234 110134 120134 2001234 210134 220134 3001234 310134 600134&e5383b~/f0408a~/7a4de0~',
   'face paint&5112a000&55&1001234 2001234 3001234&d81b1b~/1f5fe0~/14803c~',
-  'knitted muffler&6003a901&555655565556/556555655565/565556555655&0001 00101 0101 01101 0201 02101 2001 20101 2101 21101 2201 22101&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq',
-  'knitted muffler&6003a911&555655565556/556555655565/565556555655&1001 10101 1101 11101 1201 12101 3001 30101 3101 31101 6001 6011 4101 4111 4201 4211 5101 5111 5201 5211&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq',
-  'knitted muffler&6004a911&555655565556/556555655565/565556555655&000234 001234 01034 01134 02034 02134 200234 201234 21034 21134 22034 22134&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq',
-  'muffler up to the nose&70029801&555555555555/555555555555/666666666666/555555555555&0000 0100 0200 2000 2100 2200&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq',
-  'muffler up to the nose&70029811&555555555555/555555555555/666666666666/555555555555&1000 1100 1200 3000 3100 4100 4200 5100 5200 6000&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq',
-  'muffler with a hanging end&800298012&555555555555/666666655566/555555655565/555555677765&0000 0100 0200 2000 2100 2200&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq ffe9d6/ffd23f/f5f0dc/ffb3d0/fff0f4',
-  'muffler with a hanging end&800298112&555555555555/666666655566/555555655565/555555677765&1000 1100 1200 3000 3100 4100 4200 5100 5200 6000&e23b3b!a82432078>@DEMO!6b0f1e59GInoprt!ff8a7aqs/2c6be0!1c489e015789<>BDEFGIMOQ!13265eSnopqrt!5aa9ffs/1f8a5b!14603f05789>@DEMO!0a3a26GInoprt!4fd08aqs/7a45d6!54289e125789<>BFGIMOQSor!33135fnpqt!a27bf0sv/ee5a8a!b7346204:=?@ACDEJKLNPT!701a3c<BFGoprt!ff8fbdnq a82432!6b0f1e078>@DEMO!e23b3bqs/1c489e!13265e015789<>BDEFGIMOQ!2c6be0s/14603f!0a3a2605789>@DEMO!1f8a5bqs/54289e!33135f125789<>BFGIMOQSor!7a45d6sv/b73462!701a3c04:=?@ACDEJKLNPT!ee5a8anq ffe9d6/ffd23f/f5f0dc/ffb3d0/fff0f4',
+  'knitted muffler&6003a901&555655565556/556555655565/565556555655&0001 00101 0101 01101 0201 02101 2001 20101 2101 21101 2201 22101&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY',
+  'knitted muffler&6003a911&555655565556/556555655565/565556555655&1001 10101 1101 11101 1201 12101 3001 30101 3101 31101 6001 6011 4101 4111 4201 4211 5101 5111 5201 5211&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY',
+  'knitted muffler&6004a911&555655565556/556555655565/565556555655&000234 001234 01034 01134 02034 02134 200234 201234 21034 21134 22034 22134&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY',
+  'muffler up to the nose&70029801&555555555555/555555555555/666666666666/555555555555&0000 0100 0200 2000 2100 2200&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY',
+  'muffler up to the nose&70029811&555555555555/555555555555/666666666666/555555555555&1000 1100 1200 3000 3100 4100 4200 5100 5200 6000&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY',
+  'muffler with a hanging end&800298012&555555555555/666666655566/555555655565/555555677765&0000 0100 0200 2000 2100 2200&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY ffe9d6/ffd23f/f5f0dc/ffb3d0/fff0f4',
+  'muffler with a hanging end&800298112&555555555555/666666655566/555555655565/555555677765&1000 1100 1200 3000 3100 4100 4200 5100 5200 6000&e23b3b!a82432178>@DENP!6b0f1e59GJVWXZ\\!ff8a7aY[/2c6be0!1c489e15789<>BDEFGIJNPR!13265eTVWXYZ\\!5aa9ff[/1f8a5b!14603f15789>@DENP!0a3a26GJVWXZ\\!4fd08aY[/7a45d6!54289e25789<>BFGIJNPRTWZ!33135fVXY\\!a27bf0[^/ee5a8a!b7346214:=?@ACDEKLMOQU!701a3c<BFGWXZ\\!ff8fbdVY a82432!6b0f1e178>@DENP!e23b3bY[/1c489e!13265e15789<>BDEFGIJNPR!2c6be0[/14603f!0a3a2615789>@DENP!1f8a5bY[/54289e!33135f25789<>BFGIJNPRTWZ!7a45d6[^/b73462!701a3c14:=?@ACDEKLMOQU!ee5a8aVY ffe9d6/ffd23f/f5f0dc/ffb3d0/fff0f4',
 ];
 
 /** How many sets of designs there are. */
@@ -203,7 +196,7 @@ export const NEWEST_SET = 1;
 export const DEFAULT_SET = 1;
 
 /** How many different Peeks there are. */
-export const PEEK_COUNT = 839098452;
+export const PEEK_COUNT = 1231008576;
 
 /** For each set, how many of 10,000 texts, and of 10,000 ids that count up, get each kind. */
 export const CHANCES = [
@@ -233,11 +226,11 @@ export const BLOCK_FACES = [
   68796, 15072, 18144, 5024, 5838, 1680, 8896, 2560, 2826, 126, 71168, 17792, 71168, 20480, 5120, 20480, 22365, 5040, 2520, 840,
   5838, 1680, 5838, 1680, 1256, 168, 325260, 93600, 72280, 20800, 14456, 4160, 7228, 2080, 10080, 1680, 1807, 520, 1807, 520,
   2826, 126, 2826, 126, 1170, 390, 9360, 2160, 9360, 3120, 720, 3120, 1807, 520, 2826, 5652, 126, 252, 4, 4,
-  4, 1807, 520, 1807, 520, 2826, 5652, 126, 252, 2826, 5652, 126, 252, 5044, 6708, 8484, 14448, 3939, 6708, 31512,
-  7272, 31512, 53664, 12384, 53664, 168, 168, 52, 52, 52, 780, 1170, 390, 416, 96, 416, 6240, 1440, 6240, 9360,
-  2080, 416, 208, 184600, 36920, 18460, 41600, 8320, 4160, 83200, 16640, 8320, 466, 13, 13, 13, 13, 13, 13, 108,
-  72, 252, 168, 1001, 520, 1001, 520, 4, 27, 63, 201760, 40352, 20176, 268320, 53664, 26832, 52, 3939, 6708, 780,
-  52, 52,
+  4, 556, 160, 556, 160, 2826, 5652, 126, 252, 2826, 5652, 126, 252, 5044, 6708, 8484, 14448, 1212, 2064, 9696,
+  2424, 9696, 16512, 4128, 16512, 168, 168, 52, 16, 16, 780, 360, 120, 416, 96, 416, 6240, 1440, 6240, 2880,
+  640, 128, 64, 184600, 36920, 18460, 41600, 8320, 4160, 25600, 5120, 2560, 466, 4, 4, 4, 4, 4, 4, 108,
+  72, 252, 168, 308, 160, 308, 160, 4, 27, 63, 62080, 12416, 6208, 82560, 16512, 8256, 16, 1212, 2064, 240,
+  16, 16,
 ];
 
 /** How many times as many faces each pose has: turned to two sides, or from two sides with a hand or without. */
@@ -245,16 +238,7 @@ export const POSE_TIMES = [1, 2, 1, 4];
 
 /** How many groups in a row have this set, this first pair, this many pairs, and this many that can be given by name. */
 export const BLOCK_RUNS = [
-  [26, 1, 0, 392, 380],
-  [8, 1, 274, 118, 106],
-  [2, 1, 0, 392, 380],
-  [16, 1, 274, 118, 106],
-  [9, 1, 0, 392, 380],
-  [12, 1, 274, 118, 106],
-  [4, 1, 0, 392, 380],
-  [42, 1, 274, 118, 106],
-  [4, 1, 0, 392, 380],
-  [19, 1, 274, 118, 106],
+  [142, 1, 0, 392, 380],
 ] as const;
 
 /** The stars of each pose, wear, head and eyes. */
@@ -271,38 +255,38 @@ export interface Part {
 }
 /** Which way a Peek looks in. */
 export const POSES: readonly Part[] = [
-  { name: 'Front', chance: 912.2092, stars: 0 },
-  { name: 'Turned', chance: 57.1939, stars: 1 },
-  { name: 'Hanging', chance: 28.5969, stars: 1 },
+  { name: 'Front', chance: 912.3558, stars: 0 },
+  { name: 'Turned', chance: 57.0961, stars: 1 },
+  { name: 'Hanging', chance: 28.5481, stars: 1 },
   { name: 'Stepping in', chance: 2, stars: 5 },
 ];
 
 /** How special the thing is that a Peek wears. */
 export const WEAR: readonly Part[] = [
-  { name: 'Nothing', chance: 789.7612, stars: 0 },
-  { name: 'Something small', chance: 168.7379, stars: 1 },
-  { name: 'Something special', chance: 41.5009, stars: 3 },
+  { name: 'Nothing', chance: 790.1716, stars: 0 },
+  { name: 'Something small', chance: 168.6921, stars: 1 },
+  { name: 'Something special', chance: 41.1363, stars: 3 },
 ];
 
 /** The kinds of head. */
 export const HEADS: readonly Part[] = [
-  { name: 'Plain hair', chance: 753.0975, stars: 0 },
-  { name: 'Ears or a tuft', chance: 110.5572, stars: 0 },
-  { name: 'Dyed hair', chance: 44.1886, stars: 2 },
-  { name: 'Tape in the hair', chance: 92.1566, stars: 1 },
+  { name: 'Plain hair', chance: 752.8109, stars: 0 },
+  { name: 'Ears or a tuft', chance: 110.6071, stars: 0 },
+  { name: 'Dyed hair', chance: 44.3635, stars: 2 },
+  { name: 'Tape in the hair', chance: 92.2185, stars: 1 },
 ];
 
 /** The kinds of eyes, and what is around them. */
 export const EYES: readonly Part[] = [
-  { name: 'Both open', chance: 723.9428, stars: 0 },
-  { name: 'Wink or twitch', chance: 189.0572, stars: 0 },
+  { name: 'Both open', chance: 724.1939, stars: 0 },
+  { name: 'Wink or twitch', chance: 188.8061, stars: 0 },
   { name: 'Boom', chance: 0.9, stars: 5 },
-  { name: 'UwU', chance: 10.1684, stars: 2 },
+  { name: 'UwU', chance: 10.1026, stars: 2 },
   { name: 'Tears', chance: 6.5317, stars: 3 },
   { name: 'Cheek sticker', chance: 10.4749, stars: 3 },
-  { name: 'Knitted muffler', chance: 42.0352, stars: 1 },
-  { name: 'Muffler up to the nose', chance: 10.6724, stars: 1 },
-  { name: 'Muffler with a hanging end', chance: 6.2175, stars: 2 },
+  { name: 'Knitted muffler', chance: 42.4285, stars: 1 },
+  { name: 'Muffler up to the nose', chance: 10.7396, stars: 1 },
+  { name: 'Muffler with a hanging end', chance: 5.8227, stars: 2 },
 ];
 
 /** How rare a Peek is. */
@@ -318,40 +302,40 @@ export interface Rank {
 export const RANKS: readonly Rank[] = [
   { name: 'Common', chance: 522.8, room: 43530520 },
   { name: 'Uncommon', chance: 333, room: 266823460 },
-  { name: 'Rare', chance: 81, room: 106945668 },
-  { name: 'Epic', chance: 58.2, room: 211622050 },
-  { name: 'Mythic', chance: 5, room: 152390346 },
+  { name: 'Rare', chance: 81, room: 370439960 },
+  { name: 'Epic', chance: 58.2, room: 344300900 },
+  { name: 'Mythic', chance: 5, room: 168229800 },
 ];
 
 /** A walk goes over all Peeks of one set, kind and range of colours. Every step changes the face and the hair.
  * The numbers are: set, kind, firstPair, pairs, pairStep, faceStep. */
 export const WALKS = [
-  [1, 0, 0, 380, 227, 66153],
-  [1, 1, 0, 380, 227, 4649],
-  [1, 2, 0, 380, 227, 184085],
-  [1, 3, 0, 380, 227, 32843],
-  [1, 4, 0, 380, 227, 184085],
-  [1, 5, 0, 380, 227, 19016],
-  [1, 6, 0, 380, 227, 13939],
-  [1, 7, 0, 380, 227, 881],
-  [1, 8, 274, 106, 31, 258871],
-  [1, 9, 274, 106, 31, 57527],
-  [1, 10, 274, 106, 31, 11507],
-  [1, 11, 274, 106, 31, 5753],
-  [1, 12, 0, 380, 227, 7271],
-  [1, 13, 274, 106, 31, 210697],
-  [1, 14, 274, 106, 31, 25067],
-  [1, 15, 274, 106, 31, 24919],
-  [1, 16, 0, 380, 227, 53212],
-  [1, 17, 0, 380, 227, 21893],
-  [1, 18, 0, 380, 227, 31],
-  [1, 19, 274, 106, 31, 225316],
-  [1, 20, 0, 380, 227, 21439],
-  [1, 21, 274, 106, 31, 341161],
-  [1, 22, 274, 106, 31, 321193],
-  [1, 23, 274, 106, 31, 2313],
-  [1, 24, 0, 380, 227, 1483],
-  [1, 25, 274, 106, 31, 237143],
-  [1, 26, 274, 106, 31, 377683],
-  [1, 27, 274, 106, 31, 266061],
+  [1, 0, 0, 380, 179, 66153],
+  [1, 1, 0, 380, 179, 4649],
+  [1, 2, 0, 380, 179, 184085],
+  [1, 3, 0, 380, 179, 32843],
+  [1, 4, 0, 380, 179, 184085],
+  [1, 5, 0, 380, 179, 19016],
+  [1, 6, 0, 380, 179, 13939],
+  [1, 7, 0, 380, 179, 881],
+  [1, 8, 0, 380, 179, 258871],
+  [1, 9, 0, 380, 179, 57527],
+  [1, 10, 0, 380, 179, 11507],
+  [1, 11, 0, 380, 179, 5753],
+  [1, 12, 0, 380, 179, 7271],
+  [1, 13, 0, 380, 179, 210697],
+  [1, 14, 0, 380, 179, 25067],
+  [1, 15, 0, 380, 179, 24919],
+  [1, 16, 0, 380, 179, 53212],
+  [1, 17, 0, 380, 179, 21893],
+  [1, 18, 0, 380, 179, 31],
+  [1, 19, 0, 380, 179, 114799],
+  [1, 20, 0, 380, 179, 21439],
+  [1, 21, 0, 380, 179, 105283],
+  [1, 22, 0, 380, 179, 243321],
+  [1, 23, 0, 380, 179, 911],
+  [1, 24, 0, 380, 179, 1483],
+  [1, 25, 0, 380, 179, 73141],
+  [1, 26, 0, 380, 179, 116211],
+  [1, 27, 0, 380, 179, 81867],
 ] as const;

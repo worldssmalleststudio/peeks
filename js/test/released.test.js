@@ -8,7 +8,7 @@ import { colours, digestOf, fnv, sample, bigSample, FULL } from './helpers.js';
 // What must stay as it is for each released set. The Rust and Python tests have the same values. If one of these fails,
 // people would get another face than the one they have: change the code back, not the value. A new set adds a line.
 const RELEASED = [
-  { layout: 'LAYOUT', step: 5003, pictures: 'PICTURES', all: 'ALL', numbers: 'NUMBERS' },
+  { layout: '0fd126b719063f7d', step: 5003, pictures: '0f233ea4644b8805', all: '448873f4f9fa546f', numbers: 'baefdccb68557034' },
 ];
 
 RELEASED.forEach(({ layout, step, pictures, all, numbers }, i) => {

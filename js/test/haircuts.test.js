@@ -26,10 +26,10 @@ test('there is no hair on or right next to the eyes, the cheeks and the mouth', 
   }
 });
 
-test('there are 1,082, none of them flat, and any two differ in three cells or more', () => {
+test('there are 756, none of them flat, and any two differ in three cells or more', () => {
   const shapes = [...new Set(plain.flatMap(facesOf).map(shapeOf))].sort();
   assert.deepEqual(shapes, [...haircuts].sort());
-  assert.equal(shapes.length, 1082);
+  assert.equal(shapes.length, 756);
   for (const list of [haircuts, cuts]) {
     list.forEach((shape, i) => {
       assert.ok(new Set(shape).size > 1, `${shape} is flat`);

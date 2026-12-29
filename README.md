@@ -6,8 +6,7 @@ A little pixel face for every person, made from their email or user id.
 
 - **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel. Capital letters and
   spaces at the ends make no difference, and everything else does.
-- **839,098,452 different Peeks:** 4,815,534 faces. The common ones come in all 392 colour pairs, rare ones in at
-  least 118. People can change the colours and keep their face.
+- **1,231,008,576 different Peeks:** 3,140,328 faces, each in 392 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -23,7 +22,7 @@ npm install @worldssmalleststudio/peeks
 ```js
 import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
-const number = peekNumber('mia@example.com'); // 14986915
+const number = peekNumber('mia@example.com'); // 165135178
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -58,7 +57,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 14986915);
+assert_eq!(peek.number(), 165135178);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -74,7 +73,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-assert peek.number == 14986915
+assert peek.number == 165135178
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -83,7 +82,7 @@ More in [python/README.md](python/README.md).
 ## Two people can get the same Peek
 
 The number comes from the text alone, and a hash cannot promise that two texts never meet. Any two people have a chance of about
-1 in 134 million to match, and with about 13,600 people there is an even chance that at least two of them do. If
+1 in 135 million to match, and with about 13,700 people there is an even chance that at least two of them do. If
 that is fine, just draw from the email every time.
 
 If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
@@ -157,7 +156,7 @@ often each comes up:
 |  | Stepping in | 0.2 in 100 | 5 |
 | Wearing | Nothing | 79 in 100 | 0 |
 |  | Something small, like a bow, a party hat or round glasses | 17 in 100 | 1 |
-|  | Something special, like a crown or ski goggles | 4.2 in 100 | 3 |
+|  | Something special, like a crown or ski goggles | 4.1 in 100 | 3 |
 | Head | Plain hair | 75 in 100 | 0 |
 |  | Ears or a tuft | 11 in 100 | 0 |
 |  | Dyed hair | 4.4 in 100 | 2 |
@@ -170,7 +169,7 @@ often each comes up:
 |  | Cheek sticker | 1 in 100 | 3 |
 |  | Knitted muffler | 4.2 in 100 | 1 |
 |  | Muffler up to the nose | 1.1 in 100 | 1 |
-|  | Muffler with a hanging end | 0.62 in 100 | 2 |
+|  | Muffler with a hanging end | 0.58 in 100 | 2 |
 
 Add up the stars and you have the rank. The room is how many can be given out before a rank is full.
 
@@ -178,9 +177,9 @@ Add up the stars and you have the rank. The room is how many can be given out be
 | --- | --- | --- | --- |
 | Common | 0 | 52 in 100 | 43,530,520 |
 | Uncommon | 1 | 33 in 100 | 266,823,460 |
-| Rare | 2 | 8.1 in 100 | 106,945,668 |
-| Epic | 3 or 4 | 5.8 in 100 | 211,622,050 |
-| Mythic | 5 or more | 0.5 in 100 | 152,390,346 |
+| Rare | 2 | 8.1 in 100 | 370,439,960 |
+| Epic | 3 or 4 | 5.8 in 100 | 344,300,900 |
+| Mythic | 5 or more | 0.5 in 100 | 168,229,800 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
