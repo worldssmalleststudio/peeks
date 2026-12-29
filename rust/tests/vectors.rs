@@ -5,6 +5,8 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::{fs, fs::File, io::Write, path::Path};
 
 #[derive(Deserialize)]
 struct Vectors {
@@ -349,7 +351,7 @@ fn rank_after(rank: usize, full: RangeInclusive<usize>) -> Option<usize> {
 /// Every face in one pair, and 200 more of every block over all its pairs.
 #[test]
 fn all_faces_look_different_and_show_both_their_colours() {
-    check_looks(|b| {
+    check_looks("faces", |b| {
         let more = (1..=200).map(|i| b.start + i % b.pairs * b.faces + i * 7919 % b.faces);
         let end = b.start + b.faces;
         (b.start..end).chain(more.filter(|&n| n >= end)).collect()
@@ -360,25 +362,32 @@ fn all_faces_look_different_and_show_both_their_colours() {
 #[test]
 #[ignore = "only in the full check"]
 fn all_peeks_look_different_and_show_both_their_colours() {
-    check_looks(|b| {
+    check_looks("peeks", |b| {
         let (first, end) = (b.start + b.faces, b.start + b.faces * b.pairs);
         let step = if b.faces < 50_000 { 1 } else { 1009 };
         (b.start..first).chain((first..end).step_by(step)).collect()
     });
 }
 
-/// Split over three threads.
-fn check_looks(numbers: impl Fn(&Block) -> Vec<u32> + Sync) {
+/// Split over three threads. All digests at once would take many gigabytes of memory, so they go into 64 files by their
+/// first bits. Two pictures that are the same have the same digest, and so end up in the same file.
+fn check_looks(name: &str, numbers: impl Fn(&Block) -> Vec<u32> + Sync) {
     let pairs: Vec<_> = pairs().collect();
     let blocks = blocks();
-    let next = AtomicUsize::new(0);
+    let paths: Vec<_> = (0..64)
+        .map(|i| Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{i}")))
+        .collect();
+    let files: Vec<_> = paths
+        .iter()
+        .map(|path| Mutex::new(File::create(path).unwrap()))
+        .collect();
+    let (next, drawn) = (AtomicUsize::new(0), AtomicUsize::new(0));
     let work = || {
-        let mut digests = Vec::new();
         while let Some(block) = blocks.get(next.fetch_add(1, Ordering::Relaxed)) {
             let mut numbers = numbers(block);
             numbers.sort_unstable();
             numbers.dedup();
-            for n in numbers {
+            let digest = |n| {
                 let (p, pixels) = (peek(n), peek(n).pixels());
                 let pair = pairs[p.pair() as usize];
                 // A ghost is paler than the face of its pair.
@@ -386,22 +395,38 @@ fn check_looks(numbers: impl Fn(&Block) -> Vec<u32> + Sync) {
                 for [r, g, b] in [Some(pair.hair), face].into_iter().flatten() {
                     assert!(pixels.contains(&[r, g, b, 255]), "Peek {n}");
                 }
-                digests.push(fnv(colours(pixels)));
+                fnv(colours(pixels))
+            };
+            let mut digests: Vec<u64> = numbers.into_iter().map(digest).collect();
+            digests.sort_unstable();
+            for share in digests.chunk_by(|a, b| a >> 58 == b >> 58) {
+                let bytes: Vec<u8> = share.iter().flat_map(|d| d.to_le_bytes()).collect();
+                let mut file = files[(share[0] >> 58) as usize].lock().unwrap();
+                file.write_all(&bytes).unwrap();
             }
+            drawn.fetch_add(digests.len(), Ordering::Relaxed);
         }
-        digests
     };
-    let mut digests: Vec<u64> = std::thread::scope(|scope| {
-        let threads = [(); 3].map(|()| scope.spawn(work));
-        threads
-            .into_iter()
-            .flat_map(|t| t.join().unwrap())
-            .collect()
+    std::thread::scope(|scope| {
+        for _ in 0..3 {
+            scope.spawn(work);
+        }
     });
-    let all = digests.len();
-    digests.sort_unstable();
-    digests.dedup();
-    assert_eq!(digests.len(), all);
+    let mut compared = 0;
+    for path in &paths {
+        let mut digests: Vec<u64> = fs::read(path)
+            .unwrap()
+            .chunks_exact(8)
+            .map(|d| u64::from_le_bytes(d.try_into().unwrap()))
+            .collect();
+        fs::remove_file(path).unwrap();
+        let all = digests.len();
+        digests.sort_unstable();
+        digests.dedup();
+        assert_eq!(digests.len(), all);
+        compared += all;
+    }
+    assert_eq!(compared, drawn.into_inner());
 }
 
 #[test]
