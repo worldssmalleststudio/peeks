@@ -1,5 +1,5 @@
 import {
-  PAIRS, PEEK_COUNT, pairOf, peekDataUrl, peekNumber, peekPixels, peekSvg, withPair,
+  PAIRS, PEEK_COUNT, pairOf, pairsOf, peekDataUrl, peekNumber, peekPixels, peekSvg, withPair,
 } from '@worldssmalleststudio/peeks';
 
 const $ = (id) => document.getElementById(id);
@@ -54,7 +54,14 @@ function show(n, { sameFace = false, enter = false } = {}) {
   document.querySelector('link[rel=icon]').href = peekDataUrl(n);
   for (const image of $('sizes').querySelectorAll('img')) image.src = peekDataUrl(n);
   const choices = $('colours').children;
-  if (!sameFace) for (let i = 0; i < choices.length; i++) choices[i].lastChild.innerHTML = peekSvg(withPair(n, i));
+  if (!sameFace) {
+    // A hood or a ghost has no dark face.
+    const pairs = new Set(pairsOf(n));
+    [...choices].forEach((choice, i) => {
+      choice.hidden = !pairs.has(i);
+      if (pairs.has(i)) choice.lastChild.innerHTML = peekSvg(withPair(n, i));
+    });
+  }
   choices[pairOf(n)].firstChild.checked = true;
 }
 

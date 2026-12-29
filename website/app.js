@@ -1,8 +1,8 @@
 /* Peeks site. Every face, number, rank and colour comes from the real npm package, in peeks.bundle.js (loaded before this file). */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { IDS, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, pairsOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
+const { FACES, IDS, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
@@ -17,7 +17,9 @@ const bayer = (x, y) => (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
 /* ---------- state ---------- */
 
 const you = { name: 'wade', pair: null, empty: false };
-const numberOf = () => { const n = peekNumber(you.name); return you.pair === null ? n : withPair(n, you.pair); };
+/* A hood or a ghost does not come in the dark pairs, which are the last ones. */
+const inPair = (n, pair) => (pairsOf(n).includes(pair) ? withPair(n, pair) : n);
+const numberOf = () => { const n = peekNumber(you.name); return you.pair === null ? n : inPair(n, you.pair); };
 let N = peekNumber(you.name);
 const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length > max ? c.slice(0, max - 1).join('') + '\u2026' : t; };
 
@@ -29,7 +31,7 @@ const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes', 
 function why(n) {
   const k = kindOf(n);
   const bits = [['Facing front', 'Turned sideways', 'Hanging upside down', 'Stepping in from the side'][k.p]];
-  if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || 'a ' + k.wears));
+  if (k.w === 4) bits.push('as a ghost'); else if (k.w === 3) bits.push('in a ' + k.wears); else if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || 'a ' + k.wears));
   if (k.h === 2) bits.push(DYE_SAY[k.wears] || 'a ' + k.wears); else if (k.h === 3) bits.push(k.wears); else if (k.h) bits.push('ears or a tuft'); else if (!k.w) bits.push('plain hair');
   bits.push(NO_EYES.has(k.wears) ? 'eyes hidden' : k.wears === 'patch' ? 'one eye hidden' : EYES_SAY[k.e]);
   return bits.join(', ') + '.';
@@ -93,6 +95,7 @@ const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
 
 let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 28;
 let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
+let wallCount = PAIRS.length; /* how many pairs this face comes in */
 let wallSeen = false, wallNear = false, wallDirty = false;
 
 const wall = PAIRS.map(({ hair, face }, i) => {
@@ -156,13 +159,15 @@ function wallEnsureInks(n) {
 function wallEnsurePixels(n) {
   const faceKey = withPair(n, 0); /* the same for this face in any colours */
   if (wallPaintedN === faceKey && wallPx) return;
+  wallCount = pairsOf(n).length;
+  wall.forEach((s, i) => { s.b.disabled = i >= wallCount; });
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
   /* One drawing does for all pairs, and only the colours are looked up. Things to wear bring colours of their own, so those are drawn one by one. */
   const { colours, cells } = drawAt(n, 0);
   if (colours.length === 5) {
     if (!wallInks) wallEnsureInks(n);
     for (let i = 0, at = 0; i < PAIRS.length; i++) for (let k = 0; k < 144; k++) wallPx[at++] = wallInks[i * 5 + cells[k]];
-  } else for (let i = 0; i < PAIRS.length; i++) packPixels(withPair(n, i), wallPx, i * 144);
+  } else for (let i = 0; i < wallCount; i++) packPixels(withPair(n, i), wallPx, i * 144);
   wallFrom = peekEdge(n);
   wallPaintedN = faceKey;
 }
@@ -180,6 +185,10 @@ function wallSample(i, x, y, off) {
 function wallBlitTile(s) {
   if (!wallOut || !s.size) return;
   const { i, x, y, size, off } = s, out = wallOut, w = wallW;
+  if (i >= wallCount) {
+    for (let py = 0; py < size; py++) out.fill(0, (y + py) * w + x, (y + py) * w + x + size);
+    return;
+  }
   if (off >= 12 || !wallPx || wallPaintedN < 0) {
     const hair = PAIR_HAIR[i];
     for (let py = 0; py < size; py++) {
@@ -261,7 +270,7 @@ wallEl.addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
   if (!d) return;
   e.preventDefault();
-  const j = Math.min(PAIRS.length - 1, Math.max(0, i + d));
+  const j = Math.min(wallCount - 1, Math.max(0, i + d));
   wall[j].b.focus(); pickPair(j);
 });
 
@@ -678,10 +687,10 @@ onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.
 
 /* The four parts. One plain face, and next to it one for every other choice. */
 const ROLLS = [
-  ['Which way in', POSES, [9123484, 312770950, 317419862, 1058046427]],
-  ['Wearing', WEAR, [9123484, 83901503, 702798073]],
-  ['Head', HEADS, [9123484, 43317844, 429407354, 185025838]],
-  ['Eyes', EYES, [9123484, 35467096, 1057593444, 320163599, 823168781, 825542249, 300332417, 309007706, 532813218]],
+  ['Which way in', POSES, [7904500, 312954521, 653572711, 1146002936]],
+  ['Wearing', WEAR, [7904500, 45489557, 725022583, 723522381, 1079249853]],
+  ['Head', HEADS, [7904500, 43283461, 498431993, 191431481]],
+  ['Eyes', EYES, [7904500, 41030123, 1145404389, 320170010, 844624951, 847366253, 306752271, 309325008, 535989903]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
   const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', faces.length);
@@ -701,7 +710,7 @@ const rollTiles = ROLLS.map(([title, list, faces]) => {
 function drawRolls() {
   const mine = kindOf(N), pair = pairOf(N), hit = [mine.p, mine.w, mine.h, mine.e];
   rollTiles.forEach((items, r) => items.forEach((it, i) => {
-    it.v.set(withPair(it.face, pair));
+    it.v.set(inPair(it.face, pair));
     it.el.classList.toggle('yours', i === hit[r]);
   }));
 }
@@ -759,7 +768,7 @@ let tab = 'cargo';
 /* These follow the package READMEs and run as they are. */
 function source() {
   const q = JSON.stringify(you.name.trim()), sq = "'" + q.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'") + "'", p = you.pair, n = N;
-  const rank = RANKS[rankOf(n)].name, other = (pairOf(n) + 1) % PAIRS.length;
+  const rank = RANKS[rankOf(n)].name, other = (pairOf(n) + 1) % pairsOf(n).length;
   if (tab === 'cargo') return `use peeks::{Peek, Svg};
 
 // Every user id gets a face of its own.
@@ -892,7 +901,7 @@ function fromHash() {
   const q = new URLSearchParams(location.hash.slice(1)), n = q.get('n'), c = q.get('c');
   if (!n || !n.trim()) return false;
   you.name = n.slice(0, 80); you.empty = false; you.touched = true;
-  you.pair = c !== null && /^\d+$/.test(c) && +c < PAIRS.length ? +c : null;
+  you.pair = c !== null && /^\d+$/.test(c) && +c < pairsOf(peekNumber(you.name)).length ? +c : null;
   N = numberOf();
   return true;
 }
@@ -902,7 +911,7 @@ addEventListener('hashchange', () => { if (fromHash()) { $('name').value = $('na
 
 fromHash();
 $('name').value = $('name2').value = you.name;
-$('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('faces').textContent = fmt(PEEK_COUNT / PAIRS.length); $('dark').textContent = PAIRS.length - LIGHT;
+$('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('faces').textContent = fmt(FACES); $('dark').textContent = PAIRS.length - LIGHT;
 logo.set(N); barPeek.set(N); stage.hide(N);
 stage.pop(N, 12, 120, 620);
 everythingElse();

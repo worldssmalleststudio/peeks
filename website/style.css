@@ -241,7 +241,7 @@ section[id] { scroll-margin-top: 64px; }
 @media (hover: hover) { .act.icon:hover { color: var(--ink); } }
 /* only the drawing gets smaller: if the button did, a finger near its edge would be left outside */
 .act.icon:active { color: var(--ink); } .act.icon .i, .line .act .i { transition: transform 120ms var(--out); } .act.icon:active .i, .line .act:active .i { transform: scale(0.8); }
-.rolls { display: grid; grid-template-columns: 4fr 3fr 4fr; gap: 40px clamp(20px, 3vw, 60px); padding: 0 var(--gut); margin-top: clamp(56px, 5vw, 96px); }
+.rolls { display: grid; grid-template-columns: 4fr 5fr 4fr; gap: 40px clamp(20px, 3vw, 60px); padding: 0 var(--gut); margin-top: clamp(56px, 5vw, 96px); }
 /* there are the most eyes, so they have a row of their own */
 .roll:last-child { grid-column: 1 / -1; } .roll:last-child .roll-row { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
 .roll-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
@@ -289,7 +289,7 @@ pre .k { color: var(--soft-dark); } pre .s { color: var(--yellow); } pre .c { co
 
 /* ---------- small ---------- */
 @media (max-width: 1240px) {
-  .rolls { grid-template-columns: 4fr 3fr; }
+  .rolls { grid-template-columns: 4fr 5fr; }
   .twice .head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (min-width: 901px) and (max-width: 1240px) { .sizes canvas:nth-child(-n+2) { display: none; } }
@@ -329,7 +329,7 @@ pre .k { color: var(--soft-dark); } pre .s { color: var(--yellow); } pre .c { co
   .acts .key { width: 100%; } .acts .act { flex: 1; }
   .wall { --cols: 12; }
   .tier, .tier:nth-child(-n+2) { grid-column: span 3; } .tier:last-child { grid-column: span 6; }
-  .rolls { grid-template-columns: 1fr; }
+  .rolls { grid-template-columns: 1fr; } .roll-row { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
   .filter { display: grid; grid-template-columns: 1fr 1fr; position: static; }
   .filter button { justify-content: space-between; } .filter b { text-align: right; }
   .sizes canvas:nth-child(-n+2) { display: none; }
