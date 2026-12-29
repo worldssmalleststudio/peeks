@@ -1,7 +1,7 @@
 // Written by design/settle.mjs. Do not change it by hand.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'v700160:';
+export const SALT = 'peeks 14374:';
 
 /** Every colour of a face, six digits each. The first ones go with warm cheeks. */
 export const FACES =
@@ -29,9 +29,8 @@ export const HAIRCUT_SHAPES =
   '455566665554664444446666555444555666665566665566776544445677544566654455' +
   '666544566654456665566654667755557766556677665544';
 
-/** The same for the haircuts that came later. The eyes keep one more column away from these.
- * Each also comes mirrored, and then at those heights. */
-export const MORE_HAIRCUT_SHAPES =
+/** More haircuts. Each of these also comes mirrored, and then at those heights. */
+export const TWO_WAY_HAIRCUT_SHAPES =
   '334455667777333555557777444444446777456745674567465746475656573657365736' +
   '664466446644447744447744566775566775456654456654888885588888663366666666' +
   '444774444444333333456764666636663666777765433333';
@@ -211,53 +210,47 @@ export const MARKS = [
 ];
 
 /** How many sets of designs there are. */
-export const NEWEST_SET = 3;
+export const NEWEST_SET = 1;
 
 /** The set for a call that does not ask for one. It stays the same until a new major version. */
-export const DEFAULT_SET = 2;
+export const DEFAULT_SET = 1;
 
 /** How many different Peeks there are. */
-export const PEEK_COUNT = 870125260;
+export const PEEK_COUNT = 968448279;
 
-/** For each set, the chances of every pose, wear, head and eyes, out of 1,000. */
+/** For each set, how many of 10,000 texts, and of 10,000 ids that count up, get each kind. */
 export const CHANCES = [
-  [[907, 45, 45, 3], [845, 120, 35], [840, 160], [879, 100, 1, 20]],
-  [[907, 45, 45, 3], [845, 120, 35], [840, 120, 40], [879, 100, 1, 20]],
-  [[908, 45, 45, 2], [850, 120, 30], [814, 120, 40, 26], [835, 100, 1, 20, 11, 11, 11, 8, 3]],
+  [5228, 1080, 350, 850, 400, 650, 100, 200, 100, 60, 40, 50, 160, 60, 40, 250, 100, 2, 40, 90, 60, 40, 9, 15, 5, 10, 11],
 ];
 
 /** A block is one drawing in a range of colour pairs. They are in the order of their numbers.
  * Ones in a row that differ only in what they wear are a group. One digit per group for its pose, wear, head and eyes. */
 export const BLOCK_PARTS = [
-  '00000000000000000000000111111111111111111222222222222222222333333333333300000000000011111111111122222222222233330000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
-  '00000000111122222222222000111122222222222000111122222222222000011222222212222212121212222212121212222212121212120000000000000000001222000000122200000012220000001222000000122200000000000000000000000000000000000',
-  '00000111000000000000001111000000000000001111000000000000001001100000000100001100000000001100000000001100000000002222222222220122220000012222000001222200000122220000012222000000033333333333333333333333333333333',
-  '00123013012300011122330013012300011122330013012300011122330010101000111000000011223300000011223300000011223300110000111133334444444444555555555566666666667777777777888888888800100001111333344445555666677778888',
+  '0000000000000000000001122000000000000112211220000000000000000012112211112222000000000000001201200000000000000000000000000000120123333333333300000000000012',
+  '0000011110000000000000000000000000000111111111100000000222222222222222222222000011000000000011112200000000000000000000000001112220000112222200000000222222',
+  '0011000013333333300111111012222222201000001010033333333000011000000000110011001100333333331100000033333333222222222222222200000000011000000122222222000000',
+  '0101001000000111167670101330101010188010100006766667777010000111010100000000454545444455553333386733338888333366667777888822222220101010110044445555345833',
 ];
 
 /** What the blocks of each group wear, one character each, counting from the character 0. A slash is nothing, a dot is a
- * cat mouth, a dash is one of the later haircuts, a comma is that with a cat mouth, and + * ) ( are the four in DYED.
- * The four after those are the kinds of tape. */
+ * cat mouth, and - , + * are the four in DYED. The four after those are the kinds of tape. */
 export const BLOCK_THINGS =
-  '/ . / / / / / / 3456789: 3456789: 3456789: 3456789: ;<=>?@ABCDE FG 01 ;<=>?@ABCDE FG 2 ;<=>?@ABCDE FG ;<=>?@ABCDE FG 01 / / / 3456789: 3456789: 3456789: 3456789: ;<=>?@ABCDE FG 01 ;<=>?@ABCDE FG 2 ;<=>?@ABCDE FG ;<=>?@ABCDE FG 01 / / / 3456789: 3456789: 3456789: 3456789: ;<=>?@ABCDE FG 01 ;<=>?@ABCDE FG 2 ;<=>?@ABCDE FG ;<=>?@ABCDE FG 01 / / / / 3456789: 3456789: ;<=>?@ABCDE FG 0 ;<=>?@ABCDE FG 2 0 HI JKLM NOPQ R NOPQ R HI JKLM HI JKLM HI JKLM HI JKLM NOPQ R NOPQ R HI JKLM HI JKLM HI JKLM HI JKLM NOPQ R NOPQ R HI JKLM HI JKLM HI JKLM HI JKLM HI JKLM + * ) ( + * ) ( + * ) ( / / + * ) ( 3456789:HI ;<=>?@ABCDE FG JKLM / / + * ) ( 3456789:HI ;<=>?@ABCDE FG JKLM / / + * ) ( 3456789:HI ;<=>?@ABCDE FG JKLM / / + * ) ( 3456789:HI ;<=>?@ABCDE FG JKLM / / + * ) ( 3456789:HI ;<=>?@ABCDE FG JKLM - , - \' & % $ \' & % $ \' & % $ \' & % $ \' & % $ \' & % $ \' & % $ \' & % $';
+  '/ / / / . 3456789:HI 3456789:HI NOP NOP ) ( \' & ) ( \' & / / / / / / / / / / - - , , + + * * / / 3456789:HI 3456789:HI 3456789:HI 3456789:HI NOP NOP NOP NOP 3456789:HI 3456789:HI ) ( \' & ) ( \' & ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM 01Q R 01Q R 2 2 2 ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM 01Q R 01Q R 01Q R 01Q R / / / / 3456789:HI 3456789:HI ) ( \' & ) ( \' & / / 3456789:HI 3456789:HI 3456789:HI 3456789:HI ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ) ( \' & ) ( \' & - , + * - , + * - , + * - , + * / 3456789:HI 3456789:HI 3456789:HI ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM / / / / 3456789:HI 3456789:HI ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM 2 0 0 - , + * - , + * ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM ;<=>?@ABCDEFGJKLM';
 
-/** When blocks have the same parts, one with twice the weight comes up twice as often. One digit per group. */
-export const BLOCK_WEIGHTS =
-  '82888888222221221221212888222221221221212888222221221221212222222212212222222222222222222222222222222222222222226221622162212262212212226221221222622122122262212212226221221241434213421342134213421342134213421';
+/** Which kind each group is. All faces of a kind are equally likely. One character per group, counting from the character 0. */
+export const BLOCK_KINDS =
+  '000001122333333334444555566778899::;;<<<<<<<<==>>>>>>>>??@@@@AAABBBBBBBBBBBBCCCCDDDDDDDDDDEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEFFFFFFFGGGGHHHHHHHIIIIIIIIJJJJJJ';
 
 /** The number of faces of each block in a group, for each variant of what it wears, and before POSE_TIMES. */
 export const BLOCK_FACES = [
-  11193, 2988, 2952, 96, 332, 5334, 1008, 168, 762, 144, 6, 24, 762, 762, 135, 144, 144, 4, 6, 6,
-  24, 24, 126, 5334, 1008, 168, 762, 144, 6, 24, 762, 762, 135, 144, 144, 4, 6, 6, 24, 24,
-  126, 5334, 1008, 168, 762, 144, 6, 24, 762, 762, 135, 144, 144, 4, 6, 6, 24, 24, 126, 108,
-  72, 252, 168, 390, 144, 390, 390, 27, 144, 144, 4, 63, 762, 762, 135, 270, 126, 252, 144, 144,
-  6, 6, 24, 24, 762, 762, 135, 270, 126, 252, 144, 144, 6, 6, 24, 24, 762, 762, 135, 270,
-  126, 252, 144, 144, 6, 6, 24, 24, 390, 390, 144, 144, 1783080, 396240, 79248, 39624, 336960, 74880, 14976, 7488,
-  56160, 12480, 2496, 1248, 29796, 8316, 412560, 91680, 18336, 9168, 1782, 1782, 1782, 1782, 40248, 14448, 557280, 123840, 24768, 12384,
-  3096, 3096, 3096, 3096, 16685, 2520, 383400, 85200, 17040, 8520, 540, 540, 540, 540, 3760, 840, 86400, 19200, 3840, 1920,
-  180, 180, 180, 180, 7520, 1680, 172800, 38400, 7680, 3840, 360, 360, 360, 360, 5824, 1260, 1536, 29464, 46736, 18288,
-  17272, 5568, 8832, 3456, 3264, 928, 1472, 576, 544, 68904, 109296, 42768, 40392, 119712, 189888, 74304, 70176, 20880, 33120, 12960,
-  12240, 6960, 11040, 4320, 4080, 13920, 22080, 8640, 8160,
+  17017, 4488, 5334, 1008, 4248, 762, 144, 135, 126, 29464, 46736, 18288, 17272, 5568, 8832, 3456, 3264, 16685, 3760, 2520,
+  840, 5334, 1008, 5334, 1008, 472, 168, 2263140, 427680, 502920, 95040, 100584, 19008, 50292, 9504, 7520, 1680, 762, 144, 762,
+  144, 135, 126, 135, 126, 540, 180, 20880, 33120, 12960, 12240, 6960, 11040, 4320, 4080, 762, 144, 135, 270, 126,
+  252, 4, 4, 4, 762, 144, 762, 144, 135, 270, 126, 252, 135, 270, 126, 252, 37818, 51084, 8316, 14448,
+  1782, 3096, 68904, 109296, 42768, 40392, 119712, 189888, 74304, 70176, 168, 168, 24, 24, 24, 360, 540, 180, 928, 1472,
+  576, 544, 13920, 22080, 8640, 8160, 71280, 15840, 3168, 1584, 383400, 85200, 17040, 8520, 86400, 19200, 3840, 1920, 172800, 38400,
+  7680, 3840, 135, 6, 6, 6, 6, 6, 6, 108, 72, 252, 168, 390, 144, 390, 144, 4, 27, 63,
+  412560, 91680, 18336, 9168, 557280, 123840, 24768, 12384, 24, 1782, 3096, 360, 24, 24,
 ];
 
 /** How many times as many faces each pose has: turned to two sides, or from two sides with a hand or without. */
@@ -265,58 +258,55 @@ export const POSE_TIMES = [1, 2, 1, 4];
 
 /** How many groups in a row have this set, this first pair, this many pairs, and this many that can be given by name. */
 export const BLOCK_RUNS = [
-  [72, 1, 0, 127, 115],
-  [52, 2, 0, 127, 115],
-  [85, 3, 0, 127, 115],
+  [154, 1, 0, 127, 115],
 ] as const;
 
 /** The stars of each pose, wear, head and eyes. */
-export const STARS = [[0, 1, 1, 5], [0, 1, 3], [0, 1, 2, 1], [0, 1, 5, 2, 3, 3, 1, 1, 2]];
+export const STARS = [[0, 1, 1, 5], [0, 1, 3], [0, 0, 2, 1], [0, 0, 5, 2, 3, 3, 1, 1, 2]];
 
 /** One choice for a part of a Peek. */
 export interface Part {
   /** For people to read. It may be renamed, so compare positions in the lists, not names. */
   readonly name: string;
-  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way.
-   * This is in the default set. It is 0 for what only later sets have. */
+  /** Chances out of 1,000 that a text gets it, in the default set. It is 0 for what only later sets have. */
   readonly chance: number;
   /** What it adds to the stars of a Peek. */
   readonly stars: number;
 }
 /** Which way a Peek looks in. */
 export const POSES: readonly Part[] = [
-  { name: 'Front', chance: 907, stars: 0 },
-  { name: 'Turned', chance: 45, stars: 1 },
-  { name: 'Hanging', chance: 45, stars: 1 },
-  { name: 'Stepping in', chance: 3, stars: 5 },
+  { name: 'Front', chance: 912.2061, stars: 0 },
+  { name: 'Turned', chance: 57.1959, stars: 1 },
+  { name: 'Hanging', chance: 28.598, stars: 1 },
+  { name: 'Stepping in', chance: 2, stars: 5 },
 ];
 
 /** How special the thing is that a Peek wears. */
 export const WEAR: readonly Part[] = [
-  { name: 'Nothing', chance: 845, stars: 0 },
-  { name: 'Something small', chance: 120, stars: 1 },
-  { name: 'Something special', chance: 35, stars: 3 },
+  { name: 'Nothing', chance: 792.3187, stars: 0 },
+  { name: 'Something small', chance: 166.4969, stars: 1 },
+  { name: 'Something special', chance: 41.1845, stars: 3 },
 ];
 
 /** The kinds of head. */
 export const HEADS: readonly Part[] = [
-  { name: 'Plain hair', chance: 840, stars: 0 },
-  { name: 'Ears or a tuft', chance: 120, stars: 1 },
-  { name: 'Dyed hair', chance: 40, stars: 2 },
-  { name: 'Tape in the hair', chance: 0, stars: 1 },
+  { name: 'Plain hair', chance: 657.5063, stars: 0 },
+  { name: 'Ears or a tuft', chance: 203.5508, stars: 0 },
+  { name: 'Dyed hair', chance: 44.6245, stars: 2 },
+  { name: 'Tape in the hair', chance: 94.3184, stars: 1 },
 ];
 
 /** The kinds of eyes, and what is around them. */
 export const EYES: readonly Part[] = [
-  { name: 'Both open', chance: 879, stars: 0 },
-  { name: 'Wink or twitch', chance: 100, stars: 1 },
-  { name: 'Boom', chance: 1, stars: 5 },
-  { name: 'UwU', chance: 20, stars: 2 },
-  { name: 'Tears', chance: 0, stars: 3 },
-  { name: 'Cheek sticker', chance: 0, stars: 3 },
-  { name: 'Knitted muffler', chance: 0, stars: 1 },
-  { name: 'Muffler up to the nose', chance: 0, stars: 1 },
-  { name: 'Muffler with a hanging end', chance: 0, stars: 2 },
+  { name: 'Both open', chance: 768.5009, stars: 0 },
+  { name: 'Wink or twitch', chance: 144.4991, stars: 0 },
+  { name: 'Boom', chance: 0.9, stars: 5 },
+  { name: 'UwU', chance: 10.4074, stars: 2 },
+  { name: 'Tears', chance: 6.703, stars: 3 },
+  { name: 'Cheek sticker', chance: 10.3029, stars: 3 },
+  { name: 'Knitted muffler', chance: 41.7958, stars: 1 },
+  { name: 'Muffler up to the nose', chance: 10.6944, stars: 1 },
+  { name: 'Muffler with a hanging end', chance: 6.1964, stars: 2 },
 ];
 
 /** How rare a Peek is. */
@@ -330,35 +320,41 @@ export interface Rank {
 }
 /** The ranks, from the most common to the rarest. */
 export const RANKS: readonly Rank[] = [
-  { name: 'Common', chance: 565.8901794, room: 1630815 },
-  { name: 'Uncommon', chance: 240.982644, room: 3231270 },
-  { name: 'Rare', chance: 136.3211034, room: 273552110 },
-  { name: 'Epic', chance: 51.7119284, room: 76153920 },
-  { name: 'Mythic', chance: 5.0941448, room: 19538040 },
+  { name: 'Common', chance: 522.8, room: 3690925 },
+  { name: 'Uncommon', chance: 333, room: 23455975 },
+  { name: 'Rare', chance: 81, room: 424015350 },
+  { name: 'Epic', chance: 58.2, room: 243343450 },
+  { name: 'Mythic', chance: 5, room: 182435655 },
 ];
 
-/** A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.
- * The numbers are: set, rank, firstPair, pairs, pairStep, faceStep. */
+/** A walk goes over all Peeks of one set, kind and range of colours. Every step changes the face and the hair.
+ * The numbers are: set, kind, firstPair, pairs, pairStep, faceStep. */
 export const WALKS = [
-  [1, 0, 0, 115, 96, 8764],
-  [1, 1, 0, 115, 96, 15487],
-  [1, 2, 0, 115, 96, 43759],
-  [1, 3, 0, 115, 96, 63559],
-  [1, 4, 0, 115, 96, 76511],
-  [2, 1, 0, 115, 96, 1885],
-  [2, 2, 0, 115, 96, 1426369],
-  [2, 3, 0, 115, 96, 345709],
-  [2, 4, 0, 115, 96, 28495],
-  [3, 0, 0, 115, 96, 4379],
-  [3, 1, 0, 115, 96, 82656],
-  [3, 2, 0, 115, 96, 96611],
-  [3, 3, 0, 115, 96, 1147885],
-  [3, 4, 0, 115, 96, 892331],
+  [1, 0, 0, 115, 96, 19836],
+  [1, 1, 0, 115, 96, 14561],
+  [1, 2, 0, 115, 96, 2905],
+  [1, 3, 0, 115, 96, 82127],
+  [1, 4, 0, 115, 96, 14713],
+  [1, 5, 0, 115, 96, 11759],
+  [1, 6, 0, 115, 96, 397],
+  [1, 7, 0, 115, 96, 1663019],
+  [1, 8, 0, 115, 96, 369563],
+  [1, 9, 0, 115, 96, 73913],
+  [1, 10, 0, 115, 96, 36959],
+  [1, 11, 0, 115, 96, 5687],
+  [1, 12, 0, 115, 96, 52387],
+  [1, 13, 0, 115, 96, 11573],
+  [1, 14, 0, 115, 96, 65267],
+  [1, 15, 0, 115, 96, 20719],
+  [1, 16, 0, 115, 96, 1937],
+  [1, 17, 0, 115, 96, 31],
+  [1, 18, 0, 115, 96, 67961],
+  [1, 19, 0, 115, 96, 69013],
+  [1, 20, 0, 115, 96, 520559],
+  [1, 21, 0, 115, 96, 627571],
+  [1, 22, 0, 115, 96, 1018],
+  [1, 23, 0, 115, 96, 1483],
+  [1, 24, 0, 115, 96, 83423],
+  [1, 25, 0, 115, 96, 772553],
+  [1, 26, 0, 115, 96, 121979],
 ] as const;
-
-/** For each set, how many of every 10,000 ids that count up get each rank. */
-export const QUOTAS = [
-  [5659, 2680, 1124, 486, 51],
-  [5659, 2410, 1363, 517, 51],
-  [5246, 2599, 1434, 669, 52],
-];

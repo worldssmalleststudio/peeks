@@ -44,11 +44,12 @@ pub const COUNT: u32 = tables::COUNT;
 struct Block {
     /// The release of designs that it came with.
     set: u32,
+    /// Position in the chances of a set. All faces of a kind are equally likely, and have the same
+    /// rank.
+    kind: usize,
     /// Positions in [`POSES`], [`WEAR`], [`HEADS`] and [`EYES`].
     parts: [usize; 4],
     extra: Extra,
-    /// When blocks have the same parts, one with twice the weight comes up twice as often.
-    weight: u32,
     stars: u32,
     /// The first number of this block, and how many faces it has.
     start: u32,
@@ -64,10 +65,6 @@ struct Block {
 enum Extra {
     Nothing,
     CatMouth,
-    /// One of the haircuts that came later.
-    MoreHaircuts,
-    /// One of those, with a cat mouth.
-    MoreHaircutsCat,
     /// Position in [`DYED`].
     Dyed(usize),
     /// Position in [`TAPES`].
@@ -103,11 +100,11 @@ impl Block {
     }
 }
 
-/// A way over all Peeks of one set, rank and range of colours, in which every step changes the
+/// A way over all Peeks of one set, kind and range of colours, in which every step changes the
 /// face and the hair.
 struct Walk {
     set: u32,
-    rank: usize,
+    kind: usize,
     first_pair: u32,
     pairs: u32,
     pair_step: u32,
@@ -171,20 +168,20 @@ struct Track {
 }
 
 /// One choice for a part of a Peek. See [`Parts`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Part {
     /// For people to read. It may be renamed, so compare positions in the lists, not names.
     pub name: &'static str,
-    /// Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one
-    /// part gives way. This is in [`DEFAULT_SET`]. It is 0 for what only later sets have.
-    pub chance: u32,
+    /// Chances out of 1,000 that a text gets it, in [`DEFAULT_SET`]. It is 0 for what only later
+    /// sets have.
+    pub chance: f64,
     /// What it adds to the stars of a Peek.
     pub stars: u32,
 }
 
 /// The four parts a Peek is made of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Parts {
     /// One of [`POSES`].

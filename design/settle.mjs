@@ -8,11 +8,12 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, GOLD, LOOKS, MARKS, RANKS, SALT, SETS, SHAPES, TAPES, WHITE,
-  accents, dark, fitting, isDark, light, mix, rankOfStars, tapeColours,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, GOLD, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
+  TAPES, WHITE, accents, dark, isDark, light, mix, rankOfStars, tapeColours,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const indexIn = (list, item) => (list.includes(item) ? list.indexOf(item) : list.push(item) - 1);
 
 // ---------- accessories ----------
@@ -66,13 +67,13 @@ const ninja = thing('ninja');
 
 // ---------- blocks ----------
 
-const STARS = ({ set, parts }) => Object.values(SETS[set - 1]).reduce((sum, list, i) => sum + list[parts[i]].stars, 0);
-// In place of an accessory: -5 is the first way to dye hair, -6 the next one, and so on. After those comes tape.
-const [DYED_HAIR, MORE_HAIRCUTS_CAT, MORE_HAIRCUTS, CAT_MOUTH, NOTHING] = [-5, -4, -3, -2, -1];
-const EXTRAS = { null: NOTHING, 'cat mouth': CAT_MOUTH, 'more haircuts': MORE_HAIRCUTS, 'more haircuts, cat mouth': MORE_HAIRCUTS_CAT };
+const STARS = ({ parts }) => Object.values(PARTS).reduce((sum, list, i) => sum + list[parts[i]].stars, 0);
+// In place of an accessory: -3 is the first way to dye hair, -4 the next one, and so on. After those comes tape.
+const [DYED_HAIR, CAT_MOUTH, NOTHING] = [-3, -2, -1];
+const EXTRAS = { null: NOTHING, 'cat mouth': CAT_MOUTH };
 const TAPED_HAIR = DYED_HAIR - DYED.length;
 const dyed = (block) => DYED_HAIR - block.accessory;
-const roomy = (from, to, all = SHAPES.haircuts) => all.filter((shape) => Math.max(...shape.slice(from, to)) < 7).length;
+const roomy = (from, to) => SHAPES.haircuts.filter((shape) => Math.max(...shape.slice(from, to)) < 7).length;
 const canDye = (shape) => Math.max(...shape.slice(1, 11)) < 7 && Math.min(...shape) > 2;
 const DYES_EACH = 4;
 /** How many choices of a tear or a sticker there are: which one, on which side, with which look. */
@@ -100,8 +101,6 @@ function facesOf({ parts: [pose, , head, eyes], accessory }) {
   const upright = () => {
     if (head === 2) return DYED[DYED_HAIR - accessory].patterns * SHAPES.haircuts.filter(canDye).length * DYES_EACH * looks.length;
     if (accessory === CAT_MOUTH) return roomy(1, 11) * looks.filter(hasCat).length;
-    if (accessory === MORE_HAIRCUTS_CAT) return roomy(1, 11, SHAPES.moreHaircuts) * looks.filter(hasCat).length;
-    if (accessory === MORE_HAIRCUTS) return SHAPES.moreHaircuts.length * looks.filter((look) => !hasCat(look)).length;
     if (accessory === NOTHING) {
       if (stepping) return heads * (eyes ? 2 : 3) * 3 * 2 * 2;
       if (head) return heads * 3 * looks.length;
@@ -116,15 +115,17 @@ function facesOf({ parts: [pose, , head, eyes], accessory }) {
 }
 let peeks = 0;
 const blocks = [];
+const seen = new Set();
 SETS.forEach((_, i) => {
   const mine = BLOCKS.filter(({ set }) => set === i + 1);
-  const together = mine.filter((b, at) => b.parts.join() !== mine[at - 1]?.parts.join()).map((b) => b.parts.join());
-  if (new Set(together).size < together.length) throw new Error('Blocks with the same parts have to be next to each other');
   for (const { extra, colours: [firstPair, pairs, named], ...rest } of mine) {
     const dye = DYED.findIndex(({ name }) => name === extra);
     const taped = TAPES.findIndex(({ name }) => name === extra);
     const accessory = EXTRAS[extra] ?? (taped >= 0 ? TAPED_HAIR - taped : dye < 0 ? thing(extra) : DYED_HAIR - dye);
     if (accessory === -1 && extra !== null) throw new Error(`There is no ${extra}`);
+    const drawing = [rest.parts, extra, firstPair].join();
+    if (seen.has(drawing)) throw new Error(`Twice: ${drawing}`);
+    seen.add(drawing);
     const block = { ...rest, accessory, stars: STARS(rest) };
     const faces = facesOf(block);
     if (dye >= 0) {
@@ -168,47 +169,51 @@ function pairStepOf(first, count) {
   return step;
 }
 
-// A walk is a way over all Peeks of one set, rank and range of colours, in which every step changes the face and the hair.
+const rankOfKind = KINDS.map((name, kind) => {
+  const [rank, ...others] = new Set(blocks.filter((b) => b.kind === kind).map(rankOf));
+  if (rank === undefined || others.length) throw new Error(`All of the kind ${name} need the same rank`);
+  return rank;
+});
+
+// A walk is a way over all Peeks of one set, kind and range of colours, in which every step changes the face and the hair.
 const walks = [];
-SETS.forEach((_, i) => RANKS.forEach((_, rank) => {
-  const mine = blocks.filter((b) => b.set === i + 1 && rankOf(b) === rank);
+SETS.forEach((_, i) => KINDS.forEach((_, kind) => {
+  const mine = blocks.filter((b) => b.set === i + 1 && b.kind === kind);
   for (const range of new Set(mine.map((b) => [b.firstPair, b.named].join()))) {
     const [firstPair, pairs] = range.split(',').map(Number);
     const faces = add(mine.filter((b) => [b.firstPair, b.named].join() === range), 'faces');
     // Near the golden ratio, every few faces are far apart.
     let faceStep = Math.round(faces / ((1 + Math.sqrt(5)) / 2));
     while (gcd(faceStep, faces) !== 1) faceStep++;
-    walks.push({ set: i + 1, rank, firstPair, pairs, pairStep: pairStepOf(firstPair, pairs), faces, faceStep });
+    walks.push({ set: i + 1, kind, firstPair, pairs, pairStep: pairStepOf(firstPair, pairs), faces, faceStep });
   }
 }));
 
-const BLOCK_OF_IDS = 10_000;
+const OF = 10_000;
+const round = (n) => Math.round(n * 1e4) / 1e4;
 const sets = SETS.map((chances, i) => {
+  if (chances.reduce((a, b) => a + b) !== OF) throw new Error(`The chances of set ${i + 1} are ${chances.reduce((a, b) => a + b)} in all`);
   const mine = blocks.filter((b) => b.set <= i + 1);
-  // The chance of every block, in millionths of a millionth, so the sums are nearly exact.
-  const share = new Map(mine.map((b) => [b, 0]));
-  chances.POSES.forEach((P, pose) => chances.WEAR.forEach((W, wear) => chances.HEADS.forEach((H, head) => chances.EYES.forEach((E, eyes) => {
-    const parts = fitting(pose, wear, head, eyes).join();
-    const fits = mine.filter((b) => b.parts.join() === parts);
-    for (const b of fits) share.set(b, share.get(b) + (P.chance * W.chance * H.chance * E.chance * b.weight) / add(fits, 'weight'));
-  }))));
+  /** How many Peeks of a kind this set can give out. */
+  const rooms = KINDS.map((_, kind) => mine.filter((b) => b.kind === kind).reduce((sum, b) => sum + b.faces * b.named, 0));
+  if (chances.some((chance, kind) => chance && !rooms[kind])) throw new Error('A kind without a drawing');
+  /** The chance of a block, out of 1,000. */
+  const share = (b) => ((chances[b.kind] ?? 0) / OF) * 1000 * ((b.faces * b.named) / rooms[b.kind]);
+  const parts = Object.entries(PARTS).map(([key, list], at) => [
+    key, list.map((part, i) => ({ ...part, chance: round(mine.filter((b) => b.parts[at] === i).reduce((sum, b) => sum + share(b), 0)) })),
+  ]);
   const ranks = RANKS.map((name, rank) => {
-    const chance = Math.round(mine.filter((b) => rankOf(b) === rank).reduce((sum, b) => sum + share.get(b), 0)) / 1e9;
-    const room = walks.filter((w) => w.set <= i + 1 && w.rank === rank).reduce((sum, w) => sum + w.faces * w.pairs, 0);
-    return { name, chance, room, quota: Math.floor((chance * BLOCK_OF_IDS) / 1000) };
+    const kinds = [...KINDS.keys()].filter((kind) => rankOfKind[kind] === rank);
+    return { name, chance: kinds.reduce((sum, kind) => sum + (chances[kind] ?? 0), 0) / 10, room: kinds.reduce((sum, kind) => sum + rooms[kind], 0) };
   });
-  // How many of every 10,000 ids that count up get each rank. What is lost by rounding down goes to the largest rests.
-  const rest = (r) => (r.chance * BLOCK_OF_IDS) / 1000 - Math.floor((r.chance * BLOCK_OF_IDS) / 1000);
-  const missing = BLOCK_OF_IDS - add(ranks, 'quota');
-  for (const r of [...ranks].sort((a, b) => rest(b) - rest(a)).slice(0, missing)) r.quota++;
   // For two people, the chance that they get the same Peek.
-  const clash = [...share].reduce((sum, [b, s]) => sum + (s / 1e12) ** 2 / (b.faces * b.named), 0);
-  return { chances, ranks, clash };
+  const clash = chances.reduce((sum, chance, kind) => sum + (chance && (chance / OF) ** 2 / rooms[kind]), 0);
+  // How many ids that count up all get different Peeks.
+  const ids = Math.min(...chances.map((chance, kind) => (chance ? Math.floor(rooms[kind] / chance) : Infinity))) * OF;
+  const wearing = mine.filter((b) => b.accessory >= 0 || b.accessory <= DYED_HAIR || b.parts[3] > 3).reduce((sum, b) => sum + share(b), 0);
+  return { chances, rooms, parts, ranks, clash, ids, wearing };
 });
-const { ranks } = sets[DEFAULT_SET - 1];
-/** Every choice there is, with its chance in the default set. */
-const usual = SETS[DEFAULT_SET - 1];
-const partLists = Object.keys(usual).map((key) => [key, SETS.at(-1)[key].map((p, i) => ({ ...p, chance: usual[key][i]?.chance ?? 0 }))]);
+const { ranks, parts: partLists } = sets[DEFAULT_SET - 1];
 
 // ---------- the tables of the spec ----------
 
@@ -218,7 +223,6 @@ const spec = {
   salt: SALT,
   colours: COLOURS.map((row) => row.join(' ')),
   haircuts: SHAPES.haircuts,
-  moreHaircuts: SHAPES.moreHaircuts,
   mufflerHaircuts: SHAPES.mufflerHaircuts,
   heads: SHAPES.heads,
   firstHighHead: SHAPES.firstHighHead,
@@ -237,11 +241,13 @@ const spec = {
   tapes: TAPES.map(({ name, picture, haircuts }) => ({ name, picture, haircuts })),
   tapeTracks,
   marks: marks.map(({ letters, looks, ...mark }) => ({ ...mark, looks: looks.map((look) => look.join('')) })),
-  sets: sets.map(({ chances, ranks }) => ({ ...chances, ranks })),
+  parts: Object.fromEntries(partLists),
+  ranks,
+  kinds: KINDS.map((name, kind) => ({ name, rank: rankOfKind[kind] })),
+  sets: sets.map(({ chances }) => chances),
   blocks: blocks.map(({ accessory, ...b }) => ({
     ...b,
-    ...([MORE_HAIRCUTS, MORE_HAIRCUTS_CAT].includes(accessory) && { moreHaircuts: true }),
-    ...([CAT_MOUTH, MORE_HAIRCUTS_CAT].includes(accessory) && { catMouth: true }),
+    ...(accessory === CAT_MOUTH && { catMouth: true }),
     ...(accessory <= DYED_HAIR && accessory > TAPED_HAIR && { dyed: dyed({ accessory }) }),
     ...(accessory <= TAPED_HAIR && { tape: TAPED_HAIR - accessory }),
     ...(accessory >= 0 && { accessory }),
@@ -268,6 +274,8 @@ const lines = (list, per, indent) =>
 const quote = (s) => `'${s.replace(/['\\]/g, '\\$&')}'`;
 const double = (s) => `"${s}"`;
 const hex = (c) => '0x' + c;
+/** For Rust, where a whole number is not a fraction. */
+const float = (n) => (Number.isInteger(n) ? n + '.0' : String(n));
 /** A small number as one character, counting from the character 0. */
 const character = (n) => {
   if (n > 78) throw new Error('One character goes up to 78');
@@ -277,8 +285,7 @@ const characters = (list) => list.map(character).join('');
 const ABOUT = {
   salt: 'The starting number. It goes in front of every text before hashing.',
   haircuts: 'The row where the face starts, for each column. These are for a Peek that wears nothing.',
-  moreHaircuts: 'The same for the haircuts that came later. The eyes keep one more column away from these.',
-  mufflerHaircuts: 'The ones of both that leave room for any eyes above a muffler.',
+  mufflerHaircuts: 'The ones that leave room for any eyes above a muffler.',
   tapes: 'Tape in the hair: its name, its picture on the left side, and the haircuts it goes with.',
   tapeTracks: 'The four colours that tape can have.',
   heads: 'The same for heads that can wear glasses, without ears or tufts and with them. The last also wear nothing.',
@@ -296,26 +303,22 @@ const ABOUT = {
   sets: 'How many sets of designs there are.',
   usual: 'The set for a call that does not ask for one. It stays the same until a new major version.',
   count: 'How many different Peeks there are.',
-  chances: 'For each set, the chances of every pose, wear, head and eyes, out of 1,000.',
+  chances: 'For each set, how many of 10,000 texts, and of 10,000 ids that count up, get each kind.',
   blocks: 'A block is one drawing in a range of colour pairs. They are in the order of their numbers.',
   poses: 'Which way a Peek looks in.',
   wear: 'How special the thing is that a Peek wears.',
   headParts: 'The kinds of head.',
   eyes: 'The kinds of eyes, and what is around them.',
   ranks: 'The ranks, from the most common to the rarest.',
-  walks: 'A walk goes over all Peeks of one set, rank and range of colours. Every step changes the face and the hair.',
-  quotas: 'For each set, how many of every 10,000 ids that count up get each rank.',
+  walks: 'A walk goes over all Peeks of one set, kind and range of colours. Every step changes the face and the hair.',
 };
 const ABOUT_PARTS = { POSES: ABOUT.poses, WEAR: ABOUT.wear, HEADS: ABOUT.headParts, EYES: ABOUT.eyes };
-const chanceLists = SETS.map((set) => Object.values(set).map((list) => list.map((p) => p.chance)));
-const quotas = sets.map((set) => set.ranks.map((r) => r.quota));
-const WALK = ['set', 'rank', 'firstPair', 'pairs', 'pairStep', 'faces', 'faceStep'];
+const WALK = ['set', 'kind', 'firstPair', 'pairs', 'pairStep', 'faces', 'faceStep'];
 const steps = SHAPES.steps;
 const notFaces = (key) => key !== 'faces'; // the web package adds them up itself
 
 // The web package is downloaded, so its tables are packed to come out small after gzip: what a short rule gives is not
 // written out. The rules are in js/src, and this checks that each of them really gives what is in the design.
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Colour pairs: every hair with its faces. The faces with warm cheeks come first.
 const warm = (face) => COLOURS.some((c) => c[1] === face && !isDark(c) && c[3] === light(['000000', 'ffdac6'])[3]);
@@ -365,18 +368,14 @@ function ruleOf(colours, variant) {
 const rulesOf = ({ letters }) =>
   letters.map((variants) => [...new Set(variants.map(ruleOf))].length > 1 ? variants.map(ruleOf).join('/') : ruleOf(variants[0], 0)).join(' ');
 
-/** A haircut comes in up to three heights, and is written once, in the middle one. Plain heads are haircuts too. */
+/** A haircut comes in up to three heights, and is written once. Plain heads are haircuts too. */
 const moved = (shape, by) => shape.replace(/./g, (row) => Number(row) + by);
-const haircuts = [];
-for (const shape of SHAPES.haircuts) {
-  if (![0, 1].some((by) => haircuts.length && moved(haircuts.at(-1), by) === shape)) haircuts.push(moved(shape, 1));
-}
+const [ownHaircuts, twoWayHaircuts] = SHAPES.haircutLines;
 const atHeights = (all) =>
   [...new Set(all.flatMap((shape) => [-1, 0, 1].map((by) => moved(shape, by))))].filter((shape) => Math.max(...shape.slice(1, 11)) < 8);
-const moreHaircuts = SHAPES.moreHaircutLines;
-const bothWays = moreHaircuts.flatMap((shape) => [shape, [...shape].reverse().join('')]);
+const bothWays = twoWayHaircuts.flatMap((shape) => [shape, [...shape].reverse().join('')]);
 const [plainHeads, earedHeads] = SHAPES.heads;
-if (!same(atHeights(haircuts), SHAPES.haircuts) || !same(atHeights(bothWays), SHAPES.moreHaircuts) || !same(haircuts.slice(0, plainHeads.length), plainHeads)) {
+if (!same([...atHeights(ownHaircuts), ...atHeights(bothWays)], SHAPES.haircuts) || !same(ownHaircuts.slice(0, plainHeads.length), plainHeads)) {
   throw new Error('js/src/draw.ts does not make these haircuts');
 }
 
@@ -391,12 +390,6 @@ const grouped = (all) => {
   return groups.join(' ');
 };
 const lookGroups = LOOKS.map(grouped);
-
-// Stars belong to a part, so that a block does not need its own.
-const partStars = Object.values(SETS.at(-1)).map((list) => list.map((p) => p.stars));
-for (const b of blocks) {
-  if (b.stars !== b.parts.reduce((sum, part, i) => sum + partStars[i][part], 0)) throw new Error('A part has the same stars in every set');
-}
 
 /** A picture as rows of digits. Lighter hair around a hat is drawn by js/src/draw.ts. */
 function digitsOf({ letters }, picture) {
@@ -416,10 +409,10 @@ for (const b of blocks) {
   const run = [b.set, b.firstPair, b.pairs, b.named].join(', ');
   const each = b.faces / (accessories[b.accessory]?.variants.length ?? 1) / TIMES[b.parts[0]];
   if (!Number.isInteger(each)) throw new Error('js/src/blocks.ts does not give this number of faces');
-  const key = [run, b.parts, b.weight, each].join();
+  const key = [run, b.parts, b.kind, each].join();
   if (runs.at(-1)?.run !== run) runs.push({ run, count: 0 });
   if (groups.at(-1)?.key !== key) {
-    groups.push({ key, parts: b.parts.join(''), weight: b.weight, each, things: '' });
+    groups.push({ key, parts: b.parts.join(''), kind: b.kind, each, things: '' });
     runs.at(-1).count++;
   }
   groups.at(-1).things += character(b.accessory);
@@ -449,8 +442,8 @@ writeFileSync(
     js('How many of those that are.', `WARM_FACES = ${faces.filter(warm).length}`),
     js('Every hair colour with its faces: one character each, counting from the character A. A dash is for dark faces.', `HAIRS =\n  ${quote(hairs.map((h) => h.hair + (h.isDark ? '-' : '') + String.fromCharCode(...h.faces.map((face) => 65 + face))).join(''))}`),
     js('The colours of small things, six digits each.', `ACCENTS = ${quote(ACCENTS.join(''))}`),
-    js(`${ABOUT.haircuts}\n * Each also comes one row higher and one row lower, if there is room and it is not here already.`, `HAIRCUT_SHAPES =\n${joined(haircuts)}`),
-    js(`${ABOUT.moreHaircuts}\n * Each also comes mirrored, and then at those heights.`, `MORE_HAIRCUT_SHAPES =\n${joined(moreHaircuts)}`),
+    js(`${ABOUT.haircuts}\n * Each also comes one row higher and one row lower, if there is room and it is not here already.`, `HAIRCUT_SHAPES =\n${joined(ownHaircuts)}`),
+    js('More haircuts. Each of these also comes mirrored, and then at those heights.', `TWO_WAY_HAIRCUT_SHAPES =\n${joined(twoWayHaircuts)}`),
     js('How many of the first ones, from the start, are also for heads that can wear glasses.', `PLAIN_HEADS = ${plainHeads.length}`),
     js('The same for heads with ears or a tuft, with glasses or without.', `EARED_HEADS =\n${joined(earedHeads)}`),
     js(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
@@ -473,20 +466,19 @@ writeFileSync(
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     js(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
-    js(ABOUT.chances, `CHANCES = ${list(chanceLists.map((l) => `[${l.map((c) => `[${c.join(', ')}]`).join(', ')}]`))}`),
+    js(ABOUT.chances, `CHANCES = ${list(SETS.map((chances) => `[${chances.join(', ')}]`))}`),
     js(`${ABOUT.blocks}\n * Ones in a row that differ only in what they wear are a group. One digit per group for its pose, wear, head and eyes.`, `BLOCK_PARTS = ${list([0, 1, 2, 3].map((i) => quote(groups.map((g) => g.parts[i]).join(''))))}`),
-    js('What the blocks of each group wear, one character each, counting from the character 0. A slash is nothing, a dot is a\n * cat mouth, a dash is one of the later haircuts, a comma is that with a cat mouth, and + * ) ( are the four in DYED.\n * The four after those are the kinds of tape.', `BLOCK_THINGS =\n  ${quote(groups.map((g) => g.things).join(' '))}`),
-    js('When blocks have the same parts, one with twice the weight comes up twice as often. One digit per group.', `BLOCK_WEIGHTS =\n  ${quote(characters(groups.map((g) => g.weight)))}`),
+    js('What the blocks of each group wear, one character each, counting from the character 0. A slash is nothing, a dot is a\n * cat mouth, and - , + * are the four in DYED. The four after those are the kinds of tape.', `BLOCK_THINGS =\n  ${quote(groups.map((g) => g.things).join(' '))}`),
+    js('Which kind each group is. All faces of a kind are equally likely. One character per group, counting from the character 0.', `BLOCK_KINDS =\n  ${quote(characters(groups.map((g) => g.kind)))}`),
     js('The number of faces of each block in a group, for each variant of what it wears, and before POSE_TIMES.', `BLOCK_FACES = ${list(groups.map((g) => g.each), 20)}`),
     js('How many times as many faces each pose has: turned to two sides, or from two sides with a hand or without.', `POSE_TIMES = [${TIMES.join(', ')}]`),
     js('How many groups in a row have this set, this first pair, this many pairs, and this many that can be given by name.', `BLOCK_RUNS = ${list(runs.map(({ run, count }) => `[${count}, ${run}]`))} as const`),
-    js('The stars of each pose, wear, head and eyes.', `STARS = [${partStars.map((l) => `[${l.join(', ')}]`).join(', ')}]`),
+    js('The stars of each pose, wear, head and eyes.', `STARS = [${Object.values(PARTS).map((l) => `[${l.map((p) => p.stars).join(', ')}]`).join(', ')}]`),
     `/** One choice for a part of a Peek. */
 export interface Part {
   /** For people to read. It may be renamed, so compare positions in the lists, not names. */
   readonly name: string;
-  /** Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way.
-   * This is in the default set. It is 0 for what only later sets have. */
+  /** Chances out of 1,000 that a text gets it, in the default set. It is 0 for what only later sets have. */
   readonly chance: number;
   /** What it adds to the stars of a Peek. */
   readonly stars: number;
@@ -503,7 +495,6 @@ export interface Rank {
 }`,
     js(ABOUT.ranks, `RANKS: readonly Rank[] = ${list(ranks.map((r) => `{ name: ${quote(r.name)}, chance: ${r.chance}, room: ${r.room} }`))}`),
     js(`${ABOUT.walks}\n * The numbers are: ${WALK.filter(notFaces).join(', ')}.`, `WALKS = ${list(walks.map((w) => `[${WALK.filter(notFaces).map((key) => w[key]).join(', ')}]`))} as const`),
-    js(ABOUT.quotas, `QUOTAS = ${list(quotas.map((q) => `[${q.join(', ')}]`))}`),
   ].join('\n'),
 );
 
@@ -519,7 +510,6 @@ writeFileSync(
     rust(ABOUT.salt, `pub(crate) const SALT: &str = "${SALT}"`),
     rust('Hair, face, ink, cheek and tongue of every pair.', `pub(crate) static COLOURS: [[u32; 5]; ${COLOURS.length}] = ${array(COLOURS.map((r) => `[${r.map(hex).join(', ')}]`))}`),
     rust(ABOUT.haircuts, `pub(crate) static HAIRCUTS: [&[u8; 12]; ${SHAPES.haircuts.length}] = ${shapesIn(SHAPES.haircuts)}`),
-    rust(ABOUT.moreHaircuts, `pub(crate) static MORE_HAIRCUTS: [&[u8; 12]; ${SHAPES.moreHaircuts.length}] = ${shapesIn(SHAPES.moreHaircuts)}`),
     rust(ABOUT.mufflerHaircuts, `pub(crate) static MUFFLER_HAIRCUTS: [&[u8; 12]; ${SHAPES.mufflerHaircuts.length}] = ${shapesIn(SHAPES.mufflerHaircuts)}`),
     rust(ABOUT.heads, `pub(crate) static HEAD_SHAPES: [&[&[u8; 12]]; 2] = ${pairOfLists(SHAPES.heads)}`),
     rust(ABOUT.high, `pub(crate) const FIRST_HIGH_HEAD: usize = ${SHAPES.firstHighHead}`),
@@ -542,12 +532,11 @@ writeFileSync(
     rust(ABOUT.sets, `pub(crate) const NEWEST_SET: u32 = ${SETS.length}`),
     rust(ABOUT.usual, `pub(crate) const DEFAULT_SET: u32 = ${DEFAULT_SET}`),
     rust(ABOUT.count, `pub(crate) const COUNT: u32 = ${peeks}`),
-    rust(ABOUT.chances, `pub(crate) static CHANCES: [[&[u32]; 4]; ${SETS.length}] = ${array(chanceLists.map((l) => `[${l.map((c) => `&[${c.join(', ')}]`).join(', ')}]`))}`),
-    rust(ABOUT.blocks, `pub(crate) static BLOCKS: [Block; ${blocks.length}] = ${array(blocks.map((b) => `Block { set: ${b.set}, parts: [${b.parts.join(', ')}], extra: Extra::${{ [NOTHING]: 'Nothing', [CAT_MOUTH]: 'CatMouth', [MORE_HAIRCUTS]: 'MoreHaircuts', [MORE_HAIRCUTS_CAT]: 'MoreHaircutsCat' }[b.accessory] ?? (b.accessory <= TAPED_HAIR ? `Tape(${TAPED_HAIR - b.accessory})` : b.accessory < 0 ? `Dyed(${dyed(b)})` : `Accessory(${b.accessory})`)}, weight: ${b.weight}, stars: ${b.stars}, start: ${b.start}, faces: ${b.faces}, first_pair: ${b.firstPair}, pairs: ${b.pairs}, named: ${b.named} }`))}`),
-    ...partLists.map(([name, all]) => rust(ABOUT_PARTS[name], `pub static ${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${p.chance}, stars: ${p.stars} }`))}`)),
-    rust(ABOUT.ranks, `pub static RANKS: [Rank; ${ranks.length}] = ${array(ranks.map((r) => `Rank { name: "${r.name}", chance: ${r.chance}, room: ${r.room} }`))}`),
-    rust(ABOUT.walks, `pub(crate) static WALKS: [Walk; ${walks.length}] = ${array(walks.map((w) => `Walk { set: ${w.set}, rank: ${w.rank}, first_pair: ${w.firstPair}, pairs: ${w.pairs}, pair_step: ${w.pairStep}, faces: ${w.faces}, face_step: ${w.faceStep} }`))}`),
-    rust(ABOUT.quotas, `pub(crate) static QUOTAS: [[u32; ${ranks.length}]; ${SETS.length}] = ${array(quotas.map((q) => `[${q.join(', ')}]`))}`),
+    rust(ABOUT.chances, `pub(crate) static CHANCES: [&[u32]; ${SETS.length}] = ${array(SETS.map((chances) => `&[${chances.join(', ')}]`))}`),
+    rust(ABOUT.blocks, `pub(crate) static BLOCKS: [Block; ${blocks.length}] = ${array(blocks.map((b) => `Block { set: ${b.set}, kind: ${b.kind}, parts: [${b.parts.join(', ')}], extra: Extra::${{ [NOTHING]: 'Nothing', [CAT_MOUTH]: 'CatMouth' }[b.accessory] ?? (b.accessory <= TAPED_HAIR ? `Tape(${TAPED_HAIR - b.accessory})` : b.accessory < 0 ? `Dyed(${dyed(b)})` : `Accessory(${b.accessory})`)}, stars: ${b.stars}, start: ${b.start}, faces: ${b.faces}, first_pair: ${b.firstPair}, pairs: ${b.pairs}, named: ${b.named} }`))}`),
+    ...partLists.map(([name, all]) => rust(ABOUT_PARTS[name], `pub static ${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${float(p.chance)}, stars: ${p.stars} }`))}`)),
+    rust(ABOUT.ranks, `pub static RANKS: [Rank; ${ranks.length}] = ${array(ranks.map((r) => `Rank { name: "${r.name}", chance: ${float(r.chance)}, room: ${r.room} }`))}`),
+    rust(ABOUT.walks, `pub(crate) static WALKS: [Walk; ${walks.length}] = ${array(walks.map((w) => `Walk { set: ${w.set}, kind: ${w.kind}, first_pair: ${w.firstPair}, pairs: ${w.pairs}, pair_step: ${w.pairStep}, faces: ${w.faces}, face_step: ${w.faceStep} }`))}`),
   ].join('\n'),
 );
 
@@ -561,7 +550,6 @@ writeFileSync(
     python(ABOUT.salt, `SALT = ${double(SALT)}`),
     python('Hair, face, ink, cheek and tongue of every pair.', `COLOURS = ${tupled(COLOURS.map((r) => tuple(r.map(hex))))}`),
     python(ABOUT.haircuts, `HAIRCUTS = ${tupled(SHAPES.haircuts.map(double), 6)}`),
-    python(ABOUT.moreHaircuts, `MORE_HAIRCUTS = ${tupled(SHAPES.moreHaircuts.map(double), 6)}`),
     python(ABOUT.mufflerHaircuts, `MUFFLER_HAIRCUTS = ${tupled(SHAPES.mufflerHaircuts.map(double), 6)}`),
     python(ABOUT.heads, `HEAD_SHAPES = ${tupled(SHAPES.heads.map((l) => `(\n${lines(l.map(double), 6, '        ')}    )`))}`),
     python(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
@@ -589,12 +577,11 @@ writeFileSync(
     python(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     python(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     python(ABOUT.count, `COUNT = ${peeks}`),
-    python(ABOUT.chances, `CHANCES = ${tupled(chanceLists.map((l) => tuple(l.map(tuple))))}`),
-    python(`${ABOUT.blocks}\n# Set, pose, wear, head, eyes, accessory (-1 is nothing, -2 a cat mouth, -3 one of the later haircuts, -4 that with a\n# cat mouth, -5 and below the ones in DYED, and then\n# the ones in TAPES), weight, stars,\n# first number, faces, first pair, pairs, and pairs that can be given by name.`, `BLOCKS = ${tupled(blocks.map((b) => tuple([b.set, ...b.parts, b.accessory, b.weight, b.stars, b.start, b.faces, b.firstPair, b.pairs, b.named])), 2)}`),
+    python(ABOUT.chances, `CHANCES = ${tupled(SETS.map(tuple))}`),
+    python(`${ABOUT.blocks}\n# Set, kind, pose, wear, head, eyes, accessory (-1 is nothing, -2 a cat mouth, -3 and below the ones in DYED, and then\n# the ones in TAPES), stars, first number, faces, first pair, pairs, and pairs that can be given by name.`, `BLOCKS = ${tupled(blocks.map((b) => tuple([b.set, b.kind, ...b.parts, b.accessory, b.stars, b.start, b.faces, b.firstPair, b.pairs, b.named])), 2)}`),
     ...partLists.map(([name, all]) => python(`${ABOUT_PARTS[name]} Name, chance and stars.`, `${name} = ${tupled(all.map((p) => tuple([double(p.name), p.chance, p.stars])))}`)),
     python(`${ABOUT.ranks} Name, chance and room.`, `RANKS = ${tupled(ranks.map((r) => tuple([double(r.name), r.chance, r.room])))}`),
-    python(`${ABOUT.walks}\n# Set, rank, first pair, pairs, step over the pairs, faces, step over the faces.`, `WALKS = ${tupled(walks.map((w) => tuple(WALK.map((key) => w[key]))))}`),
-    python(ABOUT.quotas, `QUOTAS = ${tupled(quotas.map(tuple))}`),
+    python(`${ABOUT.walks}\n# Set, kind, first pair, pairs, step over the pairs, faces, step over the faces.`, `WALKS = ${tupled(walks.map((w) => tuple(WALK.map((key) => w[key]))))}`),
   ].join('\n'),
 );
 
@@ -615,9 +602,12 @@ writeFileSync(
 // What the documents say.
 const say = (n) => Math.round(n).toLocaleString('en');
 console.log(`${say(peeks)} Peeks, ${say(add(blocks, 'faces'))} faces, ${COLOURS.length} pairs, ${blocks.length} blocks`);
-sets.forEach(({ ranks, clash }, i) => {
+sets.forEach(({ chances, rooms, ranks, clash, ids, wearing }, i) => {
   console.log(`Set ${i + 1}`);
-  for (const r of ranks) console.log(`${r.name}: ${r.chance} in 1,000, room ${say(r.room)}, full at ${say(r.room / (r.chance / 1000))} people`);
-  console.log(`An even chance of a shared Peek at ${say(Math.sqrt((2 * Math.LN2) / clash))} people.`);
-  console.log(`No shared Peek for the first ${say(Math.min(...ranks.map((r) => Math.floor(r.room / r.quota))) * BLOCK_OF_IDS)} ids that count up.`);
+  for (const r of ranks) console.log(`${r.name}: ${r.chance} in 1,000, room ${say(r.room)}`);
+  chances.forEach((chance, kind) => console.log(`  ${chance / 10} in 1,000: ${KINDS[kind]}, room ${say(rooms[kind])}`));
+  console.log(`${wearing.toFixed(1)} in 1,000 wear something.`);
+  const same = (people) => (100 * -Math.expm1((-clash * people * (people - 1)) / 2)).toFixed(2);
+  console.log(`Any two of 1,000 people match: ${same(1000)}%. An even chance at ${say(Math.sqrt((2 * Math.LN2) / clash))} people. Pairs that match among 10,000: ${(clash * 49_995_000).toFixed(2)}.`);
+  console.log(`No shared Peek for the first ${say(ids)} ids that count up.`);
 });

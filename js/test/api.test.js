@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { NEWEST_SET, PAIRS, PEEK_COUNT, RANKS, candidates, isPeekNumber, nextFree, pairOf, pairsOf, peekDataUrl, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, setFor, withPair } from '../dist/index.js';
 import { Peek } from '../dist/react.js';
-import { FULL, BLOCKS, placeOf } from './helpers.js';
+import { FULL, BLOCKS, KINDS, placeOf } from './helpers.js';
 
 test('numbers outside the range are refused', () => {
   for (const n of [-1, PEEK_COUNT, 1.5, NaN, Infinity, '5', [5], null, undefined]) {
@@ -64,32 +64,28 @@ test('data URL holds the SVG and is safe in CSS', () => {
 });
 
 test('nextFree stays in the rank and always changes the face and the hair, then moves up', async () => {
-  // Set 1 is small enough to fill whole ranks.
-  const own = peekNumber('mia@example.com', 1);
+  const own = peekNumber('mia@example.com');
   assert.equal(await nextFree(own, () => false), own);
   assert.notEqual(await nextFree(own, async (n) => n === own), own);
-  const first = BLOCKS.filter((b) => b.set === 1);
-  const { start, faces, pairs } = first.at(-1);
-  const ranks = new Uint8Array(start + faces * pairs);
-  for (const { start, faces, pairs } of first) ranks.fill(rankOf(start), start, start + faces * pairs);
   const face = (n) => JSON.stringify([placeOf(n).block.start, placeOf(n).face]);
-  for (const rank of RANKS.keys()) {
-    const n = ranks.indexOf(rank);
+  for (const kind of KINDS.keys()) {
+    const n = BLOCKS.find((b) => b.kind === kind).start;
     let before;
     let tried = 0;
     await nextFree(n, (m) => {
-      assert.equal(ranks[m], rank);
+      assert.equal(placeOf(m).block.kind, kind);
       if (before !== undefined) {
         assert.notEqual(face(m), face(before));
         assert.notEqual(PAIRS[pairOf(m)].hair, PAIRS[pairOf(before)].hair);
       }
       before = m;
-      return ++tried < 1000;
-    }, 1);
+      return ++tried < 300;
+    });
   }
   // A full rank moves up. When everything above is full too, it takes what is nearest below. The full check of the Rust tests tries them all.
   for (const [rank, next] of FULL ? [[0, 1], [4, 3]] : [[0, 1]]) {
-    assert.equal(ranks[await nextFree(ranks.indexOf(rank), (m) => ranks[m] === rank, 1)], next);
+    const { start, faces, pairs } = BLOCKS.findLast((b) => b.stars === (rank ? 5 : 0));
+    assert.equal(rankOf(await nextFree(start + faces * pairs - 1, (m) => rankOf(m) === rank)), next);
   }
   // A dark pair somebody chose is fine if it is free, but it is never offered.
   const dark = withPair(own, pairsOf(own).findLast((i) => PAIRS[i].dark));

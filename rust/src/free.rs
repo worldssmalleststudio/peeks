@@ -5,8 +5,8 @@ use alloc::vec::Vec;
 
 impl Peek {
     /// The first free Peek, starting with this one. After that it goes through all the light Peeks
-    /// of the same rank, and each one it tries has another face and another hair colour than the
-    /// one before. Only when the whole rank is taken does it move up to the next rank with room,
+    /// of the same kind, for example everything small to wear, and then through the rest of the
+    /// rank. Each one it tries has another face and another hair colour than the one before. Only when the whole rank is taken does it move up to the next rank with room,
     /// and down when there is nothing left above. Never offers a dark pair, except this Peek
     /// itself. `None` if all are taken.
     ///
@@ -35,8 +35,8 @@ impl Peek {
         let (own, mut pair, face) = self.place();
         let (rank, newest) = (own.rank(), own.set.max(set));
         let is_home = |walk: &&Walk| {
-            (walk.set, walk.rank, walk.first_pair, walk.pairs)
-                == (own.set, rank, own.first_pair, own.named)
+            (walk.set, walk.kind, walk.first_pair, walk.pairs)
+                == (own.set, own.kind, own.first_pair, own.named)
         };
         let home = WALKS.iter().find(is_home).expect("each block has a walk");
         let before = home.blocks().take_while(|block| block.start < own.start);
@@ -52,7 +52,7 @@ impl Peek {
             .flat_map(move |rank| {
                 WALKS
                     .iter()
-                    .filter(move |w| w.rank == rank && w.set <= newest)
+                    .filter(move |w| w.rank() == rank && w.set <= newest)
             })
             .filter(move |&walk| !core::ptr::eq(walk, home));
         let walks = core::iter::once(home).chain(others);
@@ -72,18 +72,23 @@ impl Peek {
 }
 
 impl Walk {
+    /// All Peeks of a kind have the same rank.
+    fn rank(&self) -> usize {
+        self.blocks().next().expect("a walk has blocks").rank()
+    }
+
     /// The blocks it goes over, in the order of their numbers.
-    pub(crate) fn blocks(&self) -> impl Iterator<Item = &'static Block> + '_ {
+    fn blocks(&self) -> impl Iterator<Item = &'static Block> + '_ {
         let mine = |b: &&Block| {
-            (b.set, b.rank(), b.first_pair, b.named)
-                == (self.set, self.rank, self.first_pair, self.pairs)
+            (b.set, b.kind, b.first_pair, b.named)
+                == (self.set, self.kind, self.first_pair, self.pairs)
         };
         BLOCKS.iter().filter(mine)
     }
 }
 
 /// The Peek at a position among the faces of these blocks, in one of their pairs.
-pub(crate) fn number_at(
+fn number_at(
     blocks: impl IntoIterator<Item = &'static Block>,
     mut position: u32,
     pair: u32,

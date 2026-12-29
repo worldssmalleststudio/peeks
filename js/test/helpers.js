@@ -5,7 +5,11 @@ import { peekFrame, peekMotion } from '../dist/motion.js';
 export const EDGES = ['bottom', 'top', 'left', 'right'];
 
 /** Where the numbers of each design are, see spec/SPEC.md. */
-export const { blocks: BLOCKS, sets: SETS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+export const { blocks: BLOCKS, sets: SETS, kinds: KINDS } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+
+/** How many Peeks of each kind a set can give out: every face in every light pair. */
+export const roomsOf = (set) =>
+  KINDS.map((_, kind) => BLOCKS.filter((b) => b.kind === kind && b.set <= set).reduce((sum, b) => sum + b.faces * b.named, 0));
 
 /** The block of a number, and which face of that block it is. */
 export function placeOf(n) {
@@ -13,11 +17,12 @@ export function placeOf(n) {
   return { block, face: (n - block.start) % block.faces };
 }
 
-/** Every face of a set, in the first pair it comes in, but at most 50,000 of a block. */
-export function facesOf(set) {
+/** Every face of a set, in the first pair it comes in, but at most this many of a block. */
+export function facesOf(set, most) {
   const out = [];
   for (const b of BLOCKS.filter((b) => b.set === set)) {
-    for (let i = 0; i < b.faces; i += Math.ceil(b.faces / 50_000)) out.push(b.start + i);
+    // Odd, so that both sides of a turned face are among them.
+    for (let i = 0; i < b.faces; i += Math.ceil(b.faces / most) | 1) out.push(b.start + i);
   }
   return out;
 }
@@ -39,7 +44,7 @@ export function sample(set) {
 export function bigSample(set, step) {
   const mine = BLOCKS.filter((b) => b.set === set);
   const last = mine.at(-1);
-  const out = facesOf(set);
+  const out = facesOf(set, 50_000);
   for (let n = mine[0].start; n < last.start + last.faces * last.pairs; n += step) out.push(n);
   return out;
 }
@@ -87,23 +92,23 @@ export function describe(n) {
   return { ...Object.fromEntries(parts), wears: wears(n), ...(mark && { onFace: mark }), stars: starsOf(n), rank: RANKS[rankOf(n)].name };
 }
 
-/** Lets nextFree offer everything it has, or as many as the limit, and keeps the offers at some positions. */
-export async function walk(nextFree, number, set, at, limit = Infinity) {
-  const seen = limit < Infinity ? {} : new Uint8Array(BLOCKS.find((b) => b.set > set)?.start ?? PEEK_COUNT);
+/** Lets nextFree offer as many as the limit, and keeps the offers at some positions. */
+export async function walk(nextFree, number, set, at, limit) {
+  const seen = new Uint8Array(Math.ceil(PEEK_COUNT / 8)); // one bit each
   const offers = [];
   let tried = 0;
   let last;
   const wanted = [...at].sort((a, b) => a - b);
   const end = await nextFree(number, (n) => {
-    if (seen[n]) throw new Error(`${n} is offered twice`);
-    seen[n] = 1;
+    if ((seen[n >> 3] >> (n & 7)) & 1) throw new Error(`${n} is offered twice`);
+    seen[n >> 3] |= 1 << (n & 7);
     if (wanted[offers.length] === tried) offers.push([tried, n]);
     tried++;
     last = n;
     return tried < limit;
   }, set);
   if (end !== null && tried < limit) throw new Error('A taken Peek was given out');
-  return { tried, last, offers };
+  return { last, offers };
 }
 
 /** One digest over the digest of each list. */

@@ -14,8 +14,8 @@ def whole(text: str) -> str:
     return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
 
 
-def roller(text: str) -> Callable[[int], int]:
-    """Rolls numbers from a text. Each call gives one from 0 up to `count`, not including it.
+def roller(text: str) -> Callable[[], int]:
+    """Rolls numbers from a text. Each call gives one of 32 bits.
 
     All arithmetic is on 32 bits: a byte-wise hash into four words, then the sfc32 generator.
     """
@@ -30,17 +30,17 @@ def roller(text: str) -> Callable[[int], int]:
         c ^= d >> 15
         d ^= a >> 12
 
-    def roll(count: int) -> int:
+    def roll() -> int:
         nonlocal a, b, c, d
         t = (a + b + d) & _M32
         a = b ^ b >> 9
         b = (c + (c << 3)) & _M32
         c = ((c << 21 | c >> 11) + t) & _M32
         d = (d + 1) & _M32
-        return t % count
+        return t
 
     for _ in range(16):
-        roll(1)
+        roll()
     return roll
 
 

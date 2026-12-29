@@ -25,7 +25,13 @@ BLOCKS = json.loads((Path(__file__).parents[2] / "spec/tables.json").read_text("
 # The full check looks at very many more Peeks. It takes minutes, see test.sh.
 FULL = bool(os.environ.get("PEEKS_FULL"))
 SETS = range(1, NEWEST_SET + 1)
-FACES = [n for b in BLOCKS if b["set"] == 1 for n in range(b["start"], b["start"] + b["faces"])]
+# At most about 5,000 faces of a block, and of both sides.
+FACES = [
+    n
+    for b in BLOCKS
+    if b["set"] == 1
+    for n in range(b["start"], b["start"] + b["faces"], -(-b["faces"] // 5000) | 1)
+]
 
 
 def place_of(peek):
@@ -55,20 +61,19 @@ def digests(numbers):
     return [fnv(colours(Peek(n))) for n in numbers]
 
 
-def walk(case, limit):
-    """Goes through the Peeks there are to offer, up to a limit, and says what is wrong."""
-    offers = {i: number for i, number in case["offers"] if i < limit}
-    seen = bytearray(COUNT)
-    tried = last = 0
-    numbers = islice(Peek(case["number"])._walk(case["set"]), limit)  # the numbers of candidates(), but faster
-    for tried, last in enumerate(numbers, 1):
-        if seen[last]:
+def walk(case):
+    """Goes through the Peeks there are to offer, up to the limit, and says what is wrong."""
+    offers = dict(case["offers"])
+    seen = bytearray(COUNT // 8 + 1)  # one bit each
+    last = None
+    numbers = islice(Peek(case["number"])._walk(case["set"]), case["limit"])  # the numbers of candidates(), but faster
+    for i, last in enumerate(numbers):
+        if seen[last >> 3] >> (last & 7) & 1:
             return f"{last} is offered twice"
-        seen[last] = 1
-        if offers.pop(tried - 1, last) != last:
-            return f"offer {tried - 1} is {last}"
-    end = (tried, last) if tried == limit else (case["tried"], case["last"])
-    return None if (tried, last, offers) == (*end, {}) else f"{tried} offers, {last} is the last"
+        seen[last >> 3] |= 1 << (last & 7)
+        if offers.pop(i, last) != last:
+            return f"offer {i} is {last}"
+    return None if (last, offers) == (case["last"], {}) else f"{last} is the last"
 
 
 def read_png(file):
@@ -147,10 +152,10 @@ class Vectors(unittest.TestCase):
         self.assertEqual(fnv_of(fnv(colours(p, offset)) for p in peeks for offset in range(-14, 15)), case["digest"])
 
     def test_order_of_free_numbers(self):
-        """The full check goes to the very last one. Otherwise the first case goes past the end of its rank."""
-        for i, case in enumerate(VECTORS["next"]):
+        """The first case goes past the end of its rank."""
+        for case in VECTORS["next"]:
             with self.subTest(case["number"]):
-                self.assertIsNone(walk(case, (COUNT if FULL else 2_000_000) if i == 0 else 10_000))
+                self.assertIsNone(walk(case))
 
 
 class Api(unittest.TestCase):

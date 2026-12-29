@@ -1,7 +1,7 @@
 // What a Peek looks like. Everything else is made from this, see settle.mjs.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'v700160:';
+export const SALT = 'peeks 14374:';
 
 // ---------- colours ----------
 
@@ -85,8 +85,8 @@ const HAIRCUTS = [
   '455566665554', '664444446666', '555444555666', '665566665566', '776544445677', '544566654455', '666544566654',
   '456665566654', '667755557766', '556677665544',
 ];
-/** From set 3 on. Each also comes mirrored, and at the same three heights. */
-const MORE_HAIRCUTS = [
+/** Each of these also comes mirrored, and at the same three heights. */
+const TWO_WAY_HAIRCUTS = [
   '334455667777', // side sweep
   '333555557777', // steps
   '444444446777', // side lock
@@ -129,16 +129,15 @@ const atHeights = (shapes) => [
     ),
   ),
 ];
-const haircuts = atHeights(HAIRCUTS);
-const moreHaircuts = atHeights(MORE_HAIRCUTS.flatMap((shape) => [shape, mirrored(shape)]));
-const everyHaircut = [...haircuts, ...moreHaircuts];
+const twoWay = TWO_WAY_HAIRCUTS.flatMap((shape) => [shape, mirrored(shape)]);
+const haircuts = [...atHeights(HAIRCUTS), ...atHeights(twoWay)];
 const deepest = (shape) => Math.max(...shape.slice(1, 11));
 export const SHAPES = {
   haircuts,
-  moreHaircuts,
-  moreHaircutLines: MORE_HAIRCUTS,
+  /** How they are written in the web package. */
+  haircutLines: [HAIRCUTS, TWO_WAY_HAIRCUTS],
   /** Short enough for any eyes above a muffler. */
-  mufflerHaircuts: everyHaircut.filter((shape) => deepest(shape) < 6 && Math.max(shape[0], shape[11]) < 7),
+  mufflerHaircuts: haircuts.filter((shape) => deepest(shape) < 6 && Math.max(shape[0], shape[11]) < 7),
   heads: [PLAIN_HEADS, EARED_HEADS],
   steps: [PLAIN_STEPS, EARED_STEPS],
   cuts: CUTS,
@@ -164,10 +163,10 @@ export const DYE_OF = `
 `.trim().split(/\s+/);
 /** How it is dyed, and how many patterns there are for each haircut. SPEC.md says what they look like. */
 export const DYED = [
-  { name: 'dyed stripe', patterns: 45, weight: 6 },
-  { name: 'dyed patch', patterns: 10, weight: 2 },
-  { name: 'dyed half', patterns: 2, weight: 2 },
-  { name: 'dyed tips', patterns: 1, weight: 1 },
+  { name: 'dyed stripe', patterns: 45 },
+  { name: 'dyed patch', patterns: 10 },
+  { name: 'dyed half', patterns: 2 },
+  { name: 'dyed tips', patterns: 1 },
 ];
 
 // ---------- tape in the hair ----------
@@ -188,13 +187,13 @@ export const tapeColours = ([hair]) => TAPE_COLOURS.filter((colour) => contrast(
  * It goes on every haircut that has hair below all of the tape too, and room for a mouth.
  */
 export const TAPES = [
-  { name: 'two strips of tape', weight: 3, picture: ['', '.AAAA', '', '.BBBB'] },
-  { name: 'tape in three colours', weight: 4, picture: ['', '.AAA', '.BBB', '.CCC'] },
-  { name: 'taped lock', weight: 2, picture: ['', '', 'AAA', '', 'BBB'] },
-  { name: 'little bits of tape', weight: 1, picture: ['', '.AA....CC', '', '....BB...DD'] },
+  { name: 'two strips of tape', picture: ['', '.AAAA', '', '.BBBB'] },
+  { name: 'tape in three colours', picture: ['', '.AAA', '.BBB', '.CCC'] },
+  { name: 'taped lock', picture: ['', '', 'AAA', '', 'BBB'] },
+  { name: 'little bits of tape', picture: ['', '.AA....CC', '', '....BB...DD'] },
 ].map((tape) => ({
   ...tape,
-  haircuts: everyHaircut.filter(
+  haircuts: haircuts.filter(
     (shape) =>
       deepest(shape) < 7 && Math.max(shape[0], shape[11]) < 8 &&
       tape.picture.every((row, y) => [...row].every((letter, x) => letter === '.' || shape[x] > y + 1)),
@@ -268,7 +267,7 @@ const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' }
 
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
- * shows what is below. `wear` is a position in WEAR. `set` is the release it came with, if that is not the first. The ones
+ * shows what is below. `wear` is a position in WEAR. The ones
  * with an `over` go on any head and hide the eyes. It is 1 for glasses
  * with a crooked smile below, 2 for other glasses, and 3 for an eye patch.
  */
@@ -392,50 +391,50 @@ export const ACCESSORIES = [
     picture: ['....GG.GG...', '.....GE.....', '...DDDDDD...', '....LTTT....', '....LTTT....'],
   },
   {
-    name: 'sock', set: 2, wear: 1, variants: 3,
+    name: 'sock', wear: 1, variants: 3,
     colours: hat([['ff7eb0', 'ff7eb0'], ['2fb887', 'ffd84d'], ['8b6bf0', 'ff9a2e']].map(([T, A]) => ({ S: WHITE, T, A }))),
     picture: ['....SSSSTT..', '....TSSSTT..', '....SSS.....', '....AAA.....', '....SSS.....'],
   },
   {
-    name: 'fried egg', set: 2, wear: 1, variants: 1, colours: hat([{ W: WHITE, Y: 'ffc21f', L: 'ffe08a' }]),
+    name: 'fried egg', wear: 1, variants: 1, colours: hat([{ W: WHITE, Y: 'ffc21f', L: 'ffe08a' }]),
     picture: ['............', '............', '...WWWWW....', '..WWLYYWWWW.', '.WWWYYYWWW..'],
   },
   {
-    name: 'shoe', set: 2, wear: 2, variants: 3, colours: hat(LACE_UPS),
+    name: 'shoe', wear: 2, variants: 3, colours: hat(LACE_UPS),
     picture: ['............', '..DDD.......', '..RRRWR.....', '..RRRRWRRR..', '..WWWWWWWWW.'],
   },
   {
-    name: 'upside-down shoe', set: 2, wear: 2, variants: 3, colours: hat(LACE_UPS),
+    name: 'upside-down shoe', wear: 2, variants: 3, colours: hat(LACE_UPS),
     picture: ['............', '...WWWWWWWW.', '...RRRRWRRR.', '...RRRRW....', '...DDDD.....'],
   },
   {
-    name: 'traffic cone', set: 2, wear: 2, variants: 1, colours: hat([{ O: 'ff7a1a', W: WHITE, D: 'd95b05' }]),
+    name: 'traffic cone', wear: 2, variants: 1, colours: hat([{ O: 'ff7a1a', W: WHITE, D: 'd95b05' }]),
     picture: ['.....OO.....', '.....OO.....', '....WWWW....', '....OOOO....', '..DDDDDDDD..'],
   },
   {
-    name: 'cat', set: 2, wear: 2, variants: 3,
+    name: 'cat', wear: 2, variants: 3,
     colours: hat([
       { C: 'ff9a3d', K: BLACK, D: 'd9731a' }, { C: '4a4458', K: 'ffd84d', D: '332e40' }, { C: 'f4f1ea', K: BLACK, D: 'd8d2c4' },
     ]),
     picture: ['............', '.D.....C..C.', 'D......CCCC.', 'D.CCCDCCKCK.', '.CCCDCCCCCC.'],
   },
   {
-    name: 'classic shades', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'classic shades', wear: 1, over: 2, variants: 6,
     colours: frames([BLACK, '6b3f22', '1c2f6b', 'b3202c', '1f5b49', '4c2f70'].map((K) => ({ K }))),
     picture: [...NO_HAT, 'KKKKKKKKKKKK', 'KWKKK..KWKKK', '.KKKK..KKKK.', '..KK....KK..'],
   },
   {
-    name: 'aviators', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'aviators', wear: 1, over: 2, variants: 6,
     colours: frames(['6b3f22', '27315f', '1f5b49', '4c2f70', '2b2f3a', 'a63a1e'].map((G) => ({ G, D: mix(G, '140e22', 45) }))),
     picture: [...NO_HAT, '.GGGGDDGGGG.', 'GWGGG..GWGGG', 'GGGGG..GGGGG', '.GGG....GGG.'],
   },
   {
-    name: 'round glasses', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'round glasses', wear: 1, over: 2, variants: 6,
     colours: frames(['2f62d6', '1f7d5c', '6c44cc', BLACK, '0f7c78', 'a81f2b'].map((G) => ({ G, K: BLACK }))),
     picture: [...NO_HAT, '.GGG....GGG.', 'GWGGGKKGWGGG', 'GGGGG..GGGGG', '.GGG....GGG.'],
   },
   {
-    name: 'ski goggles', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'ski goggles', wear: 2, over: 2, variants: 6,
     colours: (pair, variant) => {
       const [A, B, C] = [['ff7eb0', 'ff9a2e', 'ffd84d'], ['2fa8ff', '8b6bf0', 'ff7eb0'], ['ffd84d', 'ff7a1a', 'e5383b']][variant % 3];
       return { S: onFace(pair, variant < 3 ? BLACK : '27315f'), A, B, C, W: WHITE };
@@ -444,7 +443,7 @@ export const ACCESSORIES = [
   },
   {
     // The other eye is flat or tall.
-    name: 'patch', set: 2, wear: 2, over: 3, variants: 2,
+    name: 'patch', wear: 2, over: 3, variants: 2,
     colours: (pair, variant) => {
       const [, face, ink] = pair;
       return { K: onFace(pair, BLACK), I: ink, F: variant ? face : ink, T: variant ? ink : face };
@@ -561,133 +560,121 @@ export const MARKS = [
   { ...WITH_AN_END, hair: true, looks: EYES_OF_TWO_ROWS },
 ];
 
-// ---------- sets and blocks ----------
+// ---------- the parts ----------
+
+/** The parts of a Peek and their stars. More stars are a higher rank. */
+export const PARTS = {
+  POSES: [
+    { name: 'Front', stars: 0 },
+    { name: 'Turned', stars: 1 },
+    { name: 'Hanging', stars: 1 },
+    { name: 'Stepping in', stars: 5 },
+  ],
+  WEAR: [
+    { name: 'Nothing', stars: 0 },
+    { name: 'Something small', stars: 1 },
+    { name: 'Something special', stars: 3 },
+  ],
+  HEADS: [
+    { name: 'Plain hair', stars: 0 },
+    { name: 'Ears or a tuft', stars: 0 },
+    { name: 'Dyed hair', stars: 2 },
+    { name: 'Tape in the hair', stars: 1 },
+  ],
+  EYES: [
+    { name: 'Both open', stars: 0 },
+    { name: 'Wink or twitch', stars: 0 },
+    { name: 'Boom', stars: 5 },
+    { name: 'UwU', stars: 2 },
+    { name: 'Tears', stars: 3 },
+    { name: 'Cheek sticker', stars: 3 },
+    { name: 'Knitted muffler', stars: 1 },
+    { name: 'Muffler up to the nose', stars: 1 },
+    { name: 'Muffler with a hanging end', stars: 2 },
+  ],
+};
+export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
+export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);
+
+// ---------- sets, kinds and blocks ----------
 
 // People keep their face when new designs come out. So once a set is released, nothing of it may change: not its chances,
 // not its blocks, and none of the shapes, looks, colours and pictures above that they use. New ones go on the end.
+//
+// A text first gets a kind, by chance. Then every face of that kind, in every colour, is equally likely. That gives the
+// fewest people with the same Peek that these chances allow.
 
-/** Each release of designs is a set, with its own chances out of 1,000 and its own stars. */
-export const SETS = [
-  {
-    POSES: [
-      { name: 'Front', chance: 907, stars: 0 },
-      { name: 'Turned', chance: 45, stars: 1 },
-      { name: 'Hanging', chance: 45, stars: 1 },
-      { name: 'Stepping in', chance: 3, stars: 5 },
-    ],
-    WEAR: [
-      { name: 'Nothing', chance: 845, stars: 0 },
-      { name: 'Something small', chance: 120, stars: 1 },
-      { name: 'Something special', chance: 35, stars: 3 },
-    ],
-    HEADS: [
-      { name: 'Plain hair', chance: 840, stars: 0 },
-      { name: 'Ears or a tuft', chance: 160, stars: 1 },
-    ],
-    EYES: [
-      { name: 'Both open', chance: 879, stars: 0 },
-      { name: 'Wink or twitch', chance: 100, stars: 1 },
-      { name: 'Boom', chance: 1, stars: 5 },
-      { name: 'UwU', chance: 20, stars: 2 },
-    ],
-  },
-];
-/** The set for whoever does not ask for one. Only a new major version may change it, or a new 0.x version before 1.0. */
-export const DEFAULT_SET = 2;
-/** What the parts become when they do not go together. */
-export function fitting(pose, wear, head, eyes) {
-  if (head > 1 && (pose || wear || eyes === 2)) head = 0; // dyed hair and tape are for a Peek that wears nothing and just looks in
-  if (wear === 1) head = 0; // small things need flat hair
-  if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
-  if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
-  if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
-  if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
-  if (eyes > 3 && pose) eyes = 0; // tears, stickers and mufflers are for a Peek that just looks in
-  return [pose, wear, head, eyes];
-}
-
+/** Each release of designs is a set. This is the one for whoever does not ask for one. Only a new major version may change it, or a new 0.x version before 1.0. */
+export const DEFAULT_SET = 1;
+/** For each set, how many of 10,000 texts get each kind. */
+export const SETS = [[]];
+/** What the kinds are called here. All of one kind have the same rank. */
+export const KINDS = [];
 /**
  * A block is one drawing in a range of colour pairs. It has a range of numbers of its own, and those never move. Its
- * `parts` are positions in the lists of the set. When several blocks have the same parts, one with twice the `weight` comes
- * up twice as often. `colours` is the first pair, how many there are, and how many of those can be given by name.
+ * `parts` are positions in the lists of PARTS, and `extra` is what else there is to see: a thing to wear, a cat mouth,
+ * tape, or how its hair is dyed. `colours` is the first pair, how many there are, and how many of those can be given by name.
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
-/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, a
- * cat mouth, one of the later haircuts, tape, or how its hair is dyed. */
-export const release = (set, parts, extra, weight, colours = everyColour) =>
-  BLOCKS.push({ set, parts, extra, weight, colours });
+/** Adds a drawing to a set. */
+export const release = (set, kind, parts, extra = null, colours = everyColour) => {
+  if (!KINDS.includes(kind)) throw new Error(`There is no kind ${kind}`);
+  BLOCKS.push({ set, kind: KINDS.indexOf(kind), parts, extra, colours });
+};
 
-const named = (...names) => ACCESSORIES.filter(({ name }) => names.includes(name));
-const FIRST = ACCESSORIES.filter(({ set }) => !set);
-const SMALL = FIRST.filter(({ wear }) => wear === 1);
-const HATS = FIRST.filter((a) => a.wear === 2 && !a.over && a.name !== 'ninja');
-const every = (list, run) => list.forEach((_, i) => run(i));
-/** The two with a plant are as likely as one other thing. */
-const weightOf = (name) => (/flower pot|plant/.test(name) ? 1 : 2);
-const [{ POSES, WEAR, HEADS, EYES }] = SETS;
-every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
-  const parts = [pose, wear, head, eyes];
-  if (fitting(...parts).join() !== parts.join()) return;
-  if (!wear) {
-    release(1, parts, null, pose === 3 ? 2 : 8);
-    if (!pose && !head && !eyes) release(1, parts, 'cat mouth', 2);
-  }
-  if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 2);
-  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, weightOf(name));
-  if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 2);
-  // Only shades fit when stepping in.
-  if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 2);
-}))));
+/** Every combination of these, as lists of names or positions. */
+const FRONT = [0];
+const SIDEWAYS = [1, 2];
+const PLAIN_OR_EARS = [0, 1];
+const OPEN_OR_WINK = [0, 1];
+const thingsOf = (wear, over) => ACCESSORIES.filter((a) => a.wear === wear && !!a.over === over && a.name !== 'ninja').map(({ name }) => name);
+const [SMALL, SIMPLE_GLASSES, SPECIAL, SPECIAL_GLASSES] = [thingsOf(1, false), thingsOf(1, true), thingsOf(2, false), thingsOf(2, true)];
+const EVERY_DYE = DYED.map(({ name }) => name);
+const EVERY_TAPE = TAPES.map(({ name }) => name);
 
-// Set 2: more things to wear, and dyed hair.
-SETS.push(structuredClone(SETS[0]));
-SETS[1].HEADS = [
-  { name: 'Plain hair', chance: 840, stars: 0 },
-  { name: 'Ears or a tuft', chance: 120, stars: 1 },
-  { name: 'Dyed hair', chance: 40, stars: 2 },
-];
-every(POSES, (pose) => every(EYES, (eyes) => {
-  if (pose === 3 && eyes > 1) return;
-  const things = ACCESSORIES.filter(({ set }) => set === 2);
-  for (const { name, wear } of things.filter(({ over }) => !over)) release(2, [pose, wear, 0, eyes], name, 2);
-  if (pose === 3 || eyes) return;
-  every(HEADS, (head) => {
-    for (const { name } of things.filter(({ over }) => over)) release(2, [pose, 2, head, 0], name, 2);
-  });
-}));
-for (const eyes of [0, 1, 3]) for (const { name, weight } of DYED) release(2, [0, 0, 2, eyes], name, weight);
-
-// Set 3: more haircuts, tape in the hair, and tears, stickers and mufflers with everything that leaves the face free.
-SETS.push(structuredClone(SETS[1]));
-SETS[2].EYES.push({ name: 'Tears', chance: 11, stars: 3 }, { name: 'Cheek sticker', chance: 11, stars: 3 });
-SETS[2].EYES.push(
-  { name: 'Knitted muffler', chance: 11, stars: 1 },
-  { name: 'Muffler up to the nose', chance: 8, stars: 1 },
-  { name: 'Muffler with a hanging end', chance: 3, stars: 2 },
-);
-SETS[2].EYES[0].chance -= 44;
-SETS[2].HEADS.push({ name: 'Tape in the hair', chance: 26, stars: 1 });
-SETS[2].HEADS[0].chance -= 26;
-// Tears with a crown or with dyed hair are Mythic. These two are a little rarer in return, so that Mythic stays at 5 in 1,000.
-SETS[2].WEAR[0].chance += 5;
-SETS[2].WEAR[2].chance -= 5;
-SETS[2].POSES[0].chance += 1;
-SETS[2].POSES[3].chance -= 1;
-for (const eyes of [4, 5, 6, 7, 8]) {
-  release(3, [0, 0, 0, eyes], null, 2);
-  release(3, [0, 0, 1, eyes], null, 2);
-  for (const { name, weight } of DYED) release(3, [0, 0, 2, eyes], name, weight);
-  for (const wear of [1, 2]) {
-    const things = ACCESSORIES.filter((a) => a.wear === wear && !a.over && a.name !== 'ninja');
-    for (const { name } of things) release(3, [0, wear, 0, eyes], name, weightOf(name));
+/** Adds a kind to the first set, with its chance and its drawings. Each of those is a list for every part, and one of extras. */
+function kind(name, chance, ...drawings) {
+  KINDS.push(name);
+  SETS[0].push(chance);
+  for (const [poses, wear, heads, eyes, extras = [null]] of drawings) {
+    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra);
   }
 }
-// There are about half as many of these haircuts as there were, so with half the weight every one is about as likely.
-release(3, [0, 0, 0, 0], 'more haircuts', 4);
-release(3, [0, 0, 0, 0], 'more haircuts, cat mouth', 1);
-release(3, [0, 0, 0, 1], 'more haircuts', 4);
-for (const eyes of [0, 1, 3, 4, 5, 6, 7, 8]) for (const { name, weight } of TAPES) release(3, [0, 0, 3, eyes], name, weight);
 
-export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
-export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);
+// Common
+kind('plain', 5228, [FRONT, 0, PLAIN_OR_EARS, OPEN_OR_WINK], [FRONT, 0, [0], [0], ['cat mouth']]);
+// Uncommon
+kind('something small', 1080, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
+kind('simple glasses', 350, [FRONT, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
+kind('tape', 850, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
+kind('muffler', 400, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
+kind('sideways', 650, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
+// Rare
+kind('UwU', 100, [FRONT, 0, PLAIN_OR_EARS, [3]]);
+for (const [i, chance] of [200, 100, 60, 40].entries()) kind(EVERY_DYE[i], chance, [FRONT, 0, [2], OPEN_OR_WINK, [EVERY_DYE[i]]]);
+kind('muffler with a hanging end', 50, [FRONT, 0, PLAIN_OR_EARS, [8]]);
+kind('something small, sideways', 160, [SIDEWAYS, 1, [0], OPEN_OR_WINK, SMALL], [SIDEWAYS, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
+kind('something small and a muffler', 60, [FRONT, 1, [0], [6, 7], SMALL]);
+kind('tape and a muffler', 40, [FRONT, 0, [3], [6, 7], EVERY_TAPE]);
+// Epic
+kind('something special', 250, [FRONT, 2, [0], OPEN_OR_WINK, SPECIAL]);
+kind('special glasses', 100, [FRONT, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
+kind('ninja', 2, [[...FRONT, ...SIDEWAYS], 2, [0], [1], ['ninja']]); // it covers all but the eyes, and only winks
+kind('something special, sideways', 40, [SIDEWAYS, 2, [0], OPEN_OR_WINK, SPECIAL], [SIDEWAYS, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
+kind('tears or a sticker', 90, [FRONT, 0, PLAIN_OR_EARS, [4, 5]]);
+kind('tears or a sticker, and more', 60, [FRONT, 1, [0], [4, 5], SMALL], [FRONT, 0, [3], [4, 5], EVERY_TAPE]);
+kind(
+  'UwU or a muffler, and more', 40,
+  [SIDEWAYS, 0, [1], [3]], [[...FRONT, ...SIDEWAYS], 1, [0], [3], SMALL], [FRONT, 1, [0], [8], SMALL], [FRONT, 2, [0], [6, 7], SPECIAL],
+  [FRONT, 0, [3], [3, 8], EVERY_TAPE], [FRONT, 0, [2], [3, 6, 7, 8], EVERY_DYE],
+);
+// Mythic
+kind('Boom', 9, [FRONT, 0, [0], [2]], [[...FRONT, ...SIDEWAYS], 1, [0], [2], SMALL], [[...FRONT, ...SIDEWAYS], 2, [0], [2], SPECIAL]);
+kind('stepping in', 15, [[3], 0, PLAIN_OR_EARS, OPEN_OR_WINK]);
+kind(
+  'stepping in with something', 5, // only shades fit there, of all the glasses
+  [[3], 1, [0], OPEN_OR_WINK, SMALL], [[3], 2, [0], OPEN_OR_WINK, SPECIAL], [[3], 2, [0], [1], ['ninja']], [[3], 2, PLAIN_OR_EARS, [0], ['shades']],
+);
+kind('dyed hair, and tears or a sticker', 10, [FRONT, 0, [2], [4, 5], EVERY_DYE]);
+kind('something special, and more', 11, [FRONT, 2, [0], [3, 4, 5, 8], SPECIAL], [SIDEWAYS, 2, [0], [3], SPECIAL]);

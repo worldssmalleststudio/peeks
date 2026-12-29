@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from functools import cache
 from itertools import accumulate
 from typing import NamedTuple
 
 from . import _tables as _t
 
-NOTHING, CAT_MOUTH, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT = -1, -2, -3, -4
-DYED_HAIR = -5
-"""The first way in `DYED`. The next one is -6, and so on."""
+NOTHING, CAT_MOUTH = -1, -2
+DYED_HAIR = -3
+"""The first way in `DYED`. The next one is -4, and so on."""
 TAPED_HAIR = DYED_HAIR - len(_t.DYED)
 """The first one in `TAPES`."""
 
@@ -22,14 +22,14 @@ class Block(NamedTuple):
 
     set: int
     """The release of designs that it came with."""
+    kind: int
+    """Position in the chances of a set. All faces of a kind are equally likely, and have the same rank."""
     pose: int
     wear: int
     head: int
     eyes: int
     accessory: int
     """Position in `ACCESSORIES`, or one of the constants above. `DYED_HAIR` and below are the ways in `DYED`, and then `TAPES`."""
-    weight: int
-    """When blocks have the same parts, one with twice the weight comes up twice as often."""
     stars: int
     start: int
     """The first number of this block."""
@@ -49,25 +49,50 @@ class Block(NamedTuple):
 
 
 class Walk(NamedTuple):
-    """A way over all Peeks of one set, rank and range of colours. Every step changes the face and the hair."""
+    """A way over all Peeks of one set, kind and range of colours. Every step changes the face and the hair."""
 
     set: int
-    rank: int
+    kind: int
     first_pair: int
     pairs: int
     pair_step: int
     faces: int
     face_step: int
 
+    @property
+    def rank(self) -> int:
+        """All Peeks of a kind have the same rank."""
+        return BY_KIND[self.kind][0].rank
+
 
 BLOCKS = tuple(Block(*row) for row in _t.BLOCKS)
 WALKS = tuple(Walk(*row) for row in _t.WALKS)
 _STARTS = [block.start for block in BLOCKS]
 
-BY_PARTS: dict[tuple[int, int, int, int], list[Block]] = {}
-"""The blocks with the same parts, in the order of their sets."""
+BY_KIND: dict[int, list[Block]] = {}
+"""The blocks of each kind, in the order of their sets."""
 for _block in BLOCKS:
-    BY_PARTS.setdefault(_block.parts, []).append(_block)
+    BY_KIND.setdefault(_block.kind, []).append(_block)
+
+
+def number_for(set: int, place: int, choose: Callable[[int, int, int], int]) -> int:
+    """A number for a set. `place`, from 0 up to 10,000, says which kind it is, by the chances of the set.
+
+    `choose` gets that kind, what is left of the place, and how many Peeks there are to choose from: every face of the
+    kind in every light pair.
+    """
+    chances = _t.CHANCES[set - 1]
+    kind = 0
+    while place >= chances[kind]:
+        place -= chances[kind]
+        kind += 1
+    blocks = [block for block in BY_KIND[kind] if block.set <= set]
+    i = choose(kind, place, sum(block.faces * block.named for block in blocks))
+    for block in blocks:
+        if i < block.faces * block.named:
+            break
+        i -= block.faces * block.named
+    return block.start + i
 
 
 def block_of(number: int) -> Block:
@@ -77,13 +102,13 @@ def block_of(number: int) -> Block:
 
 def same_drawing(own: Block) -> list[Block]:
     """The blocks with the same drawing. New colours for an old drawing are a block of their own."""
-    return [block for block in BY_PARTS[own.parts] if block.accessory == own.accessory]
+    return [block for block in BLOCKS if block.accessory == own.accessory and block.parts == own.parts]
 
 
 @cache
 def _lined_up(walk: Walk) -> tuple[Sequence[Block], Sequence[int]]:
     """The blocks a walk goes over, and how many faces come before each of them."""
-    blocks = [b for b in BLOCKS if (b.set, b.rank, b.first_pair, b.named) == walk[:4]]
+    blocks = [b for b in BLOCKS if (b.set, b.kind, b.first_pair, b.named) == walk[:4]]
     return blocks, [0, *accumulate(block.faces for block in blocks)]
 
 

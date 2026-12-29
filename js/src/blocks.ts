@@ -1,6 +1,6 @@
 import { valueAt } from './packed.js';
 import {
-  BLOCK_FACES, BLOCK_PARTS, BLOCK_RUNS, BLOCK_THINGS, BLOCK_WEIGHTS, EYES, HEADS, PEEK_COUNT, POSES, POSE_TIMES, VARIANTS,
+  BLOCK_FACES, BLOCK_KINDS, BLOCK_PARTS, BLOCK_RUNS, BLOCK_THINGS, CHANCES, EYES, HEADS, PEEK_COUNT, POSES, POSE_TIMES, VARIANTS,
   WEAR, type Part,
 } from './tables.js';
 
@@ -8,13 +8,14 @@ import {
 export interface Block {
   /** The release of designs that it came with. */
   set: number;
+  /** Position in the chances of a set. All faces of a kind are equally likely. */
+  kind: number;
   pose: number;
   wear: number;
   head: number;
   eyes: number;
   /** Position in ACCESSORIES, or one of the constants below. */
   accessory: number;
-  weight: number;
   /** The first number of this block, and how many faces it has. */
   start: number;
   faces: number;
@@ -23,13 +24,11 @@ export interface Block {
   pairs: number;
   named: number;
 }
-// What the characters / . - , and + are in BLOCK_THINGS. The first way in DYED is DYED_HAIR, the next is one less.
+// What the characters / . and - are in BLOCK_THINGS. The first way in DYED is DYED_HAIR, the next is one less.
 // After those come the four in TAPES.
 export const NOTHING = -1;
 export const CAT_MOUTH = -2;
-export const MORE_HAIRCUTS = -3;
-export const MORE_HAIRCUTS_CAT = -4;
-export const DYED_HAIR = -5;
+export const DYED_HAIR = -3;
 
 // A bundler drops what is marked PURE when an app does not use it.
 export const BLOCKS: readonly Block[] = /* @__PURE__ */ (() => {
@@ -40,17 +39,31 @@ export const BLOCKS: readonly Block[] = /* @__PURE__ */ (() => {
   for (const [groups, set, firstPair, pairs, named] of BLOCK_RUNS) {
     for (const end = group + groups; group < end; group++) {
       const [pose, wear, head, eyes] = BLOCK_PARTS.map((all) => valueAt(all, group)) as [number, number, number, number];
-      const weight = valueAt(BLOCK_WEIGHTS, group);
+      const kind = valueAt(BLOCK_KINDS, group);
       for (const thing of things[group]!) {
         const accessory = valueAt(thing);
         const faces = BLOCK_FACES[group]! * POSE_TIMES[pose]! * (accessory < 0 ? 1 : valueAt(VARIANTS, accessory));
-        blocks.push({ set, pose, wear, head, eyes, accessory, weight, start, faces, firstPair, pairs, named });
+        blocks.push({ set, kind, pose, wear, head, eyes, accessory, start, faces, firstPair, pairs, named });
         start += faces * pairs;
       }
     }
   }
   return blocks;
 })();
+
+/**
+ * A number for a set. `place`, from 0 up to 10,000, says which kind it is, by the chances of the set. `choose` gets that kind,
+ * what is left of the place, and how many Peeks there are to choose from: every face of the kind in every light pair.
+ */
+export function numberFor(set: number, place: number, choose: (room: number, kind: number, place: number) => number): number {
+  const chances = CHANCES[set - 1]!;
+  let kind = 0;
+  while (place >= chances[kind]!) place -= chances[kind++]!;
+  const blocks = BLOCKS.filter((b) => b.kind === kind && b.set <= set);
+  let i = choose(blocks.reduce((sum, { faces, named }) => sum + faces * named, 0), kind, place);
+  const { start } = blocks.find(({ faces, named }) => i < faces * named || ((i -= faces * named), false))!;
+  return start + i;
+}
 
 /** If this is the number of a Peek. For what comes from outside, like a request. */
 export function isPeekNumber(value: unknown): value is number {

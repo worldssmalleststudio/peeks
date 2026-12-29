@@ -1,11 +1,11 @@
-import { CAT_MOUTH, DYED_HAIR, MORE_HAIRCUTS, MORE_HAIRCUTS_CAT, blockOf } from './blocks.js';
+import { CAT_MOUTH, DYED_HAIR, blockOf } from './blocks.js';
 import { PAIR_COLOURS, RULES, coloursOf, rulesOf } from './colours.js';
 import { chooseMark, marksFor, type Marked } from './marks.js';
 import { cut, looksOf, pictureOf, valueAt, type Look, type Picture } from './packed.js';
 import { pairOf } from './pairs.js';
 import {
-  CUTS, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, LOOKS, MORE_HAIRCUT_SHAPES, NINJA, OVER, PICTURES,
-  PLAIN_HEADS, STEP_SHAPES, TAPES, TAPE_RULES, VARIANTS,
+  CUTS, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUT_SHAPES, LOOKS, NINJA, OVER, PICTURES,
+  PLAIN_HEADS, STEP_SHAPES, TAPES, TAPE_RULES, TWO_WAY_HAIRCUT_SHAPES, VARIANTS,
 } from './tables.js';
 
 export const GRID = 12;
@@ -36,26 +36,23 @@ const haircutsOf = (packed: string, mirrored: boolean) =>
     ),
     (digits) => shape(digits),
   ).filter((rows) => deepest(rows, 1, 11) < 8);
-const HAIRCUTS = /* @__PURE__ */ haircutsOf(HAIRCUT_SHAPES, false);
-const LATER_HAIRCUTS = /* @__PURE__ */ haircutsOf(MORE_HAIRCUT_SHAPES, true);
-const highBetween = (all: readonly Shape[], from: number, to: number) => all.filter((rows) => deepest(rows, from, to) < 7);
+const HAIRCUTS = /* @__PURE__ */ (() => [...haircutsOf(HAIRCUT_SHAPES, false), ...haircutsOf(TWO_WAY_HAIRCUT_SHAPES, true)])();
+const highBetween = (from: number, to: number) => HAIRCUTS.filter((rows) => deepest(rows, from, to) < 7);
 /** The heads that can wear glasses, without ears or tufts and with them. The last also wear nothing. */
 const HEADS = /* @__PURE__ */ [HAIRCUT_SHAPES.slice(0, PLAIN_HEADS * GRID), EARED_HEADS].map((all) => cut(all, GRID));
 const STEPPING_HEADS = /* @__PURE__ */ STEP_SHAPES.map((all) => cut(all, 10));
 const HAT_SHAPES = /* @__PURE__ */ cut(CUTS, GRID);
 /** The haircuts with room for Boom below them, and with room for a cat mouth. */
-const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(HAIRCUTS, 3, 9);
-const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(HAIRCUTS, 1, 11);
-const LATER_CAT_HAIRCUTS = /* @__PURE__ */ highBetween(LATER_HAIRCUTS, 1, 11);
+const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(3, 9);
+const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(1, 11);
 /** The haircuts that can be dyed: also with enough hair in every column. */
 const DYED_HAIRCUTS = /* @__PURE__ */ CAT_HAIRCUTS.filter((rows) => Math.min(...rows) > 2);
-/** The ones of both that leave room for any eyes above a muffler. */
-const MUFFLER_HAIRCUTS = /* @__PURE__ */ (() =>
-  [...HAIRCUTS, ...LATER_HAIRCUTS].filter((rows) => deepest(rows, 1, 11) < 6 && Math.max(rows[0]!, rows[11]!) < 7))();
+/** The ones that leave room for any eyes above a muffler. */
+const MUFFLER_HAIRCUTS = /* @__PURE__ */ HAIRCUTS.filter((rows) => deepest(rows, 1, 11) < 6 && Math.max(rows[0]!, rows[11]!) < 7);
 /** Tape on the left side of the head, and the haircuts with hair below all of it. */
 const TAPED = /* @__PURE__ */ TAPES.split(' ').map((packed) => {
   const tape = pictureOf(packed);
-  const haircuts = [...CAT_HAIRCUTS, ...LATER_CAT_HAIRCUTS].filter(
+  const haircuts = CAT_HAIRCUTS.filter(
     (rows) => Math.max(rows[0]!, rows[11]!) < 8 && tape.every(([x, y]) => rows[x]! > y + 1),
   );
   return { tape, haircuts, count: Math.max(...tape.map(([, , c]) => c)) - 4 };
@@ -174,10 +171,13 @@ export function draw(n: number): Drawing {
       for (const [i, j, c] of picture) set(right ? GRID - 1 - x - i : x + i, Math.max(Math.min(y + row, lowest), highest) + j, c + first);
     }
   };
-  /** The first row below the hair where the eyes fit. With something on the face, it is below all of the hair. */
-  const below = (rows: Shape, a: number, eyes: number, wide = eyes === 6 || eyes === 8) => {
+  /**
+   * The first row below the hair where the eyes fit. No lock may hang right next to them, but ears may. With something on
+   * the face, it is below all of the hair.
+   */
+  const below = (rows: Shape, a: number, eyes: number) => {
     if (mark) return Math.max(deepest(rows, 1, 11) + 1, rows[0]!, rows[11]!);
-    const columns = wide ? [a - 1, a, a + 1] : [a - 1, a];
+    const columns = head !== 1 || eyes === 6 || eyes === 8 ? [a - 1, a, a + 1] : [a - 1, a];
     return Math.max(...columns.flatMap((x) => [rows[x]!, rows[GRID - 1 - x]!])) + 1;
   };
 
@@ -245,14 +245,13 @@ export function draw(n: number): Drawing {
     }
     const look = pickLook(ALL_LOOKS[sort]!);
     const a = 2 + look[1];
-    face(a, below(rows, a, look[0], true), look);
+    face(a, below(rows, a, look[0]), look);
   } else {
-    const later = accessory === MORE_HAIRCUTS || accessory === MORE_HAIRCUTS_CAT;
-    const cat = accessory === CAT_MOUTH || accessory === MORE_HAIRCUTS_CAT;
+    const cat = accessory === CAT_MOUTH;
     const way = DYED_HAIR - accessory;
     const patterns = DYED[way];
     const pattern = patterns ? next(patterns) : 0;
-    const free = later ? (cat ? LATER_CAT_HAIRCUTS : LATER_HAIRCUTS) : cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS;
+    const free = cat || sort === 3 ? CAT_HAIRCUTS : sort === 2 ? BOOM_HAIRCUTS : HAIRCUTS;
     // Below dyed hair a row higher, there is room for any eyes above a muffler.
     const rows = marked && patterns ? shape(pick(HAT_SHAPES), sort > 5 ? -1 : 0) : pick(sort > 5 ? MUFFLER_HAIRCUTS : patterns || marked ? DYED_HAIRCUTS : free);
     const which = patterns ? next(4) : 0;
@@ -272,8 +271,7 @@ export function draw(n: number): Drawing {
       const dyes = DYE_OF.split(' ')[pair]!;
       dye = [DYES.split(' ')[+dyes[which + +(edge && dyes[0] === '0')]!]!];
     }
-    // Some of the later ones have a lock that would hang right next to an eye.
-    face(a, below(rows, a, look[0], later || undefined), look);
+    face(a, below(rows, a, look[0]), look);
   }
 
   if (pose === 1) {

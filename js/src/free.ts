@@ -4,9 +4,9 @@ import { checkSet } from './sets.js';
 import { RANKS, DEFAULT_SET } from './tables.js';
 
 /**
- * The first free number, starting with `n` itself. After that it goes through all the light Peeks of the same rank, and
- * each one it tries has another face and another hair colour than the one before. Only when the whole rank is taken
- * does it move up to the next rank with room, and down when there is nothing left above. Never offers a dark pair,
+ * The first free number, starting with `n` itself. After that it goes through all the light Peeks of the same kind, for
+ * example everything small to wear, and then through the rest of the rank. Each one it tries has another face and another
+ * hair colour than the one before. Only when the whole rank is taken does it move up to the next rank with room, and down when there is nothing left above. Never offers a dark pair,
  * except `n` itself. Gives `null` if all are taken.
  *
  * `set` says which designs it may offer, as for `peekNumber`. If `n` itself is from a later set, that one counts.

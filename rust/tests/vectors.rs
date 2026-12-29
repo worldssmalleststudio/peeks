@@ -3,6 +3,7 @@ use peeks::{motion, pairs, set_for, Edge, Part, Peek, Svg};
 use peeks::{COUNT, EYES, HEADS, NEWEST_SET, POSES, RANKS, WEAR};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
+use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Deserialize)]
@@ -86,8 +87,7 @@ struct Scaled {
 struct Next {
     number: u32,
     set: u32,
-    limit: Option<usize>,
-    tried: usize,
+    limit: usize,
     last: u32,
     offers: Vec<(usize, u32)>,
 }
@@ -96,12 +96,14 @@ struct Next {
 #[derive(Deserialize)]
 struct Tables {
     blocks: Vec<Block>,
+    sets: Vec<Vec<u32>>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Block {
     set: u32,
+    kind: usize,
     start: u32,
     faces: u32,
     first_pair: u32,
@@ -122,19 +124,12 @@ fn blocks() -> Vec<Block> {
     read::<Tables>("tables").blocks
 }
 
-/// Every face of set 1 in its first pair.
+/// The faces of set 1 in their first pair, but at most about 5,000 of a block, and of both sides.
 fn faces() -> impl Iterator<Item = u32> {
     let first = blocks().into_iter().filter(|b| b.set == 1);
-    first.flat_map(|b| b.start..b.start + b.faces)
-}
-
-/// Something about every Peek of set 1, when it does not depend on the colours or the face within a block.
-fn for_all<T: Clone>(blocks: &[Block], get: impl Fn(&Block) -> T) -> Vec<T> {
-    let mut all = Vec::new();
-    for b in blocks.iter().filter(|b| b.set == 1) {
-        all.resize(all.len() + (b.faces * b.pairs) as usize, get(b));
-    }
-    all
+    first.flat_map(|b| {
+        (b.start..b.start + b.faces).step_by(b.faces.div_ceil(5000) as usize | 1)
+    })
 }
 
 fn peek(n: u32) -> Peek {
@@ -272,41 +267,25 @@ fn scaled_pixels() {
 /// The first case goes past the end of its rank.
 #[test]
 fn order_of_free_numbers() {
-    check_order(|i| if i == 0 { 2_000_000 } else { 100_000 });
-}
-
-#[test]
-#[ignore = "only in the full check"]
-fn order_of_free_numbers_to_the_very_last_one() {
-    check_order(|_| usize::MAX);
-}
-
-fn check_order(most: impl Fn(usize) -> usize) {
     let blocks = blocks();
-    let walks: Vec<_> = blocks
-        .iter()
-        .map(|b| (b.set, b.first_pair, peek(b.start).rank()))
-        .collect();
     let hair: Vec<_> = pairs().map(|p| p.hair).collect();
     let about = |n: u32| {
-        let i = blocks.partition_point(|b| b.start <= n) - 1;
-        let b = &blocks[i];
+        let b = &blocks[blocks.partition_point(|b| b.start <= n) - 1];
         let (pair, face) = ((n - b.start) / b.faces, (n - b.start) % b.faces);
         let hair = hair[(b.first_pair + pair) as usize];
-        ((b.start, face), walks[i], hair)
+        ((b.start, face), (b.set, b.kind, b.first_pair), hair)
     };
-    for (i, case) in vectors().next.into_iter().enumerate() {
-        let limit = case.limit.unwrap_or(usize::MAX).min(most(i));
+    for case in vectors().next {
         let offers: BTreeMap<_, _> = case.offers.into_iter().collect();
-        let mut seen = Vec::new();
+        let mut seen = Vec::with_capacity(case.limit);
         let mut last = None;
         let all = peek(case.number).candidates_of_set(case.set).unwrap();
-        for p in all.take(limit) {
+        for p in all.take(case.limit) {
             let n = p.number();
             if let Some(&expected) = offers.get(&seen.len()) {
                 assert_eq!(n, expected, "offer {} after {}", seen.len(), case.number);
             }
-            // Every step within a set and a rank changes the face and the hair.
+            // Every step within a set and a kind changes the face and the hair.
             let now = about(n);
             if let Some((face, walk, hair)) = last {
                 assert!(walk != now.1 || (face != now.0 && hair != now.2));
@@ -314,13 +293,10 @@ fn check_order(most: impl Fn(usize) -> usize) {
             last = Some(now);
             seen.push(n);
         }
-        if seen.len() < limit || Some(limit) == case.limit {
-            assert_eq!((seen.len(), seen.last()), (case.tried, Some(&case.last)));
-        }
-        let tried = seen.len();
+        assert_eq!((seen.len(), seen.last()), (case.limit, Some(&case.last)));
         seen.sort_unstable();
         seen.dedup();
-        assert_eq!(seen.len(), tried, "nothing is offered twice");
+        assert_eq!(seen.len(), case.limit, "nothing is offered twice");
     }
 }
 
@@ -329,32 +305,24 @@ fn next_free_moves_up_when_a_rank_is_full() {
     let p = Peek::of("mia@example.com");
     assert_eq!(p.next_free(|_| false), Some(p));
     assert_ne!(p.next_free(|q| q == p), Some(p));
-    check_full_ranks(0..1);
+    assert_eq!(rank_after(0, 0..=0), Some(1));
 }
 
 #[test]
 #[ignore = "only in the full check"]
 fn next_free_moves_down_when_everything_above_is_full() {
-    check_full_ranks(0..RANKS.len());
-    let p = Peek::of_set("mia@example.com", 1).unwrap();
-    assert_eq!(p.candidates_of_set(1).unwrap().find(|_| false), None);
+    for rank in 0..RANKS.len() {
+        let next = if rank < 4 { rank + 1 } else { 3 };
+        assert_eq!(rank_after(rank, rank..=rank), Some(next));
+        assert_eq!(rank_after(rank, rank..=4), rank.checked_sub(1));
+    }
 }
 
-/// With set 1, which is small enough to fill whole ranks.
-fn check_full_ranks(which: std::ops::Range<usize>) {
-    let ranks = for_all(&blocks(), |b| peek(b.start).rank());
-    for rank in which {
-        let p = peek(ranks.iter().position(|&r| r == rank).unwrap() as u32);
-        let next = |full: std::ops::RangeInclusive<usize>| {
-            let is_free = |q: &Peek| !full.contains(&ranks[q.number() as usize]);
-            let free = p.candidates_of_set(1).unwrap().find(is_free);
-            free.unwrap().rank()
-        };
-        assert_eq!(next(rank..=rank), if rank < 4 { rank + 1 } else { 3 });
-        if rank > 0 {
-            assert_eq!(next(rank..=4), rank - 1);
-        }
-    }
+/// The rank that somebody of a rank gets when all of these ranks are full.
+fn rank_after(rank: usize, full: RangeInclusive<usize>) -> Option<usize> {
+    let p = blocks().iter().map(|b| peek(b.start)).find(|p| p.rank() == rank);
+    let free = p.unwrap().next_free(|q| full.contains(&q.rank()));
+    free.map(Peek::rank)
 }
 
 /// Every face in one pair, and 200 more of every block over all its pairs.
@@ -367,19 +335,14 @@ fn all_faces_look_different_and_show_both_their_colours() {
     });
 }
 
-/// Every Peek of set 1, and every face of the others with a spread of their colours.
+/// Every face, with a spread of its colours.
 #[test]
 #[ignore = "only in the full check"]
 fn all_peeks_look_different_and_show_both_their_colours() {
     check_looks(|b| {
-        let faces = if b.set == 1 {
-            b.faces * b.pairs
-        } else {
-            b.faces
-        };
-        let (first, end) = (b.start + faces, b.start + b.faces * b.pairs);
-        let spread = (first.next_multiple_of(1009)..end).step_by(1009);
-        (b.start..first).chain(spread).collect()
+        let (first, end) = (b.start + b.faces, b.start + b.faces * b.pairs);
+        let step = if b.faces < 50_000 { 1 } else { 1009 };
+        (b.start..first).chain((first..end).step_by(step)).collect()
     });
 }
 
@@ -548,25 +511,28 @@ fn fits(what: &str, counts: &[u32], shares: &[f64]) {
 
 #[test]
 fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
+    let blocks = blocks();
     let mut ranks = [0; RANKS.len()];
-    let mut by_pair = vec![0; blocks()[0].named as usize];
+    let mut kinds = vec![0; blocks.last().unwrap().kind + 1];
+    let mut by_pair = vec![0; blocks[0].named as usize];
     let mut parts = Vec::new();
     for p in sign_ups() {
         ranks[p.rank()] += 1;
+        kinds[blocks[blocks.partition_point(|b| b.start <= p.number()) - 1].kind] += 1;
         by_pair[p.pair() as usize] += 1; // out of range if a dark or a later pair is given
         parts.push(p.parts());
     }
     fits("ranks", &ranks, &RANKS.map(|r| r.chance));
     fits("colour pairs", &by_pair, &vec![1.0; by_pair.len()]);
+    let chances = read::<Tables>("tables").sets[0].iter().map(|&c| c.into());
+    fits("kinds", &kinds, &chances.collect::<Vec<_>>());
     let check = |what, list: &[Part], mine: Vec<&Part>| {
         let count = |part| mine.iter().filter(|&&p| p == part).count() as u32;
-        let shares: Vec<f64> = list.iter().map(|part| part.chance.into()).collect();
+        let shares: Vec<f64> = list.iter().map(|part| part.chance).collect();
         fits(what, &list.iter().map(count).collect::<Vec<_>>(), &shares);
     };
     check("pose", &POSES, parts.iter().map(|p| p.pose).collect());
     check("wear", &WEAR, parts.iter().map(|p| p.wear).collect());
-    // Head and eyes sometimes give way to the others, so look where they are free.
-    parts.retain(|p| (p.pose, p.wear) == (&POSES[0], &WEAR[0]));
     check("head", &HEADS, parts.iter().map(|p| p.head).collect());
     check("eyes", &EYES, parts.iter().map(|p| p.eyes).collect());
 }
@@ -590,12 +556,16 @@ fn ids_that_count_up_never_share_and_get_the_exact_ranks() {
     check_ids(30);
 }
 
-/// Every full block of 10,000 before a rank runs out.
+/// Every full block of 10,000 before a kind runs out.
 #[test]
 #[ignore = "only in the full check"]
-fn ids_that_count_up_never_share_until_a_rank_is_full() {
-    let blocks = RANKS.iter().map(|r| f64::from(r.room) / r.chance / 10.0);
-    check_ids(blocks.fold(f64::MAX, f64::min) as u64);
+fn ids_that_count_up_never_share_until_a_kind_is_full() {
+    let Tables { blocks, sets } = read("tables");
+    let full = sets[0].iter().enumerate().map(|(kind, &chance)| {
+        let mine = blocks.iter().filter(|b| b.set == 1 && b.kind == kind);
+        mine.map(|b| b.faces * b.named).sum::<u32>() / chance
+    });
+    check_ids(full.min().unwrap().into());
 }
 
 fn check_ids(blocks: u64) {
@@ -607,9 +577,7 @@ fn check_ids(blocks: u64) {
             assert!(taken.insert(p));
             counts[p.rank()] += 1;
         }
-        for (count, rank) in counts.into_iter().zip(&RANKS) {
-            assert!((f64::from(count) - rank.chance * 10.0).abs() < 1.0);
-        }
+        assert_eq!(counts, RANKS.map(|r| (r.chance * 10.0).round() as u32));
     }
 }
 

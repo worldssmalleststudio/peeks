@@ -2,7 +2,7 @@
 use crate::marks::{self, Chosen};
 use crate::tables::{
     ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS,
-    MAX_COLOURS, MORE_HAIRCUTS, MUFFLER_HAIRCUTS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
+    MAX_COLOURS, MUFFLER_HAIRCUTS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
 use crate::{rgba, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
@@ -134,8 +134,7 @@ impl Peek {
                 }
             }
             _ => {
-                let later = matches!(block.extra, Extra::MoreHaircuts | Extra::MoreHaircutsCat);
-                let cat = matches!(block.extra, Extra::CatMouth | Extra::MoreHaircutsCat);
+                let cat = block.extra == Extra::CatMouth;
                 let (top, least);
                 if let Extra::Dyed(way) = block.extra {
                     let pattern = digits.next(DYED[way].1);
@@ -168,17 +167,11 @@ impl Peek {
                         _ if cat => 1..11,
                         _ => 0..0,
                     };
-                    let all = if later { &MORE_HAIRCUTS[..] } else { &HAIRCUTS };
-                    let shape = if middle.is_empty() {
-                        all.get(digits.next(all.len()))
-                    } else {
-                        let high =
-                            |rows: &&&[u8; GRID]| rows[middle.clone()].iter().all(|&r| r < b'7');
-                        let haircuts = all.iter().filter(high);
-                        let digit = digits.next(haircuts.clone().count());
-                        { haircuts }.nth(digit)
-                    };
-                    top = cells.body(shape.expect("the digit is below the count"), 0);
+                    let high = |rows: &&&[u8; GRID]| rows[middle.clone()].iter().all(|&r| r < b'7');
+                    let mut haircuts = HAIRCUTS.iter().filter(high);
+                    let digit = digits.next(haircuts.clone().count());
+                    let shape = haircuts.nth(digit).expect("the digit is below the count");
+                    top = cells.body(shape, 0);
                     least = 0;
                 } else {
                     let i = digits.next(HEAD_SHAPES[1].len());
@@ -194,11 +187,11 @@ impl Peek {
                     })
                 };
                 let [a, b] = [2 + look[1], 9 - look[1]];
-                // The first row below the hair where the eyes fit. Smiling ones and UwU
-                // are wider, and some later haircuts have a lock that would hang right next to an eye.
+                // The first row below the hair where the eyes fit. No lock may hang right next to
+                // them, but ears may, except next to smiling ones and UwU, which are wider.
                 let hair = top[a - 1..=a].iter().chain(&top[b..=b + 1]);
                 let mut y = hair.copied().fold(least, usize::max);
-                if later || look[0] == 6 || look[0] == 8 {
+                if head != 1 || look[0] == 6 || look[0] == 8 {
                     y = y.max(top[a + 1]).max(top[b - 1]);
                 }
                 if let Some(mark) = &mark {

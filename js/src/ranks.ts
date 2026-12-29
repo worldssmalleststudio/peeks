@@ -16,9 +16,10 @@ export function rankOf(n: number): number {
   return rankOfStars(starsOf(n));
 }
 
-/** A way over all Peeks of one set, rank and range of colours, in which every step changes the face and the hair. */
+/** A way over all Peeks of one set, kind and range of colours, in which every step changes the face and the hair. */
 export interface Walk {
   set: number;
+  /** All Peeks of a kind have the same rank. */
   rank: number;
   pairs: number;
   pairStep: number;
@@ -28,10 +29,9 @@ export interface Walk {
   blocks: readonly Block[];
 }
 export const ALL_WALKS: readonly Walk[] = /* @__PURE__ */ WALKS.map(
-  ([set, rank, firstPair, pairs, pairStep, faceStep]) => {
-    const blocks = BLOCKS.filter(
-      (b) => b.set === set && rankOfStars(starsIn(b)) === rank && b.firstPair === firstPair && b.named === pairs,
-    );
+  ([set, kind, firstPair, pairs, pairStep, faceStep]) => {
+    const blocks = BLOCKS.filter((b) => b.set === set && b.kind === kind && b.firstPair === firstPair && b.named === pairs);
+    const rank = rankOfStars(starsIn(blocks[0]!));
     return { set, rank, pairs, pairStep, faces: blocks.reduce((sum, b) => sum + b.faces, 0), faceStep, blocks };
   },
 );

@@ -20,9 +20,11 @@ test('the documents have the right numbers', () => {
   expect('README.md', `**${say(PEEK_COUNT)} different Peeks:** ${say(faces)} faces, each in ${PAIRS.length} colour pairs`, mia);
   for (const { name, stars, chance } of [POSES, WEAR, HEADS, EYES].flat()) {
     const row = read('README.md').split('\n').find((line) => line.includes(`| ${name}`));
-    assert.ok(row?.endsWith(`| ${chance / 10} in 100 | ${stars} |`), name);
+    assert.ok(row?.endsWith(`| ${+(chance / 10).toPrecision(2)} in 100 | ${stars} |`), name);
   }
-  for (const { name, room } of RANKS) assert.match(read('README.md'), new RegExp(`\\| ${name} \\|.*\\| ${say(room)} \\|`));
+  for (const { name, chance, room } of RANKS) {
+    assert.match(read('README.md'), new RegExp(`\\| ${name} \\|.*\\| ${+(chance / 10).toPrecision(2)} in 100 \\| ${say(room)} \\|`));
+  }
   expect('spec/SPEC.md', `There are ${say(PEEK_COUNT)} Peeks`, `together, there are ${faces}.`);
 });
 
