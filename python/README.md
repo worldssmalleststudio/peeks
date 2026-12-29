@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 1,231,008,576 of them, the same in Python,
+A little pixel face for every person, made from their email or user id. There are 1,318,861,536 of them, the same in Python,
 [on the web and in Rust](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-peek.number  # 165135178
+peek.number  # 196750410
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -26,11 +26,12 @@ No dependencies. Needs Python 3.11 or later.
   are `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker`, `face paint`,
   `knitted muffler`, `muffler up to the nose` and `muffler with a hanging end`. Tape in the hair is `two strips of tape`,
   `tape in three colours`, `taped lock` or `little bits of tape`, and `wears` says so.
+  It also says `ghost`, `shark hood`, `dino hood`, `bunny hood`, `bear hood`, `cat hood` or `fox hood`.
 - `frame(offset, size)` draws it on the way in from its `edge`. `peeks.motion` has the timing of the web package.
 
 ## Letting people choose colours
 
-`PAIRS` lists the 392 colour pairs, `pairs` the ones that a face comes in, and `with_pair` gives the same face, and the same
+`PAIRS` lists the 392 colour pairs, `pairs` the ones that a face comes in (a hood or a ghost has no dark ones), and `with_pair` gives the same face, and the same
 rank, in another one.
 
 ```python

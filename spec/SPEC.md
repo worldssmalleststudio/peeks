@@ -58,12 +58,13 @@ Go through these blocks, taking `faces * named` off `i`, and stop at the first t
 
 ## 2. From a number to its parts
 
-There are 1,231,008,576 Peeks, numbered from 0. All faces of all blocks together, there are 3140328. A signed 32-bit number is
+There are 1,318,861,536 Peeks, numbered from 0. All faces of all blocks together, there are 3371520. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
 `i % faces` and the pair is at position `i / faces`. The colours are those at `firstPair` and that position. There are `pairs`
-of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
+of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen. Hoods
+and the ghost have only the light ones.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
 later set: one with the same parts, and the same `accessory`, `catMouth`, `dyed` or `tape`.
@@ -88,7 +89,7 @@ A **shape** is a text with one digit per column: the row where the face starts. 
 there down.
 
 `haircuts` are made from `halves`: every left half, in order, with every mirrored one, in order, that ends within a row of it in
-the middle. `cuts` are made from `cutHalves` in the same way. A block with two or three stars has only every fifth of the cuts,
+the middle. `cuts` are made from `cutHalves` and `fringes` from `fringeHalves` in the same way. A block with two or three stars has only every fifth of the cuts,
 at positions 0, 5, 10 and so on, and one with more stars only every 21st. Below, "a cut" is a digit from the ones that the block has.
 
 ### Face
@@ -183,12 +184,17 @@ cheeks of 2, and a digit `d` of 2. Add `d` to every row of the shape. Then draw 
 
 An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a letter is a colour of its own.
 
-**Those with `over`** go over the eyes. Digits: a shape, one of the `variants`, then `k` of 9. With head 0 the shape is
+**Those with `over` 1 to 3** go over the eyes. Digits: a shape, one of the `variants`, then `k` of 9. With head 0 the shape is
 from the `haircuts` with every digit below 7, and with head 1 from `earedHeads`. In the shape, every 7 becomes a 6. Draw it, then the picture. Then draw only cheeks `(k+1) / 5` and mouth
 `(k+1) % 5`, with `a = 2`, `b = 9` and `m = 10`.
 
 - With pose 3, the shape comes from the list in `steps` for the head part, the picture is `stepping`, and `b = 7` and `m = 9`.
 - With `over` 3, an eye patch, there is one more digit of 2, and 1 flips the picture left to right.
+
+**Those with `over` 4 and 5**, hoods and the ghost, cover all but the face. Digits: with `over` 4, a shape from `fringes`, then
+one of the `variants`, and a look. Only shapes count that have hair below everything on the edge of the hood: where row 4 of
+the picture has another letter than `a`, the digit is 6. Only looks count that have a gap above 0, no cheeks, or a mouth below
+5. Draw the shape, or no hair at all with `over` 5, then the picture, and then the face with `y = 7`, or `y = 5` with `over` 5.
 
 **All others.** Digits: a cut, one of the `variants`, and a look. Draw the shape, the picture, and the face with
 `y = 7`.

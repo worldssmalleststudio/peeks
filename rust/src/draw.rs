@@ -1,10 +1,10 @@
 //! From a number to a picture.
 use crate::marks::{self, Chosen};
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, DYED, DYES, EARED_HEADS, FIRST_HIGH_HEAD, HAIRCUTS, LOOKS,
+    ACCESSORIES, COLOURS, CUTS, DYED, DYES, EARED_HEADS, FIRST_HIGH_HEAD, FRINGES, HAIRCUTS, LOOKS,
     MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
-use crate::{rgba, Extra, Over, Peek, Track, GRID};
+use crate::{rgba, Accessory, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
 use core::ops::Range;
 
@@ -49,6 +49,32 @@ impl Peek {
         let mut mark = None;
 
         match block.extra {
+            Extra::Accessory(i) if matches!(ACCESSORIES[i].over, Over::Hood | Over::Ghost) => {
+                let Accessory {
+                    picture,
+                    over,
+                    variants,
+                    ..
+                } = &ACCESSORIES[i];
+                let hood = *over == Over::Hood;
+                if hood {
+                    // There is hair below everything on the edge of a hood, or a light tooth
+                    // would run into the face.
+                    let edge = &picture[4 * GRID..5 * GRID];
+                    let fits = |rows: &&[u8; GRID]| {
+                        let mut columns = rows.iter().zip(edge);
+                        columns.all(|(&row, &letter)| row > b'5' || letter == b'a')
+                    };
+                    cells.body(digits.one_of(FRINGES.iter().copied().filter(fits)), 0);
+                }
+                own = variants[digits.next(variants.len())];
+                // No cheek of a cat mouth may be in the first or the last column.
+                let look = digits.look(eyes, |[_, gap, cheeks, mouth]| {
+                    gap > 0 || cheeks == 0 || mouth < 5
+                });
+                cells.put(picture);
+                cells.face([2 + look[1], 9 - look[1]], if hood { 7 } else { 5 }, look);
+            }
             Extra::Accessory(i) if ACCESSORIES[i].over != Over::Nothing => {
                 let glasses = &ACCESSORIES[i];
                 let capped = |row: u8| row.min(b'6');

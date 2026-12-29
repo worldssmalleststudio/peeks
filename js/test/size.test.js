@@ -41,11 +41,11 @@ function bundle(code) {
 // Bytes after minifying and gzip, with a little room. If new drawings need more, raise the limit in the same change.
 const LIMITS = [
   ['a number', 1750, `import { peekNumber } from '@worldssmalleststudio/peeks'; console.log(peekNumber('a'))`],
-  ['a number and its SVG', 9150, `import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks'; console.log(peekSvg(peekNumber('a')))`],
-  ['pixels', 8050, `import { peekPixels } from '@worldssmalleststudio/peeks'; console.log(peekPixels(1))`],
-  ['React', 10350, `import { Peek } from '@worldssmalleststudio/peeks/react'; console.log(Peek)`],
-  ['motion', 8850, `import { movePeek } from '@worldssmalleststudio/peeks/motion'; console.log(movePeek)`],
-  ['everything in the main entry', 11900, `import * as all from '@worldssmalleststudio/peeks'; console.log(all)`],
+  ['a number and its SVG', 10000, `import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks'; console.log(peekSvg(peekNumber('a')))`],
+  ['pixels', 9050, `import { peekPixels } from '@worldssmalleststudio/peeks'; console.log(peekPixels(1))`],
+  ['React', 11200, `import { Peek } from '@worldssmalleststudio/peeks/react'; console.log(Peek)`],
+  ['motion', 9850, `import { movePeek } from '@worldssmalleststudio/peeks/motion'; console.log(movePeek)`],
+  ['everything in the main entry', 12800, `import * as all from '@worldssmalleststudio/peeks'; console.log(all)`],
 ];
 for (const [name, limit, code] of LIMITS) {
   test(`${name} fits in ${limit} bytes`, (t) => {

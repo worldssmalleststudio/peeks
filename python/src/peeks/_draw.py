@@ -20,6 +20,8 @@ def _joined(halves: Sequence[str]) -> tuple[str, ...]:
 HAIRCUTS = _joined(_t.HALVES)
 # Under a hat, around tape and with a dye. All are for Peeks with up to one star, every fifth for up to three, every 21st for more.
 CUTS = tuple(_joined(_t.CUT_HALVES)[::step] for step in (1, 5, 21))
+# The fringes under the edge of a hood.
+_FRINGES = _joined(_t.FRINGE_HALVES)
 # The haircuts with room below them for Boom, and for UwU or a cat mouth.
 _FOR_BOOM = tuple(shape for shape in HAIRCUTS if max(shape[3:9]) < "7")
 _FOR_CATS = tuple(shape for shape in HAIRCUTS if max(shape[1:11]) < "7")
@@ -47,6 +49,8 @@ _FLAT_LOOKS = (*(tuple(look for look in looks if look[3] < 5) for looks in _t.LO
 _NEAR_LOOKS = tuple(tuple(look for look in looks if look[1] > 0) for looks in _t.LOOKS)
 # Only the eyes of a ninja show, so one of each wink is enough.
 _NINJA_LOOKS = tuple(look for look in _t.LOOKS[1] if look[2:] == (0, 1))
+# With a hood or as a ghost, no cheek of a cat mouth may be in the first or the last column.
+_INSIDE_LOOKS = tuple(tuple(look for look in looks if look[1] or not look[2] or look[3] < 5) for looks in _t.LOOKS)
 # The cells of each accessory, as an index and a colour.
 _PICTURES = tuple(
     tuple(tuple((i, ord(letter) - 97 + 5) for i, letter in enumerate(picture) if letter != ".") for picture in pictures)
@@ -80,7 +84,20 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     chosen: Chosen | None = None
     pair += block.first_pair
     over = _t.ACCESSORIES[accessory][1] if accessory >= 0 else 0
-    if over:
+    if over > 3:
+        if over == 4:
+            # There is hair below everything on the edge of a hood, or a light tooth would run into the face.
+            edge = _t.ACCESSORIES[accessory][2][4 * GRID : 5 * GRID]
+            fringes = [shape for shape in _FRINGES if all(row > "5" or letter == "a" for row, letter in zip(shape, edge))]
+            _body(cells, fringes[digit(len(fringes))])
+        variants = _t.ACCESSORIES[accessory][4]
+        own = variants[digit(len(variants))]
+        looks = _INSIDE_LOOKS[sort]
+        eyes, gap, cheeks, mouth = looks[digit(len(looks))]
+        for i, colour in _PICTURES[accessory][0]:
+            cells[i] = colour
+        _face(cells, 2 + gap, 9 - gap, 7 if over == 4 else 5, eyes, cheeks, mouth)
+    elif over:
         shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _HEADS)[head]
         _body(cells, shapes[digit(len(shapes))].replace("7", "6"))
         variants = _t.ACCESSORIES[accessory][4]

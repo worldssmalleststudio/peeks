@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, GOLD, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
-  TAPES, WHITE, accents, dark, dyesFor, isDark, light, mix, rankOfStars, tapeColours,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, GOLD, HOOD_STANDS_OUT, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
+  TAPES, WHITE, accents, apart, dark, dyesFor, isDark, light, mix, rankOfStars, tapeColours,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
@@ -25,21 +25,27 @@ const trackOf = (list) => {
   const colours = [...new Set(list)];
   return indexIn(tracks, JSON.stringify([colours, colours.length > 1 ? list.map((c) => colours.indexOf(c)) : []]));
 };
-const accessories = ACCESSORIES.map(({ name, over = 0, variants, colours, picture, stepping }) => {
+const accessories = ACCESSORIES.map(({ name, over = 0, variants, colours, picture, stepping, list }) => {
   const drawn = Array.from({ length: variants }, (_, variant) => COLOURS.map((pair) => colours(pair, variant)));
   const letters = [];
+  const names = [];
   // Next to a hat of nearly the same colour, the hair is lighter in the five rows above the face.
   const lit = drawn.some((pairs) => pairs.some((c) => c['.']));
   const finish = (rows) =>
     rows.join('').padEnd(144, '.').replace(/./g, (letter, at) => {
       if (letter === '.' && !(lit && at < 60)) return '.';
       const cell = drawn.map((pairs) => pairs.map((c, pair) => c[letter] ?? COLOURS[pair][0]));
-      return String.fromCharCode(97 + indexIn(letters, JSON.stringify(cell)));
+      const position = indexIn(letters, JSON.stringify(cell));
+      names[position] ??= letter;
+      return String.fromCharCode(97 + position);
     });
+  if (list) finish(['H']); // a hood has the letter a
   const pictures = [finish(picture), stepping && finish(stepping)];
   return {
     name,
     over,
+    /** What the rule for each letter of a hood picks from: the colours it has in every set. */
+    choices: list && names.map((letter) => list.map((c) => c[letter])),
     picture: pictures[0],
     stepping: pictures[1],
     letters: letters.map((l) => JSON.parse(l)), // the colour of each letter, for every variant and every pair
@@ -90,12 +96,19 @@ function facesOf({ parts: [pose, , head, eyes], accessory, stars }) {
   const looks = (LOOKS[eyes] ?? []).filter(([, gap]) => gap > 0 || !stepping);
   const hasCat = ([, , , mouth]) => mouth > 4;
   const heads = (stepping ? SHAPES.steps : SHAPES.heads)[head]?.length;
-  const { over, variants: { length: variants } = [] } = accessories[accessory] ?? {};
+  const { over, picture, variants: { length: variants } = [] } = accessories[accessory] ?? {};
   /** The look, or it and a tear, a sticker or a muffler. */
   const drawn = eyes > 3 ? marksOf(eyes, accessory < 0 && head % 2 === 0) : looks.length;
   const upright = () => {
     if (head === 3) return 2 * tape.length * cuts.filter(TAPES[TAPED_HAIR - accessory].fits).length * drawn;
     if (head === 2) return DYED[DYED_HAIR - accessory].patterns * cuts.length * DYES_EACH * drawn;
+    if (over > 3) {
+      // No cheek of a cat mouth may be in the first or the last column, where the hood is or the ghost ends.
+      const inside = looks.filter(([, gap, cheeks, mouth]) => gap || !cheeks || mouth < 5).length;
+      // There is hair below everything on the edge of a hood, or a light tooth would run into the face.
+      const fringes = SHAPES.fringes.filter((shape) => [...shape].every((row, x) => row > 5 || picture[4 * 12 + x] === 'a'));
+      return (over > 4 ? 1 : fringes.length) * variants * inside;
+    }
     if (over) return heads * variants * 9 * (over === 3 ? 2 : 1);
     if (accessory === ninja) return variants * looks.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1).length;
     if (accessory >= 0) return cuts.length * variants * drawn;
@@ -218,6 +231,8 @@ const spec = {
   steps: SHAPES.steps,
   cutHalves: SHAPES.cutHalves,
   cuts: SHAPES.cuts,
+  fringeHalves: SHAPES.fringeHalves,
+  fringes: SHAPES.fringes,
   looks,
   accessories: accessories.map(({ name, over, picture, stepping, variants }) => ({
     name, ...(over && { over }), picture: rowsOf(picture), ...(stepping && { stepping: rowsOf(stepping) }), variants,
@@ -282,6 +297,7 @@ const ABOUT = {
   steps: 'Stepping in from the left, for the first 10 columns, without ears or tufts and with them.',
   cutHalves: 'The same for hair under a hat, around tape, and with a dye.',
   cuts: 'Under a hat, around tape, and with a dye. Peeks with two or three stars have every fifth, and with more every 21st.',
+  fringeHalves: 'The same for hair under the edge of a hood.',
   looks: 'Eyes, gap, cheeks and mouth, for each choice of eyes.',
   names: 'What a Peek can wear.',
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
@@ -355,8 +371,22 @@ function ruleOf(colours, variant) {
   throw new Error('js/src/colours.ts has no rule that gives these colours. Add one there and here.');
 }
 /** The rules of every letter, with a slash between variants if they are not all the same. */
-const rulesOf = ({ letters }) =>
-  letters.map((variants) => [...new Set(variants.map(ruleOf))].length > 1 ? variants.map(ruleOf).join('/') : ruleOf(variants[0], 0)).join(' ');
+const rulesOf = ({ letters, choices }) =>
+  letters.map((variants, i) => {
+    if (new Set(choices?.[i]).size > 1) return hoodRuleOf(variants, choices[i], choices[0]);
+    const rules = variants.map(ruleOf);
+    return new Set(rules).size > 1 ? rules.join('/') : rules[0];
+  }).join(' ');
+/** The rule for a letter of a hood: its colour in every set of colours. */
+function hoodRuleOf(variants, colours, hoods) {
+  for (const [i, pair] of COLOURS.entries()) {
+    const fit = colours.filter((_, at) => Math.min(apart(hoods[at], pair[0]), apart(hoods[at], pair[1])) >= HOOD_STANDS_OUT);
+    if (variants.some((list, variant) => list[i] !== fit[(hairOf[i] + variant) % fit.length])) {
+      throw new Error(`js/src/colours.ts does not make the colours of a hood for ${pair}`);
+    }
+  }
+  return `=${colours.join('')}`;
+}
 
 /** Looks in a row that differ only in the mouth are written once, with all their mouths. */
 const grouped = (all) => {
@@ -371,8 +401,8 @@ const grouped = (all) => {
 const lookGroups = LOOKS.map(grouped);
 
 /** A picture as rows of digits. Lighter hair around a hat is drawn by js/src/draw.ts. */
-function digitsOf({ letters }, picture) {
-  const lit = ruleOf(letters[0][0], 0)[0] === '+';
+function digitsOf({ letters, choices }, picture) {
+  const lit = !choices && ruleOf(letters[0][0], 0)[0] === '+';
   if (lit && picture.includes('a', 60)) throw new Error('js/src/draw.ts makes only the five rows above the face lighter');
   const digits = picture.replace(/[a-z]/g, (letter) => (lit && letter === 'a' ? '.' : (letter.charCodeAt(0) - 97 + 5).toString(16)));
   return rowsOf(digits).map((row) => row.replace(/\.+$/, '')).join('/').replace(/\/+$/, '');
@@ -426,10 +456,11 @@ writeFileSync(
     js(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
     js(ABOUT.steps, `STEP_SHAPES = ${list(steps.map((l) => quote(l.join(''))))}`),
     js(ABOUT.cutHalves, `CUT_HALVES = ${quote(SHAPES.cutHalves.join(''))}`),
+    js(ABOUT.fringeHalves, `FRINGE_HALVES = ${quote(SHAPES.fringeHalves.join(''))}`),
     js(`${ABOUT.looks}\n * Ones that differ only in the mouth are together: the digits after the third are all mouths.`, `LOOKS = ${list(lookGroups.map(quote))}`),
     js(ABOUT.names, `ACCESSORY_NAMES = ${list(accessories.map((a) => quote(a.name)), 6)}`),
     js('One character for each of them: how many variants it has.', `VARIANTS =\n  ${quote(characters(accessories.map((a) => a.variants.length)))}`),
-    js('One digit for each: if it goes over the eyes. 1 is glasses with a crooked smile below, 2 other glasses, 3 an eye patch.', `OVER =\n  ${quote(characters(accessories.map((a) => a.over)))}`),
+    js('One digit for each: if it goes over the eyes. 1 is glasses with a crooked smile below, 2 other glasses, 3 an eye patch, 4 a hood, 5 a ghost.', `OVER =\n  ${quote(characters(accessories.map((a) => a.over)))}`),
     js('Their pictures, with a space between them. The rows have a slash between them, and nothing that is empty at the end. A\n * digit is a colour, in base 16, and a dot shows what is below. After a line comes the picture for stepping in, if that is\n * another one.', `PICTURES =\n${accessories.map((a, i) => `  ${quote((i ? ' ' : '') + [a.picture, a.stepping].filter(Boolean).map((p) => digitsOf(a, p)).join('|'))}`).join(' +\n')}`),
     js('For each, the rules that give its colours, with a comma between them. See colours.ts.', `COLOUR_RULES =\n${accessories.map((a, i) => `  ${quote((i ? ',' : '') + rulesOf(a))}`).join(' +\n')}`),
     js(ABOUT.ninja, `NINJA = ${ninja}`),
@@ -490,10 +521,11 @@ writeFileSync(
     rust(ABOUT.high, `pub(crate) const FIRST_HIGH_HEAD: usize = ${SHAPES.firstHighHead}`),
     rust(ABOUT.steps, `pub(crate) static STEP_SHAPES: [&[&[u8; 10]]; 2] = ${pairOfLists(steps)}`),
     rust(ABOUT.cuts, `pub(crate) static CUTS: [&[u8; 12]; ${SHAPES.cuts.length}] = ${shapesIn(SHAPES.cuts)}`),
+    rust(ABOUT.fringeHalves, `pub(crate) static FRINGES: [&[u8; 12]; ${SHAPES.fringes.length}] = ${shapesIn(SHAPES.fringes)}`),
     rust(ABOUT.looks, `pub(crate) static LOOKS: [&[[u8; 4]]; ${looks.length}] = [\n${LOOKS.map((l) => `    &[\n${lines(l.map((k) => `[${k.join(', ')}]`), 8, '        ')}    ],\n`).join('')}]`),
     rust(ABOUT.accessories, `pub(crate) static ACCESSORIES: [Accessory; ${accessories.length}] = [\n${accessories.map((a) => {
       const picture = (p) => `b"\\\n${rowsOf(p).map((r) => `            ${r}`).join('\\\n')}"`;
-      return `    Accessory {\n        name: "${a.name}",\n        over: Over::${['Nothing', 'CrookedGlasses', 'Glasses', 'EyePatch'][a.over]},\n        picture: ${picture(a.picture)},\n        stepping: ${a.stepping ? `Some(${picture(a.stepping)})` : 'None'},\n        variants: &[${a.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`;
+      return `    Accessory {\n        name: "${a.name}",\n        over: Over::${['Nothing', 'CrookedGlasses', 'Glasses', 'EyePatch', 'Hood', 'Ghost'][a.over]},\n        picture: ${picture(a.picture)},\n        stepping: ${a.stepping ? `Some(${picture(a.stepping)})` : 'None'},\n        variants: &[${a.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`;
     }).join('')}]`),
     rust(ABOUT.ninja, `pub(crate) const NINJA: usize = ${ninja}`),
     rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
@@ -528,9 +560,10 @@ writeFileSync(
     python(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
     python(ABOUT.steps, `STEP_SHAPES = ${tupled(steps.map((l) => tuple(l.map(double))))}`),
     python(ABOUT.cutHalves, `CUT_HALVES = ${tupled(SHAPES.cutHalves.map(double), 10)}`),
+    python(ABOUT.fringeHalves, `FRINGE_HALVES = ${tupled(SHAPES.fringeHalves.map(double), 10)}`),
     python(ABOUT.looks, `LOOKS = (\n${LOOKS.map((l) => `    (\n${lines(l.map(tuple), 8, '        ')}    ),\n`).join('')})`),
     python(
-      `${ABOUT.accessories}\n# The name, what it goes over (1 the eyes, with a crooked smile below, 2 the eyes, 3 one eye), the picture, the one for\n# stepping in, and for each variant the tracks of its letters.`,
+      `${ABOUT.accessories}\n# The name, what it goes over (1 the eyes, with a crooked smile below, 2 the eyes, 3 one eye, 4 for a hood, 5 for a ghost), the picture, the one for\n# stepping in, and for each variant the tracks of its letters.`,
       `ACCESSORIES: tuple[tuple[str, int, str, str, tuple[tuple[int, ...], ...]], ...] = (\n${accessories.map((a) => {
         const picture = (p) => `        (\n${rowsOf(p).map((r) => `            "${r}"`).join('\n')}\n        ),\n`;
         return `    (\n        "${a.name}",\n        ${a.over},\n${picture(a.picture)}${a.stepping ? picture(a.stepping) : '        "",\n'}        ${tuple(a.variants.map(tuple))},\n    ),\n`;

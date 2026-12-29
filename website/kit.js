@@ -238,7 +238,7 @@ try {
 } catch { /* the Peeks do not wait for a number */ }
 /* Safari on an iPhone shows :active looks only on a page that listens for touches. */
 document.addEventListener('touchstart', () => {}, { passive: true });
-/* From design/settle.mjs, and js/test/docs.test.js checks them: how many ids that count up are all different, and the chance that two people get the same Peek. */
-const IDS = 54110000, MATCH = 7.39e-9;
-return { CDN, IDS, MATCH, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+/* From design/settle.mjs, and js/test/docs.test.js checks them: how many faces there are, how many ids that count up are all different, and the chance that two people get the same Peek. */
+const FACES = 3371520, IDS = 48160000, MATCH = 7.06e-9;
+return { CDN, FACES, IDS, MATCH, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

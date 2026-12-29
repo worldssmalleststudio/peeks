@@ -5,7 +5,7 @@ import { cut, looksOf, pictureOf, valueAt, type Look, type Picture } from './pac
 import { pairOf } from './pairs.js';
 import { starsOf } from './ranks.js';
 import {
-  CUT_HALVES, DYED, EARED_HEADS, FIRST_HIGH_HEAD, HALVES, LOOKS, NINJA, OVER, PICTURES, STEP_SHAPES,
+  CUT_HALVES, DYED, EARED_HEADS, FIRST_HIGH_HEAD, FRINGE_HALVES, HALVES, LOOKS, NINJA, OVER, PICTURES, STEP_SHAPES,
   TAPES, TAPE_RULES, VARIANTS,
 } from './tables.js';
 
@@ -44,6 +44,8 @@ const CUTS = /* @__PURE__ */ (() => {
   const all = joined(CUT_HALVES);
   return [1, 5, 21].map((step) => all.filter((_, i) => i % step === 0));
 })();
+/** The fringes under the edge of a hood. */
+const FRINGES = /* @__PURE__ */ joined(FRINGE_HALVES);
 /** The haircuts with room for Boom below them, and with room for a cat mouth. */
 const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(3, 9);
 const CAT_HAIRCUTS = /* @__PURE__ */ highBetween(1, 11);
@@ -193,7 +195,17 @@ export function draw(n: number): Drawing {
     mark = chooseMark(sort, next(marksFor(sort, !worn && !(head % 2))));
     return mark.look;
   };
-  if (worn && over) {
+  if (worn && over > 3) {
+    const [picture] = worn;
+    // There is hair below everything on the edge of a hood, or a light tooth would run into the face.
+    const edge = picture!.filter(([, y, c]) => y === 4 && c > 5);
+    if (over < 5) body(pick(FRINGES.filter((rows) => edge.every(([x]) => rows[x]! > 5))));
+    variant = next(variants);
+    // No cheek of a cat mouth may be in the first or the last column.
+    const look = pick(ALL_LOOKS[sort]!.filter((look) => look[1] || !look[2] || !hasCatMouth(look)));
+    put(picture!);
+    face(2 + look[1], over < 5 ? 7 : 5, look);
+  } else if (worn && over) {
     body(pick((stepping ? STEPPING_HEADS : HEADS)[head]!).map((row) => Math.min(row, 6)));
     variant = next(variants);
     put(worn[+stepping]!);

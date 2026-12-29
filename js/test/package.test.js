@@ -26,8 +26,8 @@ const read = (name) => readFileSync(join(root, name), 'utf8');
 // With a little room. If new drawings need more, raise the limits in the same change.
 test('the package stays small', (t) => {
   t.diagnostic(`${size} bytes to download, ${unpackedSize} unpacked`);
-  assert.ok(size <= 25_700, `${size} bytes to download`);
-  assert.ok(unpackedSize <= 66_500, `${unpackedSize} bytes unpacked`);
+  assert.ok(size <= 26_900, `${size} bytes to download`);
+  assert.ok(unpackedSize <= 69_500, `${unpackedSize} bytes unpacked`);
 });
 
 test('it has the licences, the README and the entry points, and no types of what is inside', () => {

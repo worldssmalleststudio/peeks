@@ -157,6 +157,10 @@ enum Over {
     Glasses,
     /// One eye.
     EyePatch,
+    /// All but the face, with hair below its edge.
+    Hood,
+    /// All but the face.
+    Ghost,
 }
 
 /// The colour of one letter in every pair.

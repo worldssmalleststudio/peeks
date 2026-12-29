@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BLOCKS, SETS, roomsOf } from './helpers.js';
-import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, peekNumber } from '../dist/index.js';
+import { EYES, HEADS, PAIRS, PEEK_COUNT, POSES, RANKS, WEAR, pairsOf, peekNumber } from '../dist/index.js';
 
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const say = (n) => n.toLocaleString('en');
@@ -17,12 +17,13 @@ test('the documents have the right numbers', () => {
   for (const path of ['js/README.md', 'rust/README.md', 'python/README.md']) {
     expect(path, `${say(PEEK_COUNT)} of them`, `the ${PAIRS.length} colour pairs`, mia);
   }
-  expect('README.md', `**${say(PEEK_COUNT)} different Peeks:** ${say(faces)} faces, each in ${PAIRS.length} colour pairs`, mia);
+  expect('README.md', `**${say(PEEK_COUNT)} different Peeks:** ${say(faces)} faces, in ${PAIRS.length} colour pairs`, mia);
+  assert.equal(pairsOf(+mia).length, PAIRS.length, 'the documents show this one in every pair');
   // The chances of set 1: how many ids are all different, and how likely two people match.
   const rooms = roomsOf(1);
   const ids = Math.min(...SETS[0].map((chance, kind) => Math.floor(rooms[kind] / chance))) * 10_000;
   const match = SETS[0].reduce((sum, chance, kind) => sum + (chance / 10_000) ** 2 / rooms[kind], 0);
-  expect('website/kit.js', `const IDS = ${ids}, MATCH = ${match.toPrecision(3)};`);
+  expect('website/kit.js', `const FACES = ${faces}, IDS = ${ids}, MATCH = ${match.toPrecision(3)};`);
   expect('README.md', `first\n${say(ids)} ids all get different Peeks`, `1 in ${Math.round(1 / match / 1e6)} million to match`);
   for (const { name, stars, chance } of [POSES, WEAR, HEADS, EYES].flat()) {
     const row = read('README.md').split('\n').find((line) => line.includes(`| ${name}`));

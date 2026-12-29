@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 1,231,008,576 of them, the same in Rust,
+A little pixel face for every person, made from their email or user id. There are 1,318,861,536 of them, the same in Rust,
 [on the web and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 165135178);
+assert_eq!(peek.number(), 196750410);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -27,6 +27,7 @@ No dependencies and no `std`, only `alloc`. The optional `png` feature adds `Pee
   `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker`, `face paint`,
   `knitted muffler`, `muffler up to the nose` and `muffler with a hanging end`. Tape in the hair is `two strips of tape`,
   `tape in three colours`, `taped lock` or `little bits of tape`, and `wears` says so.
+  It also says `ghost`, `shark hood`, `dino hood`, `bunny hood`, `bear hood`, `cat hood` or `fox hood`.
 - `frame(offset)` and `frame_rgba(offset, size)` draw it on the way in. They know its edge, so do not move the picture as
   well, or it moves twice. `motion::slide` and `motion::hop` give the offsets, with the timing of the web package.
 
@@ -98,7 +99,7 @@ impl Face {
 
 ## Letting people choose colours
 
-`pairs()` lists the 392 colour pairs, `Peek::pairs` the ones that a face comes in, and `with_pair` gives the same face, and
+`pairs()` lists the 392 colour pairs, `Peek::pairs` the ones that a face comes in (a hood or a ghost has no dark ones), and `with_pair` gives the same face, and
 the same rank, in another one.
 
 ```rust

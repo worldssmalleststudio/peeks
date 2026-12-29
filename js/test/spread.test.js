@@ -48,11 +48,11 @@ test('every face and every light colour pair of a kind is equally likely', () =>
   fits('plain faces', tally(plain.faces, places.filter(({ block }) => block === plain).map(({ face }) => face)), new Array(plain.faces).fill(1));
 });
 
-test('about 40 in 100 wear something, and ordinary names are no different', () => {
+test('about 42 in 100 wear something, and ordinary names are no different', () => {
   const first = ['Mia', 'Omar', 'Yuki', 'Lena', 'Noah', 'Priya', 'Diego', 'Wei', 'Amara', 'Jonas'];
   const names = Array.from({ length: 20_000 }, (_, i) => `${first[i % 10]} ${String.fromCharCode(65 + (i % 26))}${'aeiou'[i % 5]}${(i * 7).toString(36).replace(/\d/g, 'n')}`);
   for (const texts of [names, names.map((name) => name.replace(' ', '.') + '@example.com')]) {
     const share = texts.filter((text) => wears(peekNumber(text))).length / texts.length;
-    assert.ok(share > 0.385 && share < 0.415, String(share));
+    assert.ok(share > 0.41 && share < 0.44, String(share));
   }
 });

@@ -361,7 +361,9 @@ fn check_looks(numbers: impl Fn(&Block) -> Vec<u32> + Sync) {
             for n in numbers {
                 let (p, pixels) = (peek(n), peek(n).pixels());
                 let pair = pairs[p.pair() as usize];
-                for [r, g, b] in [pair.hair, pair.face] {
+                // A ghost is paler than the face of its pair.
+                let face = (p.wears() != Some("ghost")).then_some(pair.face);
+                for [r, g, b] in [Some(pair.hair), face].into_iter().flatten() {
                     assert!(pixels.contains(&[r, g, b, 255]), "Peek {n}");
                 }
                 digests.push(fnv(colours(pixels)));

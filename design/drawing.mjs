@@ -69,7 +69,7 @@ export const mix = (a, b, t) => {
   const to = channels(b);
   return channels(a).map((v, i) => Math.floor((v * (100 - t) + to[i] * t) / 100).toString(16).padStart(2, '0')).join('');
 };
-const apart = (a, b) => channels(a).reduce((sum, v, i) => sum + Math.abs(v - channels(b)[i]), 0);
+export const apart = (a, b) => channels(a).reduce((sum, v, i) => sum + Math.abs(v - channels(b)[i]), 0);
 const brightness = (c) => {
   const [r, g, b] = channels(c).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -97,6 +97,8 @@ const HALVES = [
 ];
 /** Under a hat, around tape, and with dyed hair: always enough hair, and the eyes always at the same height. */
 const CUT_HALVES = ['566666', '766665', '566555', '555665', '665655', '755666', '665566', '766556'];
+/** Under the edge of a hood: a straight fringe with gaps. Nobody's eyes are ever right below a lock there. */
+const FRINGE_HALVES = ['666666', '666656', '665666', '665656'];
 /** With ears or a tuft. They show which way is up. */
 const EARED_HEADS = [
   '533555555335', '533355555555', '555555553335',
@@ -119,6 +121,8 @@ const deepest = (shape, from = 1, to = 11) => Math.max(...shape.slice(from, to))
 export const SHAPES = {
   halves: HALVES,
   cutHalves: CUT_HALVES,
+  fringeHalves: FRINGE_HALVES,
+  fringes: joined(FRINGE_HALVES),
   haircuts,
   /** With room below for Boom, and for UwU or a cat mouth. */
   boomHaircuts: haircuts.filter((shape) => deepest(shape, 3, 9) < 7),
@@ -249,7 +253,8 @@ const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' }
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
  * shows what is below. `wear` is a position in WEAR. The ones
  * with an `over` go on any head and hide the eyes. It is 1 for glasses
- * with a crooked smile below, 2 for other glasses, and 3 for an eye patch.
+ * with a crooked smile below, 2 for other glasses, and 3 for an eye patch. It is 4 for a hood and 5 for a ghost. Those
+ * cover all but the face, and nothing else goes with them.
  */
 export const ACCESSORIES = [
   {
@@ -434,6 +439,76 @@ export const ACCESSORIES = [
   },
 ];
 
+// ---------- hoods and the ghost ----------
+
+/** The place of the hair of a pair among all hair colours, also of ones that a later set adds. */
+const hairAt = (pair) =>
+  COLOURS.filter(([hair], i) => hair !== COLOURS[i - 1]?.[0]).findIndex((other) => other[0] === pair[0] && isDark(other) === isDark(pair));
+/**
+ * A hood has a list of sets of colours. For a pair, only those count whose hood, the letter H, differs from the hair and the face
+ * by HOOD_STANDS_OUT or more. There are always at least four, one for each variant, and other hair starts at another one.
+ * A released list never changes, or people would get another hood.
+ */
+export const HOOD_VARIANTS = 4;
+export const HOOD_STANDS_OUT = 130;
+const hoodColours = (list) => (pair, variant) => {
+  const fit = list.filter(({ H }) => Math.min(apart(H, pair[0]), apart(H, pair[1])) >= HOOD_STANDS_OUT);
+  if (fit.length < HOOD_VARIANTS) throw new Error(`Too few hoods for ${pair}`);
+  return fit[(hairAt(pair) + variant) % fit.length];
+};
+/** Down to the edge above the fringe, and then only the sides are left. */
+const hood = (name, picture, letters, list) => {
+  const all = list.map((colours) => ({ K: BLACK, W: WHITE, ...Object.fromEntries(colours.map((c, i) => [letters[i], c])) }));
+  return { name, wear: 3, over: 4, variants: HOOD_VARIANTS, list: all, colours: hoodColours(all), picture: [...picture, ...Array(7).fill('H..........H')] };
+};
+/** Not white, or it would vanish into a white page. */
+const PALE = 'bcc7e8';
+// S is what is behind the hood. It always stands out from the hood, and from every light cell that touches it.
+ACCESSORIES.push(
+  hood('shark hood', ['SSSSSSHHSSSS', 'SSSSSHHHSSSS', 'SHHHHHHHHHHS', 'SHKHHHHHHKHS', 'HWHWHWWHWHWH'], 'HS', [
+    ['5f7fa8', 'ffd84d'], ['2f8296', 'ffc2dc'], ['7a86c8', 'ffe9a8'], ['6f7b8c', 'ff9aa2'],
+    ['3b6fb0', 'a6f0dc'], ['d95f7c', 'c4e6ff'], ['2f9a80', 'ffe0b8'], ['8d66c9', 'c9f7a8'],
+    ['e08a42', 'c4e6ff'],
+  ]),
+  hood('dino hood', ['SPSSSPPSSSPS', 'SPPSPPPPSPPS', 'SHHHHHHHHHHS', 'SHKKHHHHKKHS', 'HHHHHHHHHHHH'], 'HSP', [
+    ['3fa34a', 'ffe9a8', 'c4202a'], ['ff8a4c', 'c4e6ff', '7a2fd0'], ['8a5be0', 'ffe9a8', 'ff4f7e'],
+    ['1f9a8a', '1c1f55', 'ffd84d'], ['e0457b', 'c4f0d6', '4a3ae0'], ['3f7fe0', '1c1f55', 'ffd84d'],
+    ['c9a227', 'ffd3e0', '1f7d5c'], ['b05fc9', 'd8f5a0', '1f6f78'],
+  ]),
+  hood('bunny hood', ['SSHHSSSSHHSS', 'SSHPSSSSPHSS', 'SHHPHHHHPHHS', 'HHHHHHHHHHHH', 'HHHHHHHHHHHH'], 'HSP', [
+    [PALE, '1f7a6a', 'ff7eb0'], ['ffa3cb', '5a22b0', 'd91e6b'], ['b9a5ff', '4a2fc4', 'd6337f'],
+    ['a8714c', '1f5f6e', 'ffd9c4'], ['82cdf5', '1f4fb8', 'ffffff'], ['7259ee', 'c4f0d6', 'ff9ad5'],
+    ['f0816f', '234a6e', 'fff0ea'], ['74c79f', '1f4a45', 'f2fff5'],
+  ]),
+  hood('bear hood', ['SHHHSSSSHHHS', 'HPPHSSSSHPPH', 'HHHHHHHHHHHH', 'HHHKHHHHKHHH', 'HHHHHKKHHHHH'], 'HSP', [
+    ['a06a45', 'ffd84d', 'ffcfa0'], [PALE, '2f6fd0', 'f0609a'], ['c9783a', 'c4f0d6', 'ffe6c4'],
+    ['7d6152', 'ffb98a', 'e8c4a8'], ['7fb4ff', 'ffe9a8', 'ffffff'], ['ff8fc8', '4a2fc4', 'ffe3f1'],
+    ['9a8bd8', 'ffe0a8', 'e9e2ff'], ['7dbd78', '1f4a45', 'f0ffe8'], ['4a9f98', 'ffd3e0', 'd8fff6'],
+    ['e0704a', 'c4f0d6', 'ffe3d0'],
+  ]),
+  hood('cat hood', ['SHSSSSSSSSHS', 'SHHSSSSSSHHS', 'SHPHHDDHHPHS', 'HHHHHDDHHHHH', 'HHHHHHHHHHHH'], 'HSDP', [
+    ['5a6178', 'ffd3ea', 'a9b2c8', 'ff86a8'], ['ff9a3d', '1f6f58', '8f3208', 'ffe3e3'], [PALE, '4a2fc4', 'e0701a', 'f0609a'],
+    ['8c96a8', 'ffd84d', '4c566c', 'ffc4d4'], ['dca06c', '0f6a72', '5a2f0e', 'ffe3e3'], ['8a5be0', 'ffe9a8', '4a22a0', 'ff86a8'],
+    ['ff92bd', '27408b', 'b02a62', 'd6336c'], ['5fae9b', 'ffd3e0', '1f6256', 'ffd9e2'],
+  ]),
+  hood('fox hood', ['SHSSSSSSSSHS', 'SHHSSSSSSHHS', 'HHPHHHHHHPHH', 'HHHKHHHHKHHH', 'HPPPHKKHPPPH'], 'HSP', [
+    ['f2742b', '1f5b55', 'ffeccb'], ['f2742b', '1c1f55', 'ffeccb'], ['d9482b', '16324f', 'ffeccb'],
+    ['6f9be0', '4a1f6e', 'ffeccb'], ['e0508a', '1f4a6e', 'ffeccb'], ['7a80d0', '6a1f4a', 'ffeccb'],
+    ['c97a2e', '4a2fa0', 'ffeccb'], ['b0563a', '0f3a44', 'ffeccb'], ['4f9a8f', '4a1f3e', 'ffeccb'],
+    ['a066d0', '1f3f3a', 'ffeccb'],
+  ]),
+  {
+    // In front of the hair colour, in a paler colour of the face. On the bottom row are gaps in the hem:
+    // the ones of one letter, or of two, which leaves four, three or two feet.
+    name: 'ghost', wear: 4, over: 5, variants: 6,
+    colours: (pair, variant) => {
+      const G = mix(pair[1], WHITE, 50);
+      return { G, ...Object.fromEntries(['A', 'B', 'C'].map((letter) => [letter, ['A', 'B', 'C', 'AC', 'BC', 'AB'][variant].includes(letter) ? pair[0] : G])) };
+    },
+    picture: ['............', '....GGGG....', '..GGGGGGGG..', ...Array(8).fill('.GGGGGGGGGG.'), '.BACBAABCAB.'],
+  },
+);
+
 // ---------- tears, stickers and mufflers ----------
 
 const [WATER, DEEP_WATER, GLINT] = ['2a96fa', '1b6fe0', 'a9dcff'];
@@ -554,6 +629,8 @@ export const PARTS = {
     { name: 'Nothing', stars: 0 },
     { name: 'Something small', stars: 1 },
     { name: 'Something special', stars: 3 },
+    { name: 'An animal hood', stars: 2 },
+    { name: 'A ghost', stars: 3 },
   ],
   HEADS: [
     { name: 'Plain hair', stars: 0 },
@@ -597,6 +674,8 @@ export const KINDS = [];
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
+/** For hoods and the ghost. A dark face vanishes into many hoods, and the pale hair that goes with it into a light muzzle. */
+const lightColours = [0, LIGHT_PAIRS.length, LIGHT_PAIRS.length];
 /** Adds a drawing to a set. */
 export const release = (set, kind, parts, extra = null, colours = everyColour) => {
   if (!KINDS.includes(kind)) throw new Error(`There is no kind ${kind}`);
@@ -620,19 +699,19 @@ function kind(name, chance, ...drawings) {
   KINDS.push(name);
   SETS[0].push(chance);
   for (const [poses, wear, heads, eyes, extras = [null]] of drawings) {
-    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra);
+    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra, wear > 2 ? lightColours : everyColour);
   }
 }
 
 // Common
-kind('plain', 4928, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
+kind('plain', 4738, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
 kind('ears or a tuft', 300, [FRONT, 0, [1], OPEN_OR_WINK]); // among the many haircuts, nobody would get these
 // Uncommon
-kind('something small', 1080, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
+kind('something small', 950, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
 kind('simple glasses', 350, [FRONT, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
-kind('tape', 850, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
-kind('muffler', 400, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
-kind('sideways', 650, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
+kind('tape', 720, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
+kind('muffler', 350, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
+kind('sideways', 600, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
 // Rare
 kind('UwU', 100, [FRONT, 0, PLAIN_OR_EARS, [3]]);
 for (const [i, chance] of [200, 100, 60, 40].entries()) kind(EVERY_DYE[i], chance, [FRONT, 0, [2], OPEN_OR_WINK, [EVERY_DYE[i]]]);
@@ -640,6 +719,7 @@ kind('muffler with a hanging end', 50, [FRONT, 0, PLAIN_OR_EARS, [8]]);
 kind('something small, sideways', 160, [SIDEWAYS, 1, [0], OPEN_OR_WINK, SMALL], [SIDEWAYS, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
 kind('something small and a muffler', 60, [FRONT, 1, [0], [6, 7], SMALL]);
 kind('tape and a muffler', 40, [FRONT, 0, [3], [6, 7], EVERY_TAPE]);
+for (const [i, name] of thingsOf(3, true).entries()) kind(name, i < 4 ? 67 : 66, [FRONT, 3, [0], OPEN_OR_WINK, [name]]);
 // Epic
 kind('something special', 250, [FRONT, 2, [0], OPEN_OR_WINK, SPECIAL]);
 kind('special glasses', 100, [FRONT, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
@@ -652,6 +732,9 @@ kind(
   [SIDEWAYS, 0, [1], [3]], [[...FRONT, ...SIDEWAYS], 1, [0], [3], SMALL], [FRONT, 1, [0], [8], SMALL], [FRONT, 2, [0], [6, 7], SPECIAL],
   [FRONT, 0, [3], [3, 8], EVERY_TAPE], [FRONT, 0, [2], [3], EVERY_DYE], [FRONT, 0, [2], [6, 7, 8], EVERY_DYE.slice(1)],
 );
+kind('ghost', 80, [FRONT, 4, [0], OPEN_OR_WINK, ['ghost']]);
+kind('ghost, sideways', 20, [SIDEWAYS, 4, [0], OPEN_OR_WINK, ['ghost']]); // few, as a ghost is easiest to see upright
+kind('hood, sideways', 50, [SIDEWAYS, 3, [0], OPEN_OR_WINK, thingsOf(3, true)]);
 // Mythic
 kind('Boom', 9, [FRONT, 0, [0], [2]], [[...FRONT, ...SIDEWAYS], 1, [0], [2], SMALL], [[...FRONT, ...SIDEWAYS], 2, [0], [2], SPECIAL]);
 kind('stepping in', 15, [[3], 0, PLAIN_OR_EARS, OPEN_OR_WINK]);

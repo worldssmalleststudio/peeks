@@ -73,10 +73,12 @@ export const RULES: readonly Rules[] = /* @__PURE__ */ COLOUR_RULES.split(',').m
  * - `~`: on a dark face it is lighter. With a colour after it, it is that colour there.
  * - `!`, a colour of six digits, and characters: that colour for the hair that they stand for. There can be more of these.
  *
- * And there are two rules without a colour in front:
+ * And there are three rules without a colour in front:
  *
  * - `+` and characters: the hair, but lighter where it is one that they stand for.
  * - `|` and six colours: the one at the position of the accent in ACCENTS.
+ * - `=` and a colour for each set of colours of a hood. The first rule has those of the hood itself, and only sets whose hood
+ *   stands out count.
  */
 export function coloursOf(rules: Rules, variant: number, pair: PairColours): string[] {
   const { colours: [hair, face, ink], dark, hairIs } = pair;
@@ -87,6 +89,11 @@ export function coloursOf(rules: Rules, variant: number, pair: PairColours): str
   return rules.map((variants) => {
     const rule = variants[variant] ?? variants[0]!;
     if (rule[0] === '+') return rule.includes(hairIs) ? mix(hair, WHITE, 45) : hair;
+    if (rule[0] === '=') {
+      const hoods = cut(rules[0]![0]!.slice(1), 6);
+      const fit = [...hoods.keys()].filter((i) => standsOut(hoods[i]!, pair) >= 130);
+      return cut(rule.slice(1), 6)[fit[(hairIs.charCodeAt(0) - 48 + variant) % fit.length]!]!;
+    }
     if (rule[0] === '|') return rule.slice(1).slice(ACCENTS.indexOf(A)).slice(0, 6);
     const colour = colourOf(rule);
     const [then, ...rest] = rule.slice(colour === rule.slice(0, 6) ? 6 : 1);
