@@ -26,7 +26,7 @@ interface Mark {
   readonly variants: number;
 }
 const ALL_MARKS: readonly Mark[] = /* @__PURE__ */ MARKS.map((packed) => {
-  const [name, places, picture, looks, colours] = packed.split('_') as [string, string, string, string, string];
+  const [name, places, picture, looks, colours] = packed.split('&') as [string, string, string, string, string];
   type Places = [eyes: number, column: number, follows: number, row: number, lowest: number, highest: number, bare: number, ...sides: number[]];
   const [eyes, column, follows, row, lowest, highest, bare, ...sides] = Array.from(places, (digit) => parseInt(digit, 16)) as Places;
   const rules = rulesOf(colours);

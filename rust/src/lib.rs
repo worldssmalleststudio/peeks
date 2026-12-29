@@ -80,7 +80,6 @@ struct Tape {
     colours: usize,
     /// The rows, on the left side. A dot shows what is below, and A to D are its colours.
     picture: &'static [&'static [u8]],
-    haircuts: &'static [&'static [u8; 12]],
 }
 
 impl Block {

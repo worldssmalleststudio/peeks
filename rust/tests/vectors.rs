@@ -524,7 +524,8 @@ fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
     }
     fits("ranks", &ranks, &RANKS.map(|r| r.chance));
     fits("colour pairs", &by_pair, &vec![1.0; by_pair.len()]);
-    let chances = read::<Tables>("tables").sets[0].iter().map(|&c| c.into());
+    let tables = read::<Tables>("tables");
+    let chances = tables.sets[0].iter().map(|&c| c.into());
     fits("kinds", &kinds, &chances.collect::<Vec<_>>());
     let check = |what, list: &[Part], mine: Vec<&Part>| {
         let count = |part| mine.iter().filter(|&&p| p == part).count() as u32;

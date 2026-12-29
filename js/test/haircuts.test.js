@@ -1,9 +1,11 @@
 // Haircuts: the hair never hides a face, and no two of them are the same.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { draw } from '../build/draw.js';
 import { BLOCKS } from './helpers.js';
 
+const { haircuts, cuts } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
 const plain = BLOCKS.filter(({ parts: [pose, wear, head, eyes], dyed }) => !pose && !wear && !head && eyes < 2 && dyed === undefined);
 /** The colour of every cell of every face, with the pair left out. */
 const facesOf = (block) => Array.from({ length: block.faces }, (_, face) => draw(block.start + face).cells);
@@ -24,8 +26,20 @@ test('there is no hair on or right next to the eyes, the cheeks and the mouth', 
   }
 });
 
-test('there are 187, at up to three heights', () => {
-  assert.equal(new Set(plain.flatMap(facesOf).map(shapeOf)).size, 187);
+test('there are 1,082, none of them flat, and any two differ in three cells or more', () => {
+  const shapes = [...new Set(plain.flatMap(facesOf).map(shapeOf))].sort();
+  assert.deepEqual(shapes, [...haircuts].sort());
+  assert.equal(shapes.length, 1082);
+  for (const list of [haircuts, cuts]) {
+    list.forEach((shape, i) => {
+      assert.ok(new Set(shape).size > 1, `${shape} is flat`);
+      for (const other of list.slice(0, i)) {
+        let cells = 0;
+        for (let x = 0; x < 12; x++) cells += Math.abs(shape[x] - other[x]);
+        if (cells < 3) assert.fail(`${shape} and ${other}`);
+      }
+    });
+  }
 });
 
 test('no two faces are the same picture', () => {

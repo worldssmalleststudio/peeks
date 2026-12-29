@@ -22,16 +22,17 @@ export interface PairColours {
   colours: readonly [hair: string, face: string, ink: string, cheek: string, tongue: string];
   /** If it is a dark face. */
   dark: boolean;
-  /** The character that stands for this hair in a rule. */
+  /** The character that stands for this hair in a rule: the first place it has in HAIRS, counting from the character 0. */
   hairIs: string;
   /** Once something needed them: the colours of small things, from the one that stands out most from this hair and face. */
   accents?: readonly string[];
 }
 
-export const PAIR_COLOURS: readonly PairColours[] = /* @__PURE__ */ HAIRS.match(/.{6}-?[A-`]+/g)!.flatMap((packed, at) => {
+export const PAIR_COLOURS: readonly PairColours[] = /* @__PURE__ */ HAIRS.match(/.{6}-?[A-`]+/g)!.flatMap((packed, _, all) => {
   const faces = cut(FACES, 6);
   const hair = packed.slice(0, 6);
   const dark = packed[6] === '-';
+  const at = all.findIndex((other) => other.startsWith(hair) && (other[6] === '-') === dark);
   return Array.from(packed.slice(dark ? 7 : 6), (character): PairColours => {
     const index = character.charCodeAt(0) - 65;
     const face = faces[index]!;

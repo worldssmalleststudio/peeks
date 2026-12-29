@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, GOLD, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, FIRST_CLASSIC, GOLD, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
   TAPES, WHITE, accents, dark, isDark, light, mix, rankOfStars, tapeColours,
 } from './drawing.mjs';
 
@@ -73,8 +73,6 @@ const [DYED_HAIR, CAT_MOUTH, NOTHING] = [-3, -2, -1];
 const EXTRAS = { null: NOTHING, 'cat mouth': CAT_MOUTH };
 const TAPED_HAIR = DYED_HAIR - DYED.length;
 const dyed = (block) => DYED_HAIR - block.accessory;
-const roomy = (from, to) => SHAPES.haircuts.filter((shape) => Math.max(...shape.slice(from, to)) < 7).length;
-const canDye = (shape) => Math.max(...shape.slice(1, 11)) < 7 && Math.min(...shape) > 2;
 const DYES_EACH = 4;
 /** How many choices of a tear or a sticker there are: which one, on which side, with which look. */
 const marksOf = (eyes, onHair) =>
@@ -85,31 +83,28 @@ marks.forEach((mark, i) => {
   if (mark.hair && marks[i + 1]?.eyes === mark.eyes && !marks[i + 1].hair) throw new Error('What is on the hair comes last');
 });
 /** How many faces a block has: the product of its digits, see SPEC.md. */
-function facesOf({ parts: [pose, , head, eyes], accessory }) {
+function facesOf({ parts: [pose, , head, eyes], accessory, stars }) {
   const stepping = pose === 3;
+  const few = stars > 1;
+  const cuts = (few ? SHAPES.fewCuts : SHAPES.cuts).length;
   const looks = (LOOKS[eyes] ?? []).filter(([, gap]) => gap > 0 || !stepping);
   const hasCat = ([, , , mouth]) => mouth > 4;
   const heads = (stepping ? SHAPES.steps : SHAPES.heads)[head]?.length;
   const { over, variants: { length: variants } = [] } = accessories[accessory] ?? {};
-  if (head === 3) return 2 * tape.length * TAPES[TAPED_HAIR - accessory].haircuts.length * (eyes > 3 ? marksOf(eyes, false) : looks.length);
-  if (eyes > 3) {
-    const drawn = marksOf(eyes, accessory < 0 && head !== 1);
-    if (accessory >= 0) return SHAPES.cuts.length * variants * drawn;
-    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * SHAPES.cuts.length * DYES_EACH * drawn;
-    return (head ? heads * 2 : (eyes > 5 ? SHAPES.mufflerHaircuts : SHAPES.haircuts.filter(canDye)).length) * drawn;
-  }
+  /** The look, or it and a tear, a sticker or a muffler. */
+  const drawn = eyes > 3 ? marksOf(eyes, accessory < 0 && head % 2 === 0) : looks.length;
   const upright = () => {
-    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * SHAPES.haircuts.filter(canDye).length * DYES_EACH * looks.length;
-    if (accessory === CAT_MOUTH) return roomy(1, 11) * looks.filter(hasCat).length;
-    if (accessory === NOTHING) {
-      if (stepping) return heads * (eyes ? 2 : 3) * 3 * 2 * 2;
-      if (head) return heads * 3 * looks.length;
-      if (eyes === 0) return SHAPES.haircuts.length * looks.filter((look) => !hasCat(look)).length;
-      return [, SHAPES.haircuts.length, roomy(3, 9), roomy(1, 11)][eyes] * looks.length;
-    }
+    if (head === 3) return 2 * tape.length * TAPES[TAPED_HAIR - accessory].cuts[+few].length * drawn;
+    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * cuts * DYES_EACH * drawn;
     if (over) return heads * variants * 9 * (over === 3 ? 2 : 1);
     if (accessory === ninja) return variants * looks.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1).length;
-    return SHAPES.cuts.length * variants * looks.length;
+    if (accessory >= 0) return cuts * variants * drawn;
+    if (stepping) return heads * (eyes ? 2 : 3) * 3 * 2 * 2;
+    if (head) return heads * (eyes > 3 ? 2 : 3) * drawn;
+    if (eyes > 3) return (eyes > 5 ? SHAPES.mufflerHaircuts.length : cuts) * drawn;
+    if (accessory === CAT_MOUTH) return SHAPES.catHaircuts.length * looks.filter(hasCat).length;
+    if (eyes < 2) return SHAPES.haircuts.length * looks.filter((look) => !hasCat(look)).length;
+    return [SHAPES.boomHaircuts, SHAPES.catHaircuts][eyes - 2].length * looks.length;
   };
   return upright() * [1, 2, 1, 4][pose];
 }
@@ -130,7 +125,7 @@ SETS.forEach((_, i) => {
     const faces = facesOf(block);
     if (dye >= 0) {
       for (let pair = firstPair; pair < firstPair + pairs; pair++) {
-        const dyes = DYE_OF[pair] ?? '';
+        const dyes = DYE_OF[pair - FIRST_CLASSIC] ?? '';
         if (dyes.length < DYES_EACH + dyes.startsWith('0')) throw new Error(`Pair ${pair} has too few dyes`);
       }
     }
@@ -222,11 +217,12 @@ const rowsOf = (picture) => picture.match(/.{12}/g);
 const spec = {
   salt: SALT,
   colours: COLOURS.map((row) => row.join(' ')),
+  halves: SHAPES.halves,
   haircuts: SHAPES.haircuts,
-  mufflerHaircuts: SHAPES.mufflerHaircuts,
-  heads: SHAPES.heads,
+  earedHeads: SHAPES.heads[1],
   firstHighHead: SHAPES.firstHighHead,
   steps: SHAPES.steps,
+  cutHalves: SHAPES.cutHalves,
   cuts: SHAPES.cuts,
   looks,
   accessories: accessories.map(({ name, over, picture, stepping, variants }) => ({
@@ -236,9 +232,10 @@ const spec = {
   ninja,
   defaultSet: DEFAULT_SET,
   dyes: DYES,
+  firstClassic: FIRST_CLASSIC,
   dyeOf: DYE_OF,
   dyed: DYED.map(({ name, patterns }) => ({ name, patterns })),
-  tapes: TAPES.map(({ name, picture, haircuts }) => ({ name, picture, haircuts })),
+  tapes: TAPES.map(({ name, picture }) => ({ name, picture })),
   tapeTracks,
   marks: marks.map(({ letters, looks, ...mark }) => ({ ...mark, looks: looks.map((look) => look.join('')) })),
   parts: Object.fromEntries(partLists),
@@ -284,20 +281,22 @@ const character = (n) => {
 const characters = (list) => list.map(character).join('');
 const ABOUT = {
   salt: 'The starting number. It goes in front of every text before hashing.',
-  haircuts: 'The row where the face starts, for each column. These are for a Peek that wears nothing.',
-  mufflerHaircuts: 'The ones that leave room for any eyes above a muffler.',
-  tapes: 'Tape in the hair: its name, its picture on the left side, and the haircuts it goes with.',
+  halves: 'The row where the face starts, for each column of the left half. Any half goes with any mirrored one that ends within a row of it.',
+  haircuts: 'The row where the face starts, for each column. These are for a Peek with only hair on its head.',
+  tapes: 'Tape in the hair: its name, and its picture on the left side.',
   tapeTracks: 'The four colours that tape can have.',
-  heads: 'The same for heads that can wear glasses, without ears or tufts and with them. The last also wear nothing.',
+  heads: 'The same for heads with ears or a tuft.',
   high: 'From this eared head on, the eyes stay below the ears.',
   steps: 'Stepping in from the left, for the first 10 columns, without ears or tufts and with them.',
-  cuts: 'Under an accessory.',
+  cutHalves: 'The same for hair under a hat, around tape, and with a dye.',
+  cuts: 'Under a hat, around tape, and with a dye. Peeks with two stars or more have every fifth.',
   looks: 'Eyes, gap, cheeks and mouth, for each choice of eyes.',
   names: 'What a Peek can wear.',
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
   ninja: 'The one that covers all but the eyes.',
   dyes: 'The dyes for hair.',
-  dyeOf: 'The dyes of each colour pair, as positions in that list. There are four, and one more if the first is white.',
+  firstClassic: 'The first of the colour pairs that everything comes in.',
+  dyeOf: 'The dyes of each of those pairs, as positions in that list. There are four, and one more if the first is white.',
   dyed: 'How hair is dyed, and how many patterns there are for each haircut.',
   marks: 'Tears, stickers and mufflers.',
   sets: 'How many sets of designs there are.',
@@ -321,16 +320,17 @@ const notFaces = (key) => key !== 'faces'; // the web package adds them up itsel
 // written out. The rules are in js/src, and this checks that each of them really gives what is in the design.
 
 // Colour pairs: every hair with its faces. The faces with warm cheeks come first.
-const warm = (face) => COLOURS.some((c) => c[1] === face && !isDark(c) && c[3] === light(['000000', 'ffdac6'])[3]);
+const warm = (face) => COLOURS.some((c) => c[1] === face && !isDark(c) && c[3] === 'ff6b8e');
 const faces = [...new Set(COLOURS.map((c) => c[1]))].sort((a, b) => warm(b) - warm(a));
 const hairs = [];
 for (const c of COLOURS) {
   if (!same(c, (isDark(c) ? dark : light)(c))) throw new Error(`js/src/colours.ts does not make the colours of ${c}`);
-  if (hairs.at(-1)?.hair !== c[0]) hairs.push({ hair: c[0], isDark: isDark(c), faces: [] });
+  if (hairs.at(-1)?.hair !== c[0] || hairs.at(-1).faces.includes(faces.indexOf(c[1]))) hairs.push({ hair: c[0], isDark: isDark(c), faces: [] });
   hairs.at(-1).faces.push(faces.indexOf(c[1]));
 }
 if (faces.length > 32) throw new Error('js/src/colours.ts can read 32 faces'); // after that come small letters
-const hairOf = hairs.flatMap((h, i) => h.faces.map(() => i));
+/** For each pair, the first place that its hair has in that list. */
+const hairOf = hairs.flatMap((h) => h.faces.map(() => hairs.findIndex((other) => other.hair === h.hair && other.isDark === h.isDark)));
 
 /** A colour that js/src/colours.ts has a letter for, or the colour itself. */
 const short = (colour) => ({ [WHITE]: 'W', [BLACK]: 'K', [GOLD]: 'G' })[colour] ?? colour;
@@ -367,17 +367,6 @@ function ruleOf(colours, variant) {
 /** The rules of every letter, with a slash between variants if they are not all the same. */
 const rulesOf = ({ letters }) =>
   letters.map((variants) => [...new Set(variants.map(ruleOf))].length > 1 ? variants.map(ruleOf).join('/') : ruleOf(variants[0], 0)).join(' ');
-
-/** A haircut comes in up to three heights, and is written once. Plain heads are haircuts too. */
-const moved = (shape, by) => shape.replace(/./g, (row) => Number(row) + by);
-const [ownHaircuts, twoWayHaircuts] = SHAPES.haircutLines;
-const atHeights = (all) =>
-  [...new Set(all.flatMap((shape) => [-1, 0, 1].map((by) => moved(shape, by))))].filter((shape) => Math.max(...shape.slice(1, 11)) < 8);
-const bothWays = twoWayHaircuts.flatMap((shape) => [shape, [...shape].reverse().join('')]);
-const [plainHeads, earedHeads] = SHAPES.heads;
-if (!same([...atHeights(ownHaircuts), ...atHeights(bothWays)], SHAPES.haircuts) || !same(ownHaircuts.slice(0, plainHeads.length), plainHeads)) {
-  throw new Error('js/src/draw.ts does not make these haircuts');
-}
 
 /** Looks in a row that differ only in the mouth are written once, with all their mouths. */
 const grouped = (all) => {
@@ -425,8 +414,8 @@ const packedMark = (mark) => {
   if (places.some((n) => n < 0 || n > 15)) throw new Error('js/src/marks.ts reads one digit for each of these');
   const picture = mark.picture.join('/').replace(/[A-C]/g, (letter) => letter.charCodeAt(0) - 60);
   const fields = [mark.name, places.map((n) => n.toString(16)).join('') + mark.sides, picture, grouped(mark.looks), rulesOf(mark)];
-  if (fields.some((field) => field.includes('_'))) throw new Error('js/src/marks.ts splits these at every underscore');
-  return fields.join('_');
+  if (fields.some((field) => field.includes('&'))) throw new Error('js/src/marks.ts splits these at every &');
+  return fields.join('&');
 };
 const list = (items, per = 1) => `[\n${lines(items, per, '  ')}]`;
 /** Strings of the same length as one string. */
@@ -442,13 +431,11 @@ writeFileSync(
     js('How many of those that are.', `WARM_FACES = ${faces.filter(warm).length}`),
     js('Every hair colour with its faces: one character each, counting from the character A. A dash is for dark faces.', `HAIRS =\n  ${quote(hairs.map((h) => h.hair + (h.isDark ? '-' : '') + String.fromCharCode(...h.faces.map((face) => 65 + face))).join(''))}`),
     js('The colours of small things, six digits each.', `ACCENTS = ${quote(ACCENTS.join(''))}`),
-    js(`${ABOUT.haircuts}\n * Each also comes one row higher and one row lower, if there is room and it is not here already.`, `HAIRCUT_SHAPES =\n${joined(ownHaircuts)}`),
-    js('More haircuts. Each of these also comes mirrored, and then at those heights.', `TWO_WAY_HAIRCUT_SHAPES =\n${joined(twoWayHaircuts)}`),
-    js('How many of the first ones, from the start, are also for heads that can wear glasses.', `PLAIN_HEADS = ${plainHeads.length}`),
-    js('The same for heads with ears or a tuft, with glasses or without.', `EARED_HEADS =\n${joined(earedHeads)}`),
+    js(ABOUT.halves, `HALVES =\n${joined(SHAPES.halves, 12)}`),
+    js(ABOUT.heads, `EARED_HEADS =\n${joined(SHAPES.heads[1])}`),
     js(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
     js(ABOUT.steps, `STEP_SHAPES = ${list(steps.map((l) => quote(l.join(''))))}`),
-    js(ABOUT.cuts, `CUTS =\n${joined(SHAPES.cuts)}`),
+    js(ABOUT.cutHalves, `CUT_HALVES = ${quote(SHAPES.cutHalves.join(''))}`),
     js(`${ABOUT.looks}\n * Ones that differ only in the mouth are together: the digits after the third are all mouths.`, `LOOKS = ${list(lookGroups.map(quote))}`),
     js(ABOUT.names, `ACCESSORY_NAMES = ${list(accessories.map((a) => quote(a.name)), 6)}`),
     js('One character for each of them: how many variants it has.', `VARIANTS =\n  ${quote(characters(accessories.map((a) => a.variants.length)))}`),
@@ -457,12 +444,13 @@ writeFileSync(
     js('For each, the rules that give its colours, with a comma between them. See colours.ts.', `COLOUR_RULES =\n${accessories.map((a, i) => `  ${quote((i ? ',' : '') + rulesOf(a))}`).join(' +\n')}`),
     js(ABOUT.ninja, `NINJA = ${ninja}`),
     js(ABOUT.dyes, `DYES = ${quote(DYES.join(' '))}`),
+    js(ABOUT.firstClassic, `FIRST_CLASSIC = ${FIRST_CLASSIC}`),
     js(ABOUT.dyeOf, `DYE_OF =\n  ${quote(DYE_OF.join(' '))}`),
     js(ABOUT.dyed, `DYED = [${DYED.map((d) => d.patterns).join(', ')}]`),
     js('What those are called, and then what the kinds of tape are called.', `DYED_NAMES = ${list([...DYED, ...TAPES].map((d) => quote(d.name)), 4)}`),
     js('Tape on the left side of the hair, like PICTURES.', `TAPES = ${quote(TAPES.map(packedTape).join(' '))}`),
     js(`${ABOUT.tapeTracks} A rule for each, like COLOUR_RULES.`, `TAPE_RULES =\n  ${quote(tape.map((colours) => ruleOf(colours, 0)).join('/'))}`),
-    js(`${ABOUT.marks} In each are, with an underscore between them: the name;\n * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, the lowest\n * and the highest row and if it needs a head with only hair, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are.`, `MARKS = ${list(marks.map((m) => quote(packedMark(m))))}`),
+    js(`${ABOUT.marks} In each are, with an & between them: the name;\n * one digit each in base 16 for the eyes part, the column, if it follows the eyes, one more than the row, the lowest\n * and the highest row and if it needs a head with only hair, and then the sides; the picture, like PICTURES; the looks, like LOOKS; and the rules for the colours, like COLOUR_RULES. SPEC.md says what these are.`, `MARKS = ${list(marks.map((m) => quote(packedMark(m))))}`),
     js(ABOUT.sets, `NEWEST_SET = ${SETS.length}`),
     js(ABOUT.usual, `DEFAULT_SET = ${DEFAULT_SET}`),
     js(ABOUT.count, `PEEK_COUNT = ${peeks}`),
@@ -510,8 +498,7 @@ writeFileSync(
     rust(ABOUT.salt, `pub(crate) const SALT: &str = "${SALT}"`),
     rust('Hair, face, ink, cheek and tongue of every pair.', `pub(crate) static COLOURS: [[u32; 5]; ${COLOURS.length}] = ${array(COLOURS.map((r) => `[${r.map(hex).join(', ')}]`))}`),
     rust(ABOUT.haircuts, `pub(crate) static HAIRCUTS: [&[u8; 12]; ${SHAPES.haircuts.length}] = ${shapesIn(SHAPES.haircuts)}`),
-    rust(ABOUT.mufflerHaircuts, `pub(crate) static MUFFLER_HAIRCUTS: [&[u8; 12]; ${SHAPES.mufflerHaircuts.length}] = ${shapesIn(SHAPES.mufflerHaircuts)}`),
-    rust(ABOUT.heads, `pub(crate) static HEAD_SHAPES: [&[&[u8; 12]]; 2] = ${pairOfLists(SHAPES.heads)}`),
+    rust(ABOUT.heads, `pub(crate) static EARED_HEADS: [&[u8; 12]; ${SHAPES.heads[1].length}] = ${shapesIn(SHAPES.heads[1])}`),
     rust(ABOUT.high, `pub(crate) const FIRST_HIGH_HEAD: usize = ${SHAPES.firstHighHead}`),
     rust(ABOUT.steps, `pub(crate) static STEP_SHAPES: [&[&[u8; 10]]; 2] = ${pairOfLists(steps)}`),
     rust(ABOUT.cuts, `pub(crate) static CUTS: [&[u8; 12]; ${SHAPES.cuts.length}] = ${shapesIn(SHAPES.cuts)}`),
@@ -522,11 +509,12 @@ writeFileSync(
     }).join('')}]`),
     rust(ABOUT.ninja, `pub(crate) const NINJA: usize = ${ninja}`),
     rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
-    rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs)}",\n    },\n`).join('')}]`),
+    rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs).replaceAll('\\', '\\\\')}",\n    },\n`).join('')}]`),
     rust(ABOUT.dyes, `pub(crate) static DYES: [u32; ${DYES.length}] = [${DYES.map(hex).join(', ')}]`),
+    rust(ABOUT.firstClassic, `pub(crate) const FIRST_CLASSIC: usize = ${FIRST_CLASSIC}`),
     rust(ABOUT.dyeOf, `pub(crate) static DYE_OF: [&[usize]; ${DYE_OF.length}] = ${array(DYE_OF.map((l) => `&[${[...l].join(', ')}]`), 6)}`),
     rust(ABOUT.dyed, `pub(crate) static DYED: [(&str, usize); ${DYED.length}] = [${DYED.map((d) => `("${d.name}", ${d.patterns})`).join(', ')}]`),
-    rust(ABOUT.tapes, `pub(crate) static TAPES: [Tape; ${TAPES.length}] = [\n${TAPES.map((t) => `    Tape {\n        name: "${t.name}",\n        colours: ${lettersOf(t)},\n        picture: &[${t.picture.map((r) => `b"${r}"`).join(', ')}],\n        haircuts: &[\n${lines(t.haircuts.map((s) => `b"${s}"`), 6, '            ')}        ],\n    },\n`).join('')}]`),
+    rust(ABOUT.tapes, `pub(crate) static TAPES: [Tape; ${TAPES.length}] = [\n${TAPES.map((t) => `    Tape {\n        name: "${t.name}",\n        colours: ${lettersOf(t)},\n        picture: &[${t.picture.map((r) => `b"${r}"`).join(', ')}],\n    },\n`).join('')}]`),
     rust(`${ABOUT.tapeTracks} They are here twice, to start at any of them.`, `pub(crate) static TAPE_TRACKS: [usize; 8] = [${[...tapeTracks, ...tapeTracks].join(', ')}]`),
     rust(ABOUT.marks, `pub(crate) static MARKS: [Mark; ${marks.length}] = [\n${marks.map((m) => `    Mark {\n        name: "${m.name}",\n        eyes: ${m.eyes},\n        hair: ${!!m.hair},\n        column: ${m.column},\n        follows: ${m.follows},\n        row: ${m.row},\n        lowest: ${m.lowest},\n        highest: ${m.highest},\n        sides: &[${[...m.sides].join(', ')}],\n        picture: &[${m.picture.map((r) => `b"${r}"`).join(', ')}],\n        looks: &[\n${lines(m.looks.map((k) => `[${k.join(', ')}]`), 6, '            ')}        ],\n        variants: &[${m.variants.map((v) => `&[${v.join(', ')}]`).join(', ')}],\n    },\n`).join('')}]`),
     rust(ABOUT.sets, `pub(crate) const NEWEST_SET: u32 = ${SETS.length}`),
@@ -549,12 +537,11 @@ writeFileSync(
     '# Written by design/settle.mjs. Do not change it by hand.\n# fmt: off\nfrom __future__ import annotations\n',
     python(ABOUT.salt, `SALT = ${double(SALT)}`),
     python('Hair, face, ink, cheek and tongue of every pair.', `COLOURS = ${tupled(COLOURS.map((r) => tuple(r.map(hex))))}`),
-    python(ABOUT.haircuts, `HAIRCUTS = ${tupled(SHAPES.haircuts.map(double), 6)}`),
-    python(ABOUT.mufflerHaircuts, `MUFFLER_HAIRCUTS = ${tupled(SHAPES.mufflerHaircuts.map(double), 6)}`),
-    python(ABOUT.heads, `HEAD_SHAPES = ${tupled(SHAPES.heads.map((l) => `(\n${lines(l.map(double), 6, '        ')}    )`))}`),
+    python(ABOUT.halves, `HALVES = ${tupled(SHAPES.halves.map(double), 10)}`),
+    python(ABOUT.heads, `EARED_HEADS = ${tupled(SHAPES.heads[1].map(double), 6)}`),
     python(ABOUT.high, `FIRST_HIGH_HEAD = ${SHAPES.firstHighHead}`),
     python(ABOUT.steps, `STEP_SHAPES = ${tupled(steps.map((l) => tuple(l.map(double))))}`),
-    python(ABOUT.cuts, `CUTS = ${tupled(SHAPES.cuts.map(double), 6)}`),
+    python(ABOUT.cutHalves, `CUT_HALVES = ${tupled(SHAPES.cutHalves.map(double), 10)}`),
     python(ABOUT.looks, `LOOKS = (\n${LOOKS.map((l) => `    (\n${lines(l.map(tuple), 8, '        ')}    ),\n`).join('')})`),
     python(
       `${ABOUT.accessories}\n# The name, what it goes over (1 the eyes, with a crooked smile below, 2 the eyes, 3 one eye), the picture, the one for\n# stepping in, and for each variant the tracks of its letters.`,
@@ -566,9 +553,10 @@ writeFileSync(
     python(ABOUT.ninja, `NINJA = ${ninja}`),
     python('The colours of accessories: one for everyone, or one per pair.', `TRACKS: tuple[tuple[int, ...], ...] = ${tupled(allTracks.map(([colours, pairs]) => tuple((pairs.length ? pairs.map((i) => colours[i]) : colours).map(hex))))}`),
     python(ABOUT.dyes, `DYES = ${tuple(DYES.map(hex))}`),
+    python(ABOUT.firstClassic, `FIRST_CLASSIC = ${FIRST_CLASSIC}`),
     python(ABOUT.dyeOf, `DYE_OF = ${tupled(DYE_OF.map((l) => tuple([...l])), 6)}`),
     python(ABOUT.dyed, `DYED = ${tuple(DYED.map((d) => tuple([double(d.name), d.patterns])))}`),
-    python(ABOUT.tapes, `TAPES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (\n${TAPES.map((t) => `    (\n        "${t.name}",\n        ${tuple(t.picture.map(double))},\n        (\n${lines(t.haircuts.map(double), 6, '            ')}        ),\n    ),\n`).join('')})`),
+    python(ABOUT.tapes, `TAPES: tuple[tuple[str, tuple[str, ...]], ...] = ${tupled(TAPES.map((t) => tuple([double(t.name), tuple(t.picture.map(double))])))}`),
     python(ABOUT.tapeTracks, `TAPE_TRACKS = ${tuple(tapeTracks)}`),
     python(
       `${ABOUT.marks} The name, the eyes part, if it needs a head with only hair, the column, if it follows the eyes, the row, the lowest and\n# the highest row, the sides, the picture, the looks, and for each variant the tracks of its letters. SPEC.md says what these are.`,

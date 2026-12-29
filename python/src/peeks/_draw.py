@@ -10,15 +10,38 @@ from ._marks import Chosen, choose_mark, count_marks
 
 GRID = 12
 
+
+def _joined(halves: Sequence[str]) -> tuple[str, ...]:
+    """Every left half with every mirrored one that ends within a row of it in the middle."""
+    return tuple(left + right[::-1] for left in halves for right in halves if abs(int(left[5]) - int(right[5])) < 2)
+
+
+HAIRCUTS = _joined(_t.HALVES)
+# Under a hat, around tape and with a dye. The second list is for Peeks with two stars or more: every fifth one.
+CUTS = (_joined(_t.CUT_HALVES), _joined(_t.CUT_HALVES)[::5])
 # The haircuts with room below them for Boom, and for UwU or a cat mouth.
-_FOR_BOOM = tuple(shape for shape in _t.HAIRCUTS if max(shape[3:9]) < "7")
-_FOR_CATS = tuple(shape for shape in _t.HAIRCUTS if max(shape[1:11]) < "7")
-# The ones that can be dyed, also with enough hair in every column.
-_FOR_DYE = tuple(shape for shape in _FOR_CATS if min(shape) > "2")
-_HAIRCUTS = (_t.HAIRCUTS, _t.HAIRCUTS, _FOR_BOOM, _FOR_CATS)
-# Without an accessory, ordinary eyes with a cat mouth have a block of their own.
-_CAT_LOOKS = tuple(look for look in _t.LOOKS[0] if look[3] > 4)
-_FLAT_LOOKS = (tuple(look for look in _t.LOOKS[0] if look[3] < 5), *_t.LOOKS[1:])
+_FOR_BOOM = tuple(shape for shape in HAIRCUTS if max(shape[3:9]) < "7")
+_FOR_CATS = tuple(shape for shape in HAIRCUTS if max(shape[1:11]) < "7")
+_HAIRCUTS = (HAIRCUTS, HAIRCUTS, _FOR_BOOM, _FOR_CATS)
+# The ones that leave room for any eyes above a muffler.
+_FOR_MUFFLERS = tuple(shape for shape in HAIRCUTS if max(shape[1:11]) < "6" and max(shape) < "7")
+# The heads that can wear glasses, with only hair, and with ears or a tuft. The last also wear nothing.
+_HEADS = (tuple(shape for shape in HAIRCUTS if max(shape) < "7"), _t.EARED_HEADS)
+# For each kind of tape, the cuts with hair below all of it.
+_TAPED = tuple(
+    tuple(
+        tuple(
+            shape
+            for shape in cuts
+            if all(int(shape[x]) > y + 1 for y, row in enumerate(picture) for x, letter in enumerate(row) if letter != ".")
+        )
+        for cuts in CUTS
+    )
+    for _, picture in _t.TAPES
+)
+# With only hair, ordinary eyes with a cat mouth have blocks of their own.
+_CAT_LOOKS = tuple(tuple(look for look in looks if look[3] > 4) for looks in _t.LOOKS)
+_FLAT_LOOKS = (*(tuple(look for look in looks if look[3] < 5) for looks in _t.LOOKS[:2]), *_t.LOOKS[2:])
 # The looks that fit when stepping in, where two columns are outside the picture.
 _NEAR_LOOKS = tuple(tuple(look for look in looks if look[1] > 0) for looks in _t.LOOKS)
 # Only the eyes of a ninja show, so one of each wink is enough.
@@ -39,6 +62,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     pose, _, head, sort = block.parts
     accessory = block.accessory
     stepping = pose == 3
+    few = block.stars > 1
     cells = bytearray(GRID * GRID)
     n = face
 
@@ -56,7 +80,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     pair += block.first_pair
     over = _t.ACCESSORIES[accessory][1] if accessory >= 0 else 0
     if over:
-        shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _t.HEAD_SHAPES)[head]
+        shapes: Sequence[str] = (_t.STEP_SHAPES if stepping else _HEADS)[head]
         _body(cells, shapes[digit(len(shapes))].replace("7", "6"))
         variants = _t.ACCESSORIES[accessory][4]
         own = variants[digit(len(variants))]
@@ -71,7 +95,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             _mirror(cells)
     elif accessory >= 0:
         ninja = accessory == _t.NINJA
-        _body(cells, _t.CUTS[0 if ninja else digit(len(_t.CUTS))])
+        _body(cells, CUTS[few][0 if ninja else digit(len(CUTS[few]))])
         variants = _t.ACCESSORIES[accessory][4]
         own = variants[digit(len(variants))]
         if choices:
@@ -106,7 +130,8 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     else:
         cat = accessory == CAT_MOUTH
         if accessory <= TAPED_HAIR:
-            _, picture, shapes = _t.TAPES[TAPED_HAIR - accessory]
+            _, picture = _t.TAPES[TAPED_HAIR - accessory]
+            shapes = _TAPED[TAPED_HAIR - accessory][few]
             mirrored, start = digit(2), digit(4)
             own = tuple(_t.TAPE_TRACKS[(start + i) % 4] for i in range(len({*"".join(picture)} - {"."})))
             top, least = _body(cells, shapes[digit(len(shapes))]), 0
@@ -117,33 +142,33 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
         elif accessory <= DYED_HAIR:
             way = DYED_HAIR - accessory
             pattern = digit(_t.DYED[way][1])
-            shapes = _t.CUTS if choices else _FOR_DYE
+            shapes = CUTS[few]
             # A row higher, there is room for any eyes above a muffler.
             top, least = _body(cells, shapes[digit(len(shapes))], -1 if sort > 5 else 0), 0
             which = digit(4)
             dyed = _dyed(way, pattern, top)
             _put(cells, dyed, 5)
-            dyes = _t.DYE_OF[pair]
+            dyes = _t.DYE_OF[pair - _t.FIRST_CLASSIC]
             # White comes first, and would vanish into a white page at the edge.
             if dyes[0] == 0 and any(i % GRID in (0, 11) for i in dyed):
                 which += 1
             dye = [_t.DYES[dyes[which]]]
         elif head:
-            i = digit(len(_t.HEAD_SHAPES[1]))
+            i = digit(len(_t.EARED_HEADS))
             down = digit(2 if choices else 3)
-            top = _body(cells, _t.HEAD_SHAPES[1][i], down - 1)
+            top = _body(cells, _t.EARED_HEADS[i], down - 1)
             least = 0 if i < _t.FIRST_HIGH_HEAD else down + 4
         else:
-            if sort > 5:
-                haircuts = _t.MUFFLER_HAIRCUTS
+            if choices:
+                haircuts = _FOR_MUFFLERS if sort > 5 else CUTS[few]
             else:
-                haircuts = _FOR_DYE if choices else _FOR_CATS if cat else _HAIRCUTS[sort]
+                haircuts = _FOR_CATS if cat else _HAIRCUTS[sort]
             top, least = _body(cells, haircuts[digit(len(haircuts))]), 0
         if choices:
             chosen = choose_mark(sort, digit(choices))
             look = chosen.look
         else:
-            looks = _t.LOOKS[sort] if head else _CAT_LOOKS if cat else _FLAT_LOOKS[sort]
+            looks = _t.LOOKS[sort] if head else (_CAT_LOOKS if cat else _FLAT_LOOKS)[sort]
             look = looks[digit(len(looks))]
         eyes, gap, cheeks, mouth = look
         a, b = 2 + gap, 9 - gap
