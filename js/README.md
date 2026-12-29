@@ -19,7 +19,7 @@ Or install nothing, and load it from a CDN:
 ```html
 <div id="face"></div>
 <script type="module">
-  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.1.0/+esm';
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.2.0/+esm';
   document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
 </script>
 ```

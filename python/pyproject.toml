@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "peeks"
-version = "0.1.0"
+version = "0.2.0"
 description = "A little pixel face for every person, made from their email or user id. The same on the web, in Rust and in Python."
 readme = "README.md"
 license = "MIT OR Apache-2.0"

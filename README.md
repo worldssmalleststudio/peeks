@@ -37,7 +37,7 @@ Or install nothing, and load it from a CDN:
 ```html
 <div id="face"></div>
 <script type="module">
-  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.1.0/+esm';
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.2.0/+esm';
   document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
 </script>
 ```
@@ -212,9 +212,9 @@ set and refuses to draw them. So if several apps share the saved numbers, first 
 
 ### The sets so far
 
-There is one set now, and you get it when you do not say which. Before it there was only the test version 0.1.0. **Numbers that
-an app saved from 0.1.0 draw another face now**, so make them again from the email or id. From here on, that does not happen
-again.
+There is one set now, and you get it when you do not say which. Before it there was only the test version 0.1.0. **In 0.2.0
+every face changed once.** Numbers that an app saved from 0.1.0 draw another face now, so make them again from the email or id.
+From 0.2.0 on, faces stay as they are: a set that is out never changes.
 
 When there is a second set, this is how to ask for the designs of set 1:
 
