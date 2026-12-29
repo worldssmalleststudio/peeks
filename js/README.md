@@ -24,8 +24,7 @@ Or install nothing, and load it from a CDN:
 </script>
 ```
 
-The script tag needs `type="module"`. Keep the version in the link, so an update cannot change your page. jsDelivr, unpkg and
-esm.sh all work.
+Keep the version in the link, so an update cannot change your page. jsDelivr, unpkg and esm.sh all work.
 
 No dependencies, and no DOM needed, so it runs in browsers, on servers and at the edge. ES modules with types. With gzip a
 number and its SVG take 8.9 KB, and what you do not import is left out.
@@ -44,7 +43,7 @@ number and its SVG take 8.9 KB, and what you do not import is left out.
 | `RANKS`, `rankOf(number)`, `starsOf(number)` | The ranks: `{ name, chance, room }`. Which one a Peek has, and its stars. |
 | `partsOf(number)` | Its `{ pose, wear, head, eyes }`. |
 | `wears(number)` | What it wears, like `'crown'`, or how its hair is dyed or taped. If neither, the same as `onFace`. |
-| `onFace(number)` | Its tears, sticker or muffler, like `'big tear'`, or `null`. See the list below. |
+| `onFace(number)` | Its tears, sticker or muffler, like `'big tear'`, or `null`. |
 | `POSES`, `WEAR`, `HEADS`, `EYES` | All the choices for each part: `{ name, chance, stars }`. |
 | `peekEdge(number)` | The edge it comes in from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
 | `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
@@ -89,8 +88,8 @@ import { isPeekNumber } from '@worldssmalleststudio/peeks';
 {isPeekNumber(user.peek) ? <Peek number={user.peek} /> : <Initials user={user} />}
 ```
 
-In a list, `motion="hop"` leaves out the sliding in. Set `hop` while a mouse points at the row, and the Peek hops then. A tap
-on a phone does not count here. Each row is a component of its own, because it has state:
+In a list, `motion="hop"` leaves out the sliding in. Set `hop` while a mouse points at the row, and the Peek hops then.
+Each row is a component of its own, because it has state:
 
 ```jsx
 function Row({ user }) {
@@ -118,8 +117,7 @@ motion.change(other); // ducks, and comes back as the other one
 - `peekMotion(number, show)` does the same for your own drawing: it calls `show(number, offset)` for every new frame, and
   `peekFrame(number, offset, size)` gives the pixels.
 - `peekMovingSvg(number, { size, title })` is an SVG that slides in once by itself, also inside an `<img>`. It has a `<style>`
-  tag, which a strict content security policy blocks when the SVG is part of the page. Then it stands still. In an `<img>` it
-  still moves.
+  tag, which a strict content security policy blocks when the SVG is part of the page. Then it stands still.
 
 Nothing runs while nothing moves. People who prefer reduced motion see the finished Peek at once.
 
@@ -147,4 +145,4 @@ Two people can get the same Peek, so your app has to look in its own database.
 
 ## Licence
 
-MIT or Apache-2.0, whichever you prefer.
+MIT or Apache-2.0.
