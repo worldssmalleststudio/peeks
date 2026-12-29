@@ -1,7 +1,7 @@
 /* Peeks docs. Every face, number and chance here comes from the real package in peeks.bundle.js. */
 (() => {
 'use strict';
-const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, pairsOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
+const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
 const { CDN, IDS, INSTALL, MATCH, View, calm, copy, fmt, moving, onSeen, paintCode, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
@@ -58,7 +58,7 @@ const scheduleSlice = (fn) => requestAnimationFrame(fn);
 scheduleIdle(() => {
   const c = make('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(new ImageData(peekPixels(MIA, 48), 48), 0, 0); $('favicon').href = c.toDataURL();
 }, 400);
-const NUMBERS = { room: fmt(IDS), count: fmt(PEEK_COUNT), commons: fmt(Math.round(RANKS[0].room / RANKS[0].chance / 1000)) + ' million', classic: Math.min(...[0, PEEK_COUNT - 1].map((n) => pairsOf(n).length)), pairs: PAIRS.length, dark: PAIRS.length - LIGHT };
+const NUMBERS = { room: fmt(IDS), count: fmt(PEEK_COUNT), commons: fmt(Math.round(RANKS[0].room / RANKS[0].chance / 1000)) + ' million', faces: fmt(PEEK_COUNT / PAIRS.length), pairs: PAIRS.length, dark: PAIRS.length - LIGHT };
 all('[data-n]').forEach((e) => { e.textContent = NUMBERS[e.dataset.n]; });
 all('[data-ids]').forEach((e) => {
   const frag = document.createDocumentFragment();
@@ -884,6 +884,7 @@ function choose(l, from) {
   }
 }
 choose(lang); pick(picked);
+{ const box = $('pair-grid'), top = (el) => el.getBoundingClientRect().top; box.scrollTop += top(swatches[picked]) - top(box) - 140; }
 
 /* ---------- where you are ---------- */
 

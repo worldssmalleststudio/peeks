@@ -1,7 +1,7 @@
 /* Peeks site. Every face, number, rank and colour comes from the real npm package, in peeks.bundle.js (loaded before this file). */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, pairsOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
 const { IDS, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
@@ -91,7 +91,7 @@ wallEl.append(wallCv);
 const wallCx = wallCv.getContext('2d');
 const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
 
-let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 16;
+let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 28;
 let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
 let wallSeen = false, wallNear = false, wallDirty = false;
 
@@ -120,7 +120,7 @@ function wallMeasure() {
     if (x + sz > maxRight) maxRight = x + sz;
     if (y + sz > maxBot) maxBot = y + sz;
   }
-  wallCols = cols || 16;
+  wallCols = cols || 28;
   const changed = maxRight !== wallW || maxBot !== wallH || ox !== wallOriginX;
   wallOriginX = ox; wallW = maxRight; wallH = maxBot;
   if (changed && wallW > 0 && wallH > 0) {
@@ -634,7 +634,7 @@ function show(count) {
 function someone(t, avoid) {
   let n, sort, g = 0;
   do {
-    do n = peekNumberFromId(show(ID_ROOM)); while (rankOf(n) !== t);
+    do n = peekNumberFromId(show(IDS)); while (rankOf(n) !== t);
     const k = kindOf(n); sort = k.p + '/' + k.wears + '/' + k.h;
   } while (avoid && avoid.has(sort) && g++ < 12);
   if (avoid) avoid.add(sort);
@@ -678,10 +678,10 @@ onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.
 
 /* The four parts. One plain face, and next to it one for every other choice. */
 const ROLLS = [
-  ['Which way in', POSES, [4001703, 313778971, 318694253, 670006522]],
-  ['Wearing', WEAR, [4001703, 78279350, 440736667]],
-  ['Head', HEADS, [4001703, 42129644, 321127335, 187541209]],
-  ['Eyes', EYES, [4001703, 36072276, 669551894, 320528649, 529845248, 532375408, 301824030, 308725356, 385957348]],
+  ['Which way in', POSES, [9123484, 312770950, 317419862, 1058046427]],
+  ['Wearing', WEAR, [9123484, 83901503, 702798073]],
+  ['Head', HEADS, [9123484, 43317844, 429407354, 185025838]],
+  ['Eyes', EYES, [9123484, 35467096, 1057593444, 320163599, 823168781, 825542249, 300332417, 309007706, 532813218]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
   const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', faces.length);
@@ -701,7 +701,7 @@ const rollTiles = ROLLS.map(([title, list, faces]) => {
 function drawRolls() {
   const mine = kindOf(N), pair = pairOf(N), hit = [mine.p, mine.w, mine.h, mine.e];
   rollTiles.forEach((items, r) => items.forEach((it, i) => {
-    it.v.set(pairsOf(it.face).includes(pair) ? withPair(it.face, pair) : it.face);
+    it.v.set(withPair(it.face, pair));
     it.el.classList.toggle('yours', i === hit[r]);
   }));
 }
@@ -959,7 +959,7 @@ function footRow() {
   $('foot-row').textContent = ''; $('foot-row').style.setProperty('--cols', cols);
   footViews = FOOT.slice(0, cols).map((name) => {
     const c = tile(), v = new View(c), n = peekNumber(name); if (footSeen) v.set(n); else v.hide(n);
-    c.addEventListener('pointerenter', () => v.hop()); c.addEventListener('click', () => v.duck(peekNumberFromId(show(ID_ROOM))));
+    c.addEventListener('pointerenter', () => v.hop()); c.addEventListener('click', () => v.duck(peekNumberFromId(show(IDS))));
     $('foot-row').append(c); return v;
   });
 }
