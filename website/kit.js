@@ -158,21 +158,34 @@ function onSeen(el, fn, margin = '0px') {
 /* ---------- installing ---------- */
 
 const INSTALL = { cargo: 'cargo add peeks', npm: 'npm install @worldssmalleststudio/peeks', pip: 'pip install peeks' };
+/* The same page without installing. The two READMEs for the web have it too, and js/test/docs.test.js compares them. */
+const VERSION = '0.1.0'; /* the newest one on npm */
+const CDN = `<div id="face"></div>
+<script type="module">
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@${VERSION}/+esm';
+  document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
+</script>`;
 
 /* ---------- code ---------- */
 
-const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<!:)\b(use|let|import|from|const|await|lambda|export|assert|for|in|fn|def|function|return|if|else|as)\b|(\b\d+\b)/g;
+/* A word right after a colon, as in Peek::from, is no keyword: the colon is matched with it, and it stays plain. Not with a
+   lookbehind: Safari before 16.4 cannot read one, and then nothing in this file runs. */
+const CODE_RE = /(\/\/[^\n]*|# [^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(:?\b(?:use|let|import|from|const|await|lambda|export|assert|for|in|fn|def|function|return|if|else|as)\b)|(\b\d+\b)/g;
 function paintCode(el, text) {
+  try { el.replaceChildren(coloured(text)); } catch { el.textContent = text; }
+}
+function coloured(text) {
   const frag = document.createDocumentFragment();
   CODE_RE.lastIndex = 0;
   let at = 0, m;
   while ((m = CODE_RE.exec(text))) {
+    if (m[3] && m[3][0] === ':') continue;
     if (m.index > at) frag.append(text.slice(at, m.index));
     const s = document.createElement('span'); s.className = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'd'; s.textContent = m[0];
     frag.append(s); at = CODE_RE.lastIndex;
   }
   if (at < text.length) frag.append(text.slice(at));
-  el.replaceChildren(frag);
+  return frag;
 }
 async function copy(btn, text) {
   let ok = true;
@@ -188,5 +201,42 @@ async function copy(btn, text) {
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { label.textContent = btn.dataset.label; use.setAttribute('href', btn.dataset.icon); $('toast').textContent = ''; }, 1400);
 }
-return { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+
+/* ---------- the star button ---------- */
+
+/* How many stars, asked once an hour after the page has loaded. Under 10, or with no answer, the button has no number. */
+const STARS_KEY = 'peeks-stars', STARS_FROM = 10, HOUR = 3600e3;
+function showStars(n) {
+  if (n < STARS_FROM) return;
+  for (const a of document.querySelectorAll('.star')) {
+    const tag = a.querySelector('.star-n');
+    tag.textContent = fmt(n); tag.hidden = false;
+    a.setAttribute('aria-label', `Star Peeks on GitHub, ${fmt(n)} stars`);
+  }
+}
+function keptStars() {
+  try {
+    const { n, at } = JSON.parse(localStorage.getItem(STARS_KEY)), age = Date.now() - at;
+    return Number.isInteger(n) && age >= 0 && age < HOUR ? n : null;
+  } catch { return null; }
+}
+async function askStars() {
+  try {
+    const res = await fetch('https://api.github.com/repos/worldssmalleststudio/peeks');
+    if (!res.ok) return;
+    const n = (await res.json()).stargazers_count;
+    if (!Number.isInteger(n)) return;
+    showStars(n);
+    localStorage.setItem(STARS_KEY, JSON.stringify({ n, at: Date.now() }));
+  } catch { /* offline, blocked or no storage: the button is fine without a number */ }
+}
+try {
+  const kept = keptStars();
+  if (kept !== null) showStars(kept);
+  else if (document.readyState === 'complete') askStars();
+  else addEventListener('load', askStars, { once: true });
+} catch { /* the Peeks do not wait for a number */ }
+/* Safari on an iPhone shows :active looks only on a page that listens for touches. */
+document.addEventListener('touchstart', () => {}, { passive: true });
+return { CDN, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

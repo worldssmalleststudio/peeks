@@ -31,6 +31,19 @@ import { Peek } from '@worldssmalleststudio/peeks/react';
 <Peek name="mia@example.com" size={48} style={{ borderRadius: 8 }} motion />
 ```
 
+Or install nothing, and load it from a CDN:
+
+```html
+<div id="face"></div>
+<script type="module">
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.1.0/+esm';
+  document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
+</script>
+```
+
+The script tag needs `type="module"`. Keep the version in the link, so an update cannot change your page. jsDelivr, unpkg and
+esm.sh all work.
+
 More in [js/README.md](js/README.md).
 
 ## Rust

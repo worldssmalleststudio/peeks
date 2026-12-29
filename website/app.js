@@ -692,7 +692,7 @@ const rollTiles = ROLLS.map(([title, list, faces]) => {
   const items = list.filter((x) => x.chance).map((x, i) => {
     const el = document.createElement('div'); el.className = 'opt';
     const c = tile(), v = new View(c);
-    const b = document.createElement('b'); b.textContent = x.name;
+    const b = document.createElement('b'), words = document.createElement('span'); words.textContent = x.name; b.append(words);
     const s = document.createElement('span'); s.textContent = `${x.chance / 10}%`;
     el.append(c, b, s); row.append(el);
     return { el, v, face: faces[i] };

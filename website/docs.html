@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (location.pathname === '/docs.html') history.replaceState(null, '', '/docs' + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peeks docs: a pixel face for every user</title>
 <meta name="description" content="How to give every user a pixel avatar with Peeks, in Rust, JavaScript, React and Python. Install it, hand it a user id, and get back an SVG.">
 <meta name="theme-color" content="#F7F7F5">
-<link rel="canonical" href="https://peeks.worldssmalleststudio.com/docs.html">
+<link rel="canonical" href="https://peeks.worldssmalleststudio.com/docs">
 <meta property="og:site_name" content="Peeks">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://peeks.worldssmalleststudio.com/docs.html">
+<meta property="og:url" content="https://peeks.worldssmalleststudio.com/docs">
 <meta property="og:title" content="Peeks docs: a pixel face for every user">
 <meta property="og:description" content="How to give every user a pixel avatar with Peeks, in Rust, JavaScript, React and Python. Install it, hand it a user id, and get back an SVG.">
 <meta property="og:image" content="https://peeks.worldssmalleststudio.com/og.png">
@@ -30,7 +31,7 @@
  "name": "Peeks",
  "description": "A little pixel face for every person, made from their name, email or user id. The same in Rust, JavaScript and Python.",
  "url": "https://peeks.worldssmalleststudio.com/",
- "mainEntityOfPage": "https://peeks.worldssmalleststudio.com/docs.html",
+ "mainEntityOfPage": "https://peeks.worldssmalleststudio.com/docs",
  "image": "https://peeks.worldssmalleststudio.com/og.png",
  "codeRepository": "https://github.com/worldssmalleststudio/peeks",
  "programmingLanguage": [
@@ -73,15 +74,20 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 </svg>
 
+<!-- GitHub's own mark, from Primer Octicons -->
+<svg width="0" height="0" hidden aria-hidden="true"><symbol id="gh-mark" viewBox="0 0 24 24"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></symbol></svg>
+
 <header class="bar glass on">
-  <a class="logo" href="index.html"><canvas class="px" id="logo" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
+  <a class="logo" href="/"><canvas class="px" id="logo" width="12" height="12" aria-hidden="true"></canvas>Peeks</a>
   <span class="bar-rank">Docs</span>
-  <nav class="links" aria-label="Site"><a href="index.html">Home</a><a href="index.html#install">Install</a><a href="https://github.com/worldssmalleststudio/peeks">GitHub</a></nav>
+  <nav class="links" aria-label="Site"><a href="/">Home</a><a href="/#install">Install</a></nav>
+  <a class="star" href="https://github.com/worldssmalleststudio/peeks" aria-label="Star Peeks on GitHub"><svg class="gh" aria-hidden="true"><use href="#gh-mark"/></svg>Star<span class="star-n" hidden></span></a>
 </header>
 
 <div class="page">
   <nav class="toc" aria-label="On this page">
     <a href="#quick">Quick start</a>
+    <a href="#cdn">Without installing</a>
     <a href="#ways">Three ways in</a>
     <a href="#from-id">User ids</a>
     <a href="#of">Names and emails</a>
@@ -101,6 +107,13 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
         <div class="faces" data-ids="1 2 3 4 5 6 7 8"></div>
       </div>
       <div class="block" data-code="quick"></div>
+    </section>
+
+    <section class="wide" id="cdn">
+      <h2>Without installing</h2>
+      <p>On the web, Peeks also works straight from a CDN. Paste this into any HTML page. The script tag needs <code>type="module"</code>.</p>
+      <div class="block" data-code="cdn"></div>
+      <p class="after">Keep the version in the link, so an update cannot change your page. jsDelivr, unpkg and esm.sh all work.</p>
     </section>
 
     <section class="wide" id="ways">
@@ -279,11 +292,11 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
 <footer class="foot">
   <div class="foot-in">
     <a class="wss" href="https://worldssmalleststudio.com">
-      <svg viewBox="22 22 84 84" aria-hidden="true"><path d="M22 22H106V60H84V44H44V84H60V106H22Z" fill="#F4F4F2"/><path d="M68 68h38v38H68z" fill="#F5E027"/></svg>
+      <svg viewBox="0 0 84 84" fill="#F4F4F2" aria-hidden="true"><path d="M0 10.5A73.5 73.5 0 0 1 73.5 84H0Z"/><path d="M56.3 17.2A10.5 10.5 0 1 1 77.3 17.2A10.5 10.5 0 1 1 56.3 17.2Z"/></svg>
       World's Smallest Studio
     </a>
     <p><a href="https://github.com/worldssmalleststudio/peeks">Open source on GitHub</a>, MIT or Apache 2.0</p>
-    <a class="back" href="index.html">Type a name</a>
+    <a class="back" href="/">Type a name</a>
   </div>
 </footer>
 <div class="sr" role="status" id="toast"></div>
