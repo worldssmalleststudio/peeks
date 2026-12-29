@@ -3,7 +3,7 @@ const PeeksKit = (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, SLIDE_MS, SLIDE_MS_PER_PIXEL, SLIDE_OVERSHOOT, pairOf, peekEdge, peekPixels } = Peeks;
 const $ = (id) => document.getElementById(id);
-/* 42,756,455. The first toLocaleString starts up all of Intl, which is a long wait for a few commas. */
+/* 1,231,008,576. The first toLocaleString starts up all of Intl, which is a long wait for a few commas. */
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -159,7 +159,7 @@ function onSeen(el, fn, margin = '0px') {
 
 const INSTALL = { cargo: 'cargo add peeks', npm: 'npm install @worldssmalleststudio/peeks', pip: 'pip install peeks' };
 /* The same page without installing. The two READMEs for the web have it too, and js/test/docs.test.js compares them. */
-const VERSION = '0.1.0'; /* the newest one on npm */
+const VERSION = '0.2.0'; /* the newest one on npm */
 const CDN = `<div id="face"></div>
 <script type="module">
   import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@${VERSION}/+esm';
@@ -238,5 +238,7 @@ try {
 } catch { /* the Peeks do not wait for a number */ }
 /* Safari on an iPhone shows :active looks only on a page that listens for touches. */
 document.addEventListener('touchstart', () => {}, { passive: true });
-return { CDN, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+/* From design/settle.mjs, and js/test/docs.test.js checks them: how many faces there are, how many ids that count up are all different, and the chance that two people get the same Peek. */
+const FACES = 3608874, IDS = 48160000, MATCH = 7.13e-9;
+return { CDN, FACES, IDS, MATCH, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

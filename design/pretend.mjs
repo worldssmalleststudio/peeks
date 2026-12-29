@@ -12,27 +12,30 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const copy = mkdtempSync(join(tmpdir(), 'peeks-'));
-const SKIP = ['node_modules', 'target', 'dist', '__pycache__', '.venv'];
+const SKIP = ['node_modules', 'target', 'build', 'dist', '__pycache__', '.venv'];
 for (const name of ['design', 'spec', 'assets', 'js', 'rust', 'python', 'README.md']) {
   cpSync(join(here, name), join(copy, name), { recursive: true, filter: (path) => !SKIP.includes(basename(path)) });
 }
 symlinkSync(join(here, 'js/node_modules'), join(copy, 'js/node_modules'), 'junction');
 
-// A new hat, two new colour pairs for everybody with plain hair, and winks that come up twice as often.
+// Everything a new set can bring: a new hat for the kind that has the special ones, a new kind of its own, two new colour
+// pairs for plain hair, and more winks and hats than before.
 appendFileSync(
   join(copy, 'design/drawing.mjs'),
   `
-const pretend = structuredClone(SETS.at(-1));
-pretend.EYES[0].chance -= 100;
-pretend.EYES[1].chance += 100;
+const pretend = [...SETS.at(-1)];
 const next = SETS.push(pretend);
 ACCESSORIES.push({
   name: 'pretend helmet', wear: 2, variants: 1, colours: hat([{ S: 'a9b4c6', W: WHITE, D: '6f7b91' }]),
   picture: ['WW........WW', '.WW.SSSS.WW.', '..WSSSSSSW..', '..SSSSSSSS..', '.DDDDDDDDDD.'],
 });
-for (const eyes of [0, 1, 3]) release(next, [0, 2, 0, eyes], 'pretend helmet', 1);
-const added = COLOURS.push(light(['7a1fa2', 'fff3e4']), light(['0b6e4f', 'ffe9a8'])) - 2;
-for (const extra of [null, 'cat mouth']) release(next, [0, 0, 0, 0], extra, 1, [added, 2, 2]);
+release(next, 'something special', [0, 2, 0, 0], 'pretend helmet');
+KINDS.push('a wink below a pretend helmet');
+pretend.push(200);
+pretend[0] -= 200;
+release(next, KINDS.at(-1), [0, 2, 0, 1], 'pretend helmet');
+const added = COLOURS.push(light(['7a1fa2', 'fff4e5']), light(['0b6e4f', 'ffe9a8'])) - 2;
+for (const extra of [null, 'cat mouth']) release(next, 'plain', [0, 0, 0, 0], extra, [added, 2, 2]);
 `,
 );
 execFileSync(process.execPath, ['design/settle.mjs'], { cwd: copy, stdio: 'inherit' });
@@ -47,10 +50,13 @@ const run = (folder, command, ...args) =>
     child.on('exit', (code) => (code ? fail(new Error(`${command} in ${folder}\n${out}`)) : done()));
   });
 // Not the tests of the documents and of the sizes, which are about the real sets.
-const web = ['api', 'draw', 'motion', 'released', 'spread', 'vectors'].map((name) => `test/${name}.test.js`);
-await run('js', process.execPath, '--test', '--test-concurrency=2', ...web);
-await run('rust', 'cargo', 'test', '--locked', '--all-features');
-await run('python', process.env.PYTHON ?? 'python3', '-m', 'unittest', 'discover', 'tests');
+const web = ['api', 'draw', 'marks', 'motion', 'released', 'spread', 'tape', 'vectors'].map((name) => `test/${name}.test.js`);
+// All at once. None of them waits for another.
+await Promise.all([
+  run('js', process.execPath, '--test', '--test-concurrency=1', ...web),
+  run('rust', 'cargo', 'test', '--locked', '--all-features'),
+  run('python', process.env.PYTHON ?? 'python3', '-m', 'unittest', 'discover', 'tests'),
+]);
 console.log('The tests of all three packages pass with one more set.');
 
 const [before, after] = await Promise.all([here, copy].map((root) => import(pathToFileURL(join(root, 'js/dist/index.js')))));

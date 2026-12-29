@@ -8,6 +8,7 @@ extern crate alloc;
 mod draw;
 mod free;
 mod ids;
+mod marks;
 pub mod motion;
 #[cfg(feature = "png")]
 mod png;
@@ -22,7 +23,7 @@ mod text;
 pub use motion::Edge;
 pub use sets::set_for;
 pub use svg::Svg;
-use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED};
+use tables::{ACCESSORIES, BLOCKS, COLOURS, DYED, DYED_PAIRS, TAPES};
 pub use tables::{EYES, HEADS, POSES, RANKS, WEAR};
 
 /// How many sets of designs there are. Every release of new designs adds one.
@@ -43,16 +44,18 @@ pub const COUNT: u32 = tables::COUNT;
 struct Block {
     /// The release of designs that it came with.
     set: u32,
+    /// Position in the chances of a set. All faces of a kind are equally likely, and have the same
+    /// rank.
+    kind: usize,
     /// Positions in [`POSES`], [`WEAR`], [`HEADS`] and [`EYES`].
     parts: [usize; 4],
     extra: Extra,
-    /// When blocks have the same parts, one with twice the weight comes up twice as often.
-    weight: u32,
     stars: u32,
     /// The first number of this block, and how many faces it has.
     start: u32,
     faces: u32,
     /// The first colour pair, how many there are, and how many of those can be given by name.
+    /// For dyed hair, a position in [`DYED_PAIRS`]. See [`Block::pair_at`].
     first_pair: u32,
     pairs: u32,
     named: u32,
@@ -65,8 +68,19 @@ enum Extra {
     CatMouth,
     /// Position in [`DYED`].
     Dyed(usize),
+    /// Position in [`TAPES`].
+    Tape(usize),
     /// Position in [`ACCESSORIES`].
     Accessory(usize),
+}
+
+/// Tape in the hair. It also comes mirrored, together with the haircut.
+struct Tape {
+    name: &'static str,
+    /// How many colours it has.
+    colours: usize,
+    /// The rows, on the left side. A dot shows what is below, and A to D are its colours.
+    picture: &'static [&'static [u8]],
 }
 
 impl Block {
@@ -78,19 +92,31 @@ impl Block {
         }
     }
 
+    /// The colour pair at a position in its range. Dyed hair only comes in some pairs, so its
+    /// blocks count the places in a list of those.
+    fn pair_at(&self, i: u32) -> u32 {
+        let place = self.first_pair + i;
+        match self.extra {
+            Extra::Dyed(_) => DYED_PAIRS[place as usize].0,
+            _ => place,
+        }
+    }
+
     /// The blocks with the same drawing. New colours for an old drawing are a block of their own.
+    /// Dyed hair with one bright colour has fewer dyes, and so fewer faces, than with others, and it
+    /// stays among its own.
     fn same_drawing(&self) -> impl Iterator<Item = &'static Block> {
-        let (parts, extra) = (self.parts, self.extra);
-        let same = move |b: &&Block| b.parts == parts && b.extra == extra;
+        let (parts, extra, faces) = (self.parts, self.extra, self.faces);
+        let same = move |b: &&Block| b.parts == parts && b.extra == extra && b.faces == faces;
         BLOCKS.iter().filter(same)
     }
 }
 
-/// A way over all Peeks of one set, rank and range of colours, in which every step changes the
+/// A way over all Peeks of one set, kind and range of colours, in which every step changes the
 /// face and the hair.
 struct Walk {
     set: u32,
-    rank: usize,
+    kind: usize,
     first_pair: u32,
     pairs: u32,
     pair_step: u32,
@@ -110,6 +136,30 @@ struct Accessory {
     variants: &'static [&'static [usize]],
 }
 
+/// A tear or a sticker. SPEC.md says where its picture goes.
+struct Mark {
+    name: &'static str,
+    /// The position in [`EYES`].
+    eyes: usize,
+    /// If it needs a head with only hair.
+    hair: bool,
+    column: usize,
+    /// If it moves with the eyes: 0 is no, 1 with their gap, and 2 also with how wide they are.
+    follows: usize,
+    /// The row it starts in, counted from the first below the eyes, and the last and the first one it may
+    /// start in.
+    row: i32,
+    lowest: i32,
+    highest: i32,
+    /// The choices of sides: 0 both, 1 left, 2 right.
+    sides: &'static [u8],
+    /// The rows, as they are on the left. A dot shows what is below, and A to C are its colours.
+    picture: &'static [&'static [u8]],
+    looks: &'static [[u8; 4]],
+    /// For each variant, the tracks that give the letters their colours.
+    variants: &'static [&'static [usize]],
+}
+
 /// What a thing to wear hides of the face.
 #[derive(Clone, Copy, PartialEq)]
 enum Over {
@@ -120,6 +170,10 @@ enum Over {
     Glasses,
     /// One eye.
     EyePatch,
+    /// All but the face, with hair below its edge.
+    Hood,
+    /// All but the face.
+    Ghost,
 }
 
 /// The colour of one letter in every pair.
@@ -130,20 +184,20 @@ struct Track {
 }
 
 /// One choice for a part of a Peek. See [`Parts`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Part {
     /// For people to read. It may be renamed, so compare positions in the lists, not names.
     pub name: &'static str,
-    /// Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one
-    /// part gives way. This is in [`DEFAULT_SET`]. It is 0 for what only later sets have.
-    pub chance: u32,
+    /// Chances out of 1,000 that a text gets it, in [`DEFAULT_SET`]. It is 0 for what only later
+    /// sets have.
+    pub chance: f64,
     /// What it adds to the stars of a Peek.
     pub stars: u32,
 }
 
 /// The four parts a Peek is made of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Parts {
     /// One of [`POSES`].
@@ -223,13 +277,13 @@ impl Peek {
     /// Which colour pair this Peek has, as a position in [`pairs`].
     pub fn pair(self) -> u32 {
         let (block, pair, _) = self.place();
-        block.first_pair + pair
+        block.pair_at(pair)
     }
 
     /// All the colour pairs this face comes in, as positions in [`pairs`].
     pub fn pairs(self) -> impl Iterator<Item = u32> {
         let blocks = self.block().same_drawing();
-        blocks.flat_map(|b| b.first_pair..b.first_pair + b.pairs)
+        blocks.flat_map(|b| (0..b.pairs).map(|i| b.pair_at(i)))
     }
 
     /// The four parts this Peek is made of. Colours do not matter.
@@ -243,13 +297,27 @@ impl Peek {
         }
     }
 
-    /// What this Peek wears, for example `"crown"`, or how its hair is dyed. Colours do not matter.
+    /// What this Peek wears, for example `"crown"`, or how its hair is dyed or taped. If it is neither, what
+    /// [`Peek::on_face`] says. Colours do not matter.
     pub fn wears(self) -> Option<&'static str> {
         match self.block().extra {
             Extra::Accessory(i) => Some(ACCESSORIES[i].name),
             Extra::Dyed(i) => Some(DYED[i].0),
-            _ => None,
+            Extra::Tape(i) => Some(TAPES[i].name),
+            _ => self.on_face(),
         }
+    }
+
+    /// The tears, the sticker or the muffler on the face, for example `"big tear"`. Colours do not matter.
+    pub fn on_face(self) -> Option<&'static str> {
+        let (block, _, face) = self.place();
+        let choices = marks::count(block);
+        if choices == 0 {
+            return None;
+        }
+        // It is the highest digit of the face.
+        let choice = face as usize / (block.faces as usize / choices);
+        Some(marks::choose(block.parts[3], choice).mark.name)
     }
 
     /// How many stars this Peek has. Colours do not matter.
@@ -266,12 +334,10 @@ impl Peek {
     /// [`Peek::pairs`]. Somebody else can have it already, so check that first if nobody may share.
     pub fn with_pair(self, pair: u32) -> Option<Self> {
         let (own, _, face) = self.place();
-        let block = own
-            .same_drawing()
-            .find(|b| (b.first_pair..b.first_pair + b.pairs).contains(&pair))?;
-        Some(Self(
-            block.start + (pair - block.first_pair) * block.faces + face,
-        ))
+        own.same_drawing().find_map(|b| {
+            let place = (0..b.pairs).find(|&i| b.pair_at(i) == pair)?;
+            Some(Self(b.start + place * b.faces + face))
+        })
     }
 }
 

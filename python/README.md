@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 413,143,319 of them, the same in Python,
+A little pixel face for every person, made from their email or user id. There are 954,258,504 of them, the same in Python,
 [on the web and in Rust](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-peek.number  # 2037004
+peek.number  # 201069322
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -22,11 +22,16 @@ No dependencies. Needs Python 3.11 or later.
 - `svg()`, `data_url()`, `png(size)` and `rgba(size)` draw it. An SVG is hidden from screen readers unless it has a title.
   Use sizes that are multiples of 12, like 24, 36 and 48, or some squares come out wider than others.
 - `rank`, `stars`, `parts` and `wears` tell how special it is. Names of ranks and parts may change, so compare positions.
+- `on_face` is `"big tear"` for one with tears, a sticker or a muffler, also when it wears a hat, and `None` for others. There
+  are `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker`, `face paint`,
+  `knitted muffler`, `muffler up to the nose` and `muffler with a hanging end`. Tape in the hair is `two strips of tape`,
+  `tape in three colours`, `taped lock` or `little bits of tape`, and `wears` says so.
+  It also says `ghost`, `shark hood`, `dino hood`, `bunny hood`, `bear hood`, `cat hood` or `fox hood`.
 - `frame(offset, size)` draws it on the way in from its `edge`. `peeks.motion` has the timing of the web package.
 
 ## Letting people choose colours
 
-`PAIRS` lists the 127 colour pairs, `pairs` the ones that a face comes in, and `with_pair` gives the same face, and the same
+`PAIRS` lists the 392 colour pairs, `pairs` the ones that a face comes in (a hood or a ghost has no dark ones, and dyed hair has only those where the dye is strong), and `with_pair` gives the same face, and the same
 rank, in another one.
 
 ```python
@@ -45,11 +50,11 @@ you save nothing, pass the set:
 from datetime import date
 from peeks import Peek, set_for
 
-UPGRADES = [date(2026, 12, 1)]  # when your app started with set 2, and later when it went over to set 3
+UPGRADES = []  # later, when your app went over to set 2, then to set 3, and so on
 peek = Peek.of("mia@example.com", set_for(date(2026, 12, 31), UPGRADES))
 ```
 
-Without one it is set 2, until a new major version, or a new 0.x before 1.0.
+Without one it is set 1, until a new major version, or a new 0.x before 1.0.
 [More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
 
 ## Nobody shares a face

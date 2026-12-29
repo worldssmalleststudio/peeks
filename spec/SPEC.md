@@ -20,7 +20,8 @@ All arithmetic is on whole numbers. `/` rounds down and `%` is the remainder. Li
    `Σ` at the end of a word becomes `ς`. Capitals from Unicode 16 or later stay on platforms that do not know them.
 3. Put the `salt` in front, and take it all as UTF-8. Half of a surrogate pair becomes U+FFFD.
 
-Nothing else changes. `ë` as one code point and `e` followed by a combining mark are different texts.
+Nothing else changes. Spaces inside a text count, so `Mia Lee` and `MiaLee` are different texts. So are `ë` as one code
+point and `e` followed by a combining mark. An app that gets names from both kinds of keyboard can normalise them first.
 
 **Roll.** This is on unsigned 32-bit numbers that wrap around. Start with
 `a = DEADBEEF`, `b = 41C6CE57`, `c = 9E3779B9`, `d = 85EBCA6B`, and for each byte `k` do these in order:
@@ -44,40 +45,36 @@ the number is t
 
 From here on, `roll(m)` is the next number, `% m`.
 
-**Choose the parts.** For pose, wear, head and eyes, in that order, go through their list in `sets`, for the
-set you want. Without a wish that is `defaultSet`. Take `roll(1000)`, take each `chance` off it, and stop at the first that is more than what is left. After all
-four rolls, change what does not go together, in this order:
+**Choose the kind.** `sets` has a list of chances for each set, one for every kind in `kinds`. Without a wish for a set, take
+`defaultSet`. Take `roll(10000)`, take each chance off it, and stop at the first that is more than what is left.
 
-1. Head 2 becomes 0 unless pose and wear are 0 and eyes are not 2.
-2. Wear 1 makes head 0.
-3. Wear 0 with pose 1 or 2 makes head 1.
-4. Eyes 2 become 0 with head 1 or pose 3.
-5. Eyes 3 become 0 with pose 3.
-6. Wear 2 with head 1 makes eyes 0.
+**Choose the Peek.** Take the `blocks` of this `kind`, from this set and the ones before it, in order. Each has `faces * named`
+Peeks to give out, and all of them together are the `room`. With 64-bit numbers and the first roll first:
 
-**Choose the Peek.** Take the `blocks` with these four `parts`, from this set and the ones before it, in order. Roll below the
-sum of their weights, and choose one in the same way by its `weight`. Then, with 64-bit numbers and the first roll first:
+`i = (roll(2097152) * 4294967296 + roll(4294967296)) % room`
 
-`i = (roll(2097152) * 4294967296 + roll(4294967295)) % (faces * named)`
-
-The number is `start + i`.
+Go through these blocks, taking `faces * named` off `i`, and stop at the first that is more than what is left. The number is
+`start + i`. So within a kind, every face in every light pair is equally likely.
 
 ## 2. From a number to its parts
 
-There are 413,143,319 Peeks, numbered from 0. All faces of all blocks together, there are 3253097. A signed 32-bit number is
+There are 954,258,504 Peeks, numbered from 0. All faces of all blocks together, there are 3608874. A signed 32-bit number is
 enough to store one.
 
 A number belongs to the last block whose `start` is not above it. In that block, with `i = number - start`, the face is
 `i % faces` and the pair is at position `i / faces`. The colours are those at `firstPair` and that position. There are `pairs`
-of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen.
+of them, and the first `named` can be given by name. The others have a dark face, and can only be chosen. Hoods
+and the ghost have only the light ones. For a block with `dyed`, `firstPair` and `pairs` are not about `colours` but about
+`dyedPairs`: the entry there has the `pair`, and the `dyes` it can have.
 
 To change somebody's colours, keep the face and change the pair. The same drawing can have more colours in a block of a
-later set: one with the same parts, and the same `accessory`, `catMouth` or `dyed`.
+later set: one with the same parts, the same `accessory`, `catMouth`, `dyed` or `tape`, and the same number of `faces`. The last matters
+for dyed hair: with one bright colour it is in blocks of its own, and stays among those.
 
 A block has the four parts, its stars, and the `accessory` as a position in `accessories`, or `dyed` as a
-position in the list `dyed`, if it has one. 0, 1 and 2 stars
+position in the list `dyed`, or `tape` as one in the list `tapes`, if it has one. 0, 1 and 2 stars
 are the first three `ranks`, 3 and 4 the next, 5 or more the last. The names of parts and ranks are only labels and may
-change.
+change. All blocks of a kind have the same rank.
 
 ## 3. Drawing
 
@@ -92,6 +89,10 @@ then `n = n / 3`. A digit "from" a list is a position in it. Take them in this o
 
 A **shape** is a text with one digit per column: the row where the face starts. Drawing it fills the column with face from
 there down.
+
+`haircuts` are made from `halves`: every left half, in order, with every mirrored one, in order, that ends within a row of it in
+the middle. `cuts` are made from `cutHalves` and `fringes` from `fringeHalves` in the same way. A block with two or three stars has only every fifth of the cuts,
+at positions 0, 5, 10 and so on, and one with more stars only every 21st. Below, "a cut" is a digit from the ones that the block has.
 
 ### Face
 
@@ -130,19 +131,19 @@ A look is a digit from the list in `looks` for the eyes part. The columns are `a
 - With head 0: a shape from `haircuts`, then a look.
   - With eyes 2, only haircuts with every digit below 7 in columns 3 to 8 count.
   - With eyes 3 or `catMouth`, only those with every digit below 7 in columns 1 to 10 count.
-  - With eyes 0, only looks with mouth 5 or 6 count if the block has `catMouth`, and only the others if not.
-- With head 1: a shape from the second list of `heads`, a digit `d` of 3, then a look. Add `d - 1` to every row of the shape.
+  - With eyes 0 and 1, only looks with mouth 5 or 6 count if the block has `catMouth`, and only the others if not.
+- With head 1: a shape from `earedHeads`, a digit `d` of 3, then a look. Add `d - 1` to every row of the shape.
 
-`y` is one more than the largest row of the shape at columns `a-1`, `a`, `b` and `b+1`. For eyes 6 and 8 also look at `a+1` and
-`b-1`. For the heads from `firstHighHead` on, `y` is at least `d + 5`.
+`y` is one more than the largest row of the shape at columns `a-1`, `a`, `a+1`, `b-1`, `b` and `b+1`. With head 1, leave out
+`a+1` and `b-1`, unless the eyes are 6 or 8. For the eared heads from `firstHighHead` on, `y` is at least `d + 5`.
 
 ### Head: dyed hair
 
 Digits, with `dyed` as the way:
 
 1. A pattern from as many as `patterns` says for this way.
-2. A shape from `haircuts`. Only those with every digit below 7 in columns 1 to 10 count, and with every digit above 2.
-3. A dye of 4.
+2. A cut.
+3. A dye, from the `dyes` of the entry in `dyedPairs`. There are 4, or 1 for a bright colour.
 4. A look, from the whole list for the eyes.
 
 Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y` below the digit `e` of its column, is dyed if:
@@ -156,9 +157,32 @@ Draw the shape and the look as with head 0. A cell `(x, y)` of the hair, with `y
 | 1, patch | 0 to 9 | `x` is `p`, `p+1` or `p+2`, and `y` is above 1, or above 0 for `p+1` |
 | 2, half | 0 and 1 | `x` is below 6 for 0, and above 5 for 1 |
 | 3, tips | 0 | `y` is `e-1`, or also `e-2` if `e` is above 4 |
+| 4, slanted | 0 to 3 | `x + y` is above 8, with `11-x` for `x` if `p` is odd. For 2 and 3, the cells where it is not |
+| 5, grown-out roots | 0 to 3 | `y` is 2 or more, or 3 or more if `x + p` is a multiple of 4 |
+| 6, dyed roots | 0 to 3 | the cells that way 5 leaves out |
+| 7, middle | 0 and 1 | `x` is 4 to 7 for 0, and any other for 1 |
+| 8, checks | 0 and 1 | `x/2 + y/2`, both rounded down, is even for 0, and odd for 1 |
+| 9, cow spots | 0 and 1 | there is an `A` at column `x` of row `y` of `cowSpots[p]` |
+| 10, front locks | 0 | `x` is below 2 or above 9 |
+| 11, round spot | 0 to 3 | in the 4 by 4 cells at row 0 and column 1, 2, 6 or 7, but not in a corner of them |
 
-The colour is one of the `dyes`. The line of the pair in `dyeOf` has their positions, one digit each. Take the one at the
-position of the dye digit. If that line starts with 0, which is white, and a dyed cell is in column 0 or 11, take the next one.
+The colour is the one at the dye's position in the list `dyes`. Dyed hair only comes in the pairs of `dyedPairs`, so the two colours of the
+hair always stand out from each other: with another hue, and a contrast of about 4 or more. A dye that can touch the face
+has one of about 1.8 or more with that. The bright ones on their own were chosen by eye.
+
+### Head: tape in the hair
+
+Digits, with `tape` as the position in `tapes`:
+
+1. The side, a digit of 2.
+2. The first colour `c`, a digit of 4.
+3. A cut. Only those with hair below all of the tape count: where the picture has a letter at column `x` and row `y`, the
+   digit is above `y + 1`.
+4. A look, from the whole list for the eyes.
+
+Draw the shape, and the `picture` from the top left corner. A dot leaves the cell as it is. The letters from `A` have the
+colours at positions `c`, `c+1`, `c+2` and `c+3` of `tapeTracks`, going on at 0 after 3. With side 1, flip the picture and the
+shape left to right. Then draw the face as with head 0.
 
 ### Head: nothing to wear, pose 3
 
@@ -169,20 +193,48 @@ cheeks of 2, and a digit `d` of 2. Add `d` to every row of the shape. Then draw 
 
 An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a letter is a colour of its own.
 
-**Those with `over`** go over the eyes. Digits: a shape from the list in `heads` for the head part, one of the `variants`, then
-`k` of 9. In the shape, every 7 becomes a 6. Draw it, then the picture. Then draw only cheeks `(k+1) / 5` and mouth
+**Those with `over` 1 to 3** go over the eyes. Digits: a shape, one of the `variants`, then `k` of 9. With head 0 the shape is
+from the `haircuts` with every digit below 7, and with head 1 from `earedHeads`. In the shape, every 7 becomes a 6. Draw it, then the picture. Then draw only cheeks `(k+1) / 5` and mouth
 `(k+1) % 5`, with `a = 2`, `b = 9` and `m = 10`.
 
-- With pose 3, the shape comes from `steps`, the picture is `stepping`, and `b = 7` and `m = 9`.
+- With pose 3, the shape comes from the list in `steps` for the head part, the picture is `stepping`, and `b = 7` and `m = 9`.
 - With `over` 3, an eye patch, there is one more digit of 2, and 1 flips the picture left to right.
 
-**All others.** Digits: a shape from `cuts`, one of the `variants`, and a look. Draw the shape, the picture, and the face with
+**Those with `over` 4 and 5**, hoods and the ghost, cover all but the face. Digits: with `over` 4, a shape from `fringes`, then
+one of the `variants`, and a look. Only shapes count that have hair below everything on the edge of the hood: where row 4 of
+the picture has another letter than `a`, the digit is 6. Only looks count that have a gap above 0, no cheeks, or a mouth below
+5. Draw the shape, or no hair at all with `over` 5, then the picture, and then the face with `y = 7`, or `y = 5` with `over` 5.
+
+**All others.** Digits: a cut, one of the `variants`, and a look. Draw the shape, the picture, and the face with
 `y = 7`.
 
 - With pose 3, only looks with a gap above 0 count. Afterwards, move the picture two cells to the left. Columns 10 and 11
   become hair, and so does `(9, 5)`.
 - The one at position `ninja` always has the first cut and takes no digit for it. Only looks with cheeks 0 and mouth 1
   count, and only the eyes are drawn, with `y = 6`.
+
+### Tears, stickers and mufflers
+
+With eyes 4 and above there is something on the face, from the list `marks`. Those with `eyes` equal to the eyes part count,
+and ones with `hair` only with head 0 or 2 and no accessory. The digits are those of the head as above, with these changes:
+
+- With nothing to wear, head 0 takes a cut for its shape. With head 1, `d` is a digit of 2.
+- With eyes 6 and above, which are mufflers, head 0 takes its shape from the `haircuts` with every digit below 6 in columns 1 to
+  10, and below 7 in columns 0 and 11. Dyed hair still takes a cut, but take 1 off every row of it.
+- Then `y` is the largest of: one more than the largest row of the shape in columns 1 to 10, the row in column 0, and the row
+  in column 11. With an accessory it is 7, as always.
+- In place of the look there is one digit `t`, from as many as all marks that count have together. Each has as many as its
+  `looks` times its `variants` times its `sides`. Go through them in order, taking that number off `t`, and stop at the first
+  that is more than what is left. With `l` looks and `v` variants, the look is at position
+  `t % l`, the variant at `(t / l) % v`, and the side at `t / l / v`.
+
+Draw the head and the face as usual, then the `picture` on top. A dot leaves the cell as it is. The picture starts
+
+- at column `column`, plus the gap of the look if `follows` is 1 or 2, plus 1 if `follows` is 2 and the eyes are 1 or 2,
+- at row `m + row`, but at row `lowest` if that is less, and then at row `highest` if that is more. `m` is the row of the cheeks, see Face.
+
+This is for the left, side 1. For side 2, column `x` becomes `11-x`, and side 0 draws both. One with `lowest` 0 goes to the left
+instead if a dyed cell is in columns 7 to 11 of the first three rows. Leave out cells below the last row.
 
 ### Pose
 
@@ -194,7 +246,7 @@ An accessory has a `picture`. Put it on top: a dot leaves the cell as it is, a l
 
 The line of the pair in `colours` has hair, face, ink, cheek and tongue. The letters of an accessory, from `a`, take theirs
 from the `tracks` that its variant lists. Such a track has `colours`, and in `pairs` which one each pair takes. If `pairs` is
-empty, there is only one.
+empty, there is only one. The letters from `A` of a mark take theirs from the tracks of its variant in the same way.
 
 ## 4. Output
 
@@ -208,7 +260,8 @@ under the middle of the pixel.
 ```
 
 then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` without one or with an empty one. Then
-`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue and the letters in order or the dye, then `</svg>`.
+`<path fill="#rrggbb" d="..."/>` for hair, face, ink, cheek, tongue, the letters in order or the dye, and `A` and
+`B` of a mark, then `</svg>`.
 
 - Each path covers exactly the cells of its colour. One without cells is left out.
 - Cells become rectangles written `Mx yhWvHh-Wz`. Go through the cells row by row. From each one that is not covered yet,
@@ -218,7 +271,8 @@ then ` role="img"><title>T</title>` with a title, or ` aria-hidden="true">` with
 
 ## 5. The next free one
 
-This goes over the `walks`. Each has the blocks with its `set`, `rank` and `firstPair`, and with `named` equal to its `pairs`.
+This goes over the `walks`. Each has the blocks with its `set`, `kind` and `firstPair`, and with `named` equal to its `pairs`.
+Its rank is the one of its kind.
 Line up the faces of a walk: its blocks in order, each with all its faces. That makes `faces` of them.
 
 Offer numbers in this order. For a dark pair, first the number itself. Then its own walk, the other walks of its rank, those
@@ -262,12 +316,11 @@ and put `x` back together. While it is not below `size`, do the same again.
 **The number.**
 
 1. `block = id / 10000`, and `place = shuffle(id % 10000, 10000, block * 8)`.
-2. Go through the `ranks` of the set you want, taking each `quota` off `place`, and stop at the first that is more than what is left.
-3. `count = block * quota + place`, with 64 bits.
-4. `i = shuffle(count % room, room, 0 - 8 * (rank + 1))`, with the `room` of the rank.
-5. Go through the walks of this rank from this set and the ones before it, taking `faces * pairs` off `i`, and stop at the
-   first that is more than what is left.
-6. In that walk, the pair is at position `i % pairs`, and the face at position `i / pairs`, lined up as in section 5.
+2. Go through the chances of the set you want, taking each off `place`, and stop at the first that is more than what is left.
+   That is the kind.
+3. `count = block * chance + place`, with 64 bits.
+4. `i = shuffle(count % room, room, 0 - 8 * (kind + 1))`, with the `room` of the kind, see section 1.
+5. Go through the blocks of the kind as in section 1. The number is `start + i`.
 
 ## 7. Moving
 

@@ -51,6 +51,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 legend { padding: 0; font-weight: 650; margin-bottom: 10px; }
 .colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
 .colours label { position: relative; display: block; aspect-ratio: 1; cursor: pointer; }
+.colours label[hidden] { display: none; }
 .colours input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .colours svg { width: 100%; height: 100%; }
 .colours label:hover { z-index: 1; outline: 3px solid var(--fg); }

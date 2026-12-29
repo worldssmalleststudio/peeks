@@ -11,8 +11,9 @@ from typing import Any, Literal, NamedTuple
 from urllib.parse import quote
 
 from . import _tables as _t
-from ._blocks import BY_PARTS, DYED_HAIR, WALKS, Block, block_of, number_at, numbers_from, position_of, same_drawing
+from ._blocks import DYED_HAIR, WALKS, Block, block_of, number_for, numbers_from, position_of, same_drawing
 from ._draw import GRID, cells_at, draw, move, rectangles
+from ._marks import choose_mark, count_marks
 from ._numbers import SPACES, roller, shuffle, whole
 
 __all__ = [
@@ -34,11 +35,8 @@ class Part(NamedTuple):
 
     name: str
     """For people to read. It may be renamed, so compare positions in the lists, not names."""
-    chance: int
-    """Chances out of 1,000 that a text rolls it. A few combinations do not exist, and then one part gives way.
-
-    This is in the default set. It is 0 for what only later sets have.
-    """
+    chance: float
+    """Chances out of 1,000 that a text gets it, in the default set. It is 0 for what only later sets have."""
     stars: int
     """What it adds to the stars of a Peek."""
 
@@ -125,40 +123,18 @@ class Peek:
             raise TypeError("Peek.of needs a str")
         _check_set(set)
         roll = roller(_t.SALT + whole(text).strip(SPACES).lower())
-
-        def choose(chances: Sequence[int]) -> int:
-            left = roll(sum(chances))
-            i = 0
-            while left >= chances[i]:
-                left -= chances[i]
-                i += 1
-            return i
-
-        pose, wear, head, eyes = map(choose, _t.CHANCES[set - 1])
-        if head == 2 and (pose or wear or eyes == 2):
-            head = 0  # dyed hair is for a Peek that wears nothing and just looks in
-        if wear == 1:
-            head = 0  # small things need flat hair
-        if wear == 0 and pose in (1, 2):
-            head = 1  # something has to show which way is up
-        if eyes == 2 and (head == 1 or pose == 3):
-            eyes = 0  # Boom needs flat hair and room
-        if eyes == 3 and pose == 3:
-            eyes = 0  # and UwU needs room
-        if wear == 2 and head == 1:
-            eyes = 0  # only glasses go with ears, and they hide the eyes
-        blocks = [block for block in BY_PARTS[pose, wear, head, eyes] if block.set <= set]
-        block = blocks[choose([block.weight for block in blocks])]
-        high = roll(1 << 21)
-        return cls(block.start + ((high << 32) + roll(0xFFFFFFFF)) % (block.faces * block.named))
+        # 53 bits, far more than there are Peeks.
+        return cls(
+            number_for(set, roll() % 10_000, lambda _kind, _place, room: ((roll() % (1 << 21) << 32) + roll()) % room)
+        )
 
     @classmethod
     def from_id(cls, id: int, set: int = _DEFAULT_SET) -> Peek:
         """The Peek for a user id that counts up: 0, 1, 2 and so on.
 
-        No two ids get the same Peek until a rank is full, and every 10,000 ids in a row, starting from a multiple of
-        10,000, get each rank exactly as often as it should be. An id whose rank is full gets a Peek that an earlier id
-        already has.
+        Every 10,000 ids in a row, starting from a multiple of 10,000, get each kind of Peek exactly as often as it should
+        be. No two ids get the same Peek until all of one kind are given out. After that, ids of that kind get one that an
+        earlier id already has.
 
         `set` says which designs it may use, as for `Peek.of`. Only ids with the same set are kept apart.
 
@@ -167,22 +143,13 @@ class Peek:
         if type(id) is not int or id < 0:
             raise ValueError(f"An id is a whole number from 0 up, got {id!r}")
         _check_set(set)
-        quotas = _t.QUOTAS[set - 1]
         block, slot = divmod(id, 10_000)
-        place = shuffle(slot, 10_000, block * 8)
-        rank = 0
-        while place >= quotas[rank]:
-            place -= quotas[rank]
-            rank += 1
-        walks = [walk for walk in WALKS if walk.rank == rank and walk.set <= set]
-        room = sum(walk.faces * walk.pairs for walk in walks)
-        # Every id of this rank has its own count, and so its own place in the shuffled rank.
-        i = shuffle((block * quotas[rank] + place) % room, room, -8 * (rank + 1))
-        for walk in walks:
-            if i < walk.faces * walk.pairs:
-                break
-            i -= walk.faces * walk.pairs
-        return cls(number_at(walk, *divmod(i, walk.pairs)))
+
+        def choose(kind: int, place: int, room: int) -> int:
+            # Every id of this kind has its own count, and so its own place in the shuffled kind.
+            return shuffle((block * _t.CHANCES[set - 1][kind] + place) % room, room, -8 * (kind + 1))
+
+        return cls(number_for(set, shuffle(slot, 10_000, block * 8), choose))
 
     @property
     def _block(self) -> Block:
@@ -198,13 +165,13 @@ class Peek:
     def pair(self) -> int:
         """Which colour pair this Peek has, as a position in `PAIRS`."""
         block, pair, _ = self._place
-        return block.first_pair + pair
+        return block.pair_at(pair)
 
     @property
     def pairs(self) -> tuple[int, ...]:
         """All the colour pairs this face comes in, as positions in `PAIRS`."""
         blocks = same_drawing(self._block)
-        return tuple(pair for b in blocks for pair in range(b.first_pair, b.first_pair + b.pairs))
+        return tuple(b.pair_at(i) for b in blocks for i in range(b.pairs))
 
     @property
     def parts(self) -> Parts:
@@ -214,11 +181,22 @@ class Peek:
 
     @property
     def wears(self) -> str | None:
-        """What this Peek wears, for example `"crown"`, or how its hair is dyed. Colours do not matter."""
+        """What this Peek wears, for example `"crown"`, or how its hair is dyed. If it is neither, what `on_face` says.
+
+        Colours do not matter.
+        """
         accessory = self._block.accessory
         if accessory <= DYED_HAIR:
-            return _t.DYED[DYED_HAIR - accessory][0]
-        return None if accessory < 0 else _t.ACCESSORIES[accessory][0]
+            return (*_t.DYED, *_t.TAPES)[DYED_HAIR - accessory][0]
+        return self.on_face if accessory < 0 else _t.ACCESSORIES[accessory][0]
+
+    @property
+    def on_face(self) -> str | None:
+        """The tears, the sticker or the muffler on the face, for example `"big tear"`. Colours do not matter."""
+        block, _, face = self._place
+        choices = count_marks(block)
+        # It is the highest digit of the face.
+        return choose_mark(block.eyes, face // (block.faces // choices)).mark.name if choices else None
 
     @property
     def stars(self) -> int:
@@ -249,15 +227,16 @@ class Peek:
         """
         own, _, face = self._place
         for block in same_drawing(own) if type(pair) is int else ():
-            if block.first_pair <= pair < block.first_pair + block.pairs:
-                return Peek(block.start + (pair - block.first_pair) * block.faces + face)
+            for place in range(block.pairs):
+                if block.pair_at(place) == pair:
+                    return Peek(block.start + place * block.faces + face)
         raise ValueError(f"This face does not come in a pair {pair!r}")
 
     def next_free(self, is_taken: Callable[[Peek], bool], set: int = _DEFAULT_SET) -> Peek | None:
         """The first free Peek, starting with this one.
 
-        After that it goes through all the light Peeks of the same rank, and each one it tries has another face and
-        another hair colour than the one before. Only when the whole rank is taken does it move up to the next rank
+        After that it goes through all the light Peeks of the same kind, for example everything small to wear, and then
+        through the rest of the rank. Each one it tries has another face and another hair colour than the one before. Only when the whole rank is taken does it move up to the next rank
         with room, and down when there is nothing left above. Never offers a dark pair, except this Peek itself. `None`
         if all are taken.
 
@@ -277,7 +256,7 @@ class Peek:
     def _walk(self, set: int) -> Iterator[int]:
         """The numbers of the candidates."""
         own, pair, face = self._place
-        home = next(walk for walk in WALKS if walk[:4] == (own.set, own.rank, own.first_pair, own.named))
+        home = next(walk for walk in WALKS if walk[:4] == (own.set, own.kind, own.first_pair, own.named))
         first = position_of(home, own, face)
         if pair >= own.named:
             yield self.number

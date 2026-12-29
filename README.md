@@ -4,8 +4,9 @@ A little pixel face for every person, made from their email or user id.
 
 ![A wall of Peeks](assets/wall.svg)
 
-- **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **413,143,319 different Peeks:** 3,253,097 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel. Capital letters and
+  spaces at the ends make no difference, and everything else does.
+- **954,258,504 different Peeks:** 3,608,874 faces, in 392 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -21,7 +22,7 @@ npm install @worldssmalleststudio/peeks
 ```js
 import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
-const number = peekNumber('mia@example.com'); // 2037004
+const number = peekNumber('mia@example.com'); // 201069322
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -36,7 +37,7 @@ Or install nothing, and load it from a CDN:
 ```html
 <div id="face"></div>
 <script type="module">
-  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.1.0/+esm';
+  import { peekNumber, peekSvg } from 'https://cdn.jsdelivr.net/npm/@worldssmalleststudio/peeks@0.2.0/+esm';
   document.getElementById('face').innerHTML = peekSvg(peekNumber('mia@example.com'), { size: 96 });
 </script>
 ```
@@ -56,7 +57,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 2037004);
+assert_eq!(peek.number(), 201069322);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -72,7 +73,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-assert peek.number == 2037004
+assert peek.number == 201069322
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -80,8 +81,9 @@ More in [python/README.md](python/README.md).
 
 ## Two people can get the same Peek
 
-The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,400 people there is
-an even chance that at least two of them match. If that is fine, just draw from the email every time.
+The number comes from the text alone, and a hash cannot promise that two texts never meet. Any two people have a chance of about
+1 in 140 million to match, and with about 13,900 people there is an even chance that at least two of them do. If
+that is fine, just draw from the email every time.
 
 If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
 someone signs up, ask for the next free one:
@@ -119,7 +121,7 @@ async function givePeek(user) {
 
   In Rust that is `peek.candidates().take(50)`, and in Python `islice(peek.candidates(), 50)`.
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
-- Commons run out at about 2.9 million people in one app. After that, new people get something rarer.
+- Commons run out at about 83 million people in one app. After that, new people get something rarer.
 - Look in your database again when somebody changes their colours. Another person can have that face in those colours.
 - **When an account is deleted**, copies of its number can live on, for example in the member list of a team. If a new person
   then gets that number, they clash with the copy. So either never give out a number again, by keeping the used ones in a
@@ -129,7 +131,7 @@ async function givePeek(user) {
   face. An invite that ends is like a deleted account.
 
 **If your users are numbered 0, 1, 2 and so on**, `peekNumberFromId(user.id)` does this without a database. The first
-2,880,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
+48,160,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
 Anyone can work out the id from the picture.
 
 ## On your page
@@ -142,35 +144,44 @@ Anyone can work out the id from the picture.
 
 ## Ranks
 
-Every Peek has four parts, and each part has its own chance and its own stars.
+A text first gets a kind of Peek, like plain, tape in the hair, or a muffler. Within a kind, every face in every colour is
+equally likely. About 44 in 100 people wear something, most of them something small. A Peek has four parts, and this is how
+often each comes up:
 
 | Part | | Chance | Stars |
 | --- | --- | --- | --- |
-| Pose | Front | 90.7 in 100 | 0 |
-| | Turned | 4.5 in 100 | 1 |
-| | Hanging | 4.5 in 100 | 1 |
-| | Stepping in | 0.3 in 100 | 5 |
-| Wearing | Nothing | 84.5 in 100 | 0 |
-| | Something small, like a bow or a fried egg | 12 in 100 | 1 |
-| | Something special, like a crown or ski goggles | 3.5 in 100 | 3 |
-| Head | Plain hair | 84 in 100 | 0 |
-| | Ears or a tuft | 12 in 100 | 1 |
-| | Dyed hair | 4 in 100 | 2 |
-| Eyes | Both open | 87.9 in 100 | 0 |
-| | Wink or twitch | 10 in 100 | 1 |
-| | UwU | 2 in 100 | 2 |
-| | Boom | 0.1 in 100 | 5 |
+| Pose | Front | 91 in 100 | 0 |
+|  | Turned | 5.8 in 100 | 1 |
+|  | Hanging | 2.9 in 100 | 1 |
+|  | Stepping in | 0.2 in 100 | 5 |
+| Wearing | Nothing | 75 in 100 | 0 |
+|  | Something small, like a bow, a party hat or round glasses | 15 in 100 | 1 |
+|  | Something special, like a crown or ski goggles | 4.2 in 100 | 3 |
+|  | An animal hood: shark, dino, bunny, bear, cat or fox | 4.5 in 100 | 2 |
+|  | A ghost | 1 in 100 | 3 |
+| Head | Plain hair | 75 in 100 | 0 |
+|  | Ears or a tuft | 11 in 100 | 0 |
+|  | Dyed hair, like tips, grown-out roots, checks or cow spots | 8.7 in 100 | 2 |
+|  | Tape in the hair | 6.2 in 100 | 1 |
+| Eyes | Both open | 73 in 100 | 0 |
+|  | Wink or twitch | 19 in 100 | 0 |
+|  | Boom | 0.09 in 100 | 5 |
+|  | UwU | 1 in 100 | 2 |
+|  | Tears | 0.65 in 100 | 3 |
+|  | Cheek sticker | 1 in 100 | 3 |
+|  | Knitted muffler | 3.7 in 100 | 1 |
+|  | Muffler up to the nose | 0.96 in 100 | 1 |
+|  | Muffler with a hanging end | 0.69 in 100 | 2 |
 
-Some parts do not go together, and then one gives way. Add up the stars and you have the rank. The room is how many can be
-given out before a rank is full.
+Add up the stars and you have the rank. The room is how many can be given out before a rank is full.
 
 | Rank | Stars | Chance | Room |
 | --- | --- | --- | --- |
-| Common | 0 | 57 in 100 | 1,630,815 |
-| Uncommon | 1 | 24 in 100 | 3,231,270 |
-| Rare | 2 | 14 in 100 | 273,552,110 |
-| Epic | 3 or 4 | 5.2 in 100 | 76,153,920 |
-| Mythic | 5 or more | 0.51 in 100 | 19,538,040 |
+| Common | 0 | 48 in 100 | 43,530,520 |
+| Uncommon | 1 | 27 in 100 | 266,823,460 |
+| Rare | 2 | 17 in 100 | 217,129,868 |
+| Epic | 3 or 4 | 7.3 in 100 | 297,687,208 |
+| Mythic | 5 or more | 0.5 in 100 | 104,110,888 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
@@ -188,12 +199,12 @@ people keep their face depends on what your app remembers, best first:
    ```js
    import { peekNumber, setFor } from '@worldssmalleststudio/peeks';
 
-   const UPGRADES = ['2027-01-01']; // the day this app started with set 2, and later the day it went over to set 3
+   const UPGRADES = []; // later, the day this app went over to set 2, then to set 3, and so on
    const number = peekNumber(user.email, setFor(user.joined, UPGRADES));
    ```
 
    Those are the dates of your app, not of a Peeks release. Nobody but you knows them.
-3. **If you pass only a name, you get set 2**, and that stays so until a new major version, or a new 0.x version as long as
+3. **If you pass only a name, you get set 1**, and that stays so until a new major version, or a new 0.x version as long as
    there is no 1.0. Other updates never change a face, but nobody gets the new designs either. A name alone cannot tell old and new people apart.
 
 **Upgrade what draws the numbers before what gives them out.** An older version of Peeks does not know the numbers of a newer
@@ -201,12 +212,11 @@ set and refuses to draw them. So if several apps share the saved numbers, first 
 
 ### The sets so far
 
-| Set | | Different Peeks |
-| --- | --- | --- |
-| 1 | The first faces, hats and glasses | 42,756,455 |
-| 2 | All of those, and shoes, socks, traffic cones, fried eggs, cats, sunglasses, ski goggles, an eye patch and dyed hair | 413,143,319 |
+There is one set now, and you get it when you do not say which. Before it there was only the test version 0.1.0. **In 0.2.0
+every face changed once.** Numbers that an app saved from 0.1.0 draw another face now, so make them again from the email or id.
+From 0.2.0 on, faces stay as they are: a set that is out never changes.
 
-Set 2 is what you get when you do not say which. For only the designs of set 1, pass 1:
+When there is a second set, this is how to ask for the designs of set 1:
 
 | | |
 | --- | --- |
@@ -214,8 +224,6 @@ Set 2 is what you get when you do not say which. For only the designs of set 1, 
 | React | `<Peek name={email} set={1} />` |
 | Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
-
-About one text in six gets another face in the other set, so choose one before people have a face.
 
 ## Working on Peeks
 
@@ -232,6 +240,9 @@ cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
   `node design/settle.mjs` to write the tables and test vectors again.
 - Never change anything of a released set. New designs, and new colours for old ones, are blocks of a new set at the end.
   `node design/pretend.mjs` adds a pretend set to a copy and checks that everybody keeps their face.
+- The web package has to stay small, and its tests have a limit for each size. So [js/src/colours.ts](js/src/colours.ts)
+  works out most colours from short rules, and `settle.mjs` stops if no rule gives a new one. Then add a rule to both. In
+  `js`, `npm run build` puts readable modules in `build` for the tests, and what is published, minified, in `dist`.
 - [spec/SPEC.md](spec/SPEC.md) has the rules, for bringing Peeks to another language.
 
 ## Licence

@@ -12,22 +12,13 @@ struct Released {
     numbers: u64,
 }
 
-const RELEASED: [Released; 2] = [
-    Released {
-        layout: 0xe541_761e_c3c2_4d2a,
-        step: 1009,
-        pictures: 0x5688_29f5_2018_ea3b,
-        all: 0xd246_e100_ea83_59ab,
-        numbers: 0x8ac6_8c53_7b3d_54b6,
-    },
-    Released {
-        layout: 0xef63_fc1c_4660_3182,
-        step: 5003,
-        pictures: 0xbfd5_83dc_60c8_d40a,
-        all: 0x3d51_e9db_dfdf_8742,
-        numbers: 0x9b4a_4aaf_bd70_bba0,
-    },
-];
+const RELEASED: [Released; 1] = [Released {
+    layout: 0xa003_9249_7171_179d,
+    step: 5003,
+    pictures: 0xf8ff_752f_c65a_49ea,
+    all: 0x50be_fda7_c739_8df1,
+    numbers: 0xb109_ddb6_fad3_ee21,
+}];
 
 /// FNV-1a, 64-bit, over whole numbers.
 fn fnv(values: impl IntoIterator<Item = u32>) -> u64 {
@@ -47,11 +38,11 @@ fn blocks_of(set: u32) -> impl Iterator<Item = &'static Block> {
 #[test]
 fn chances_and_blocks_never_change() {
     for (set, released) in sets() {
-        let chances = CHANCES[set as usize - 1].iter().copied().flatten();
+        let chances = CHANCES[set as usize - 1].iter();
         let blocks = blocks_of(set).flat_map(|b| {
             let [pose, wear, head, eyes] = b.parts.map(|part| part as u32);
             let numbers = [b.start, b.faces, b.first_pair, b.pairs, b.named];
-            [pose, wear, head, eyes, b.weight, b.stars]
+            [b.kind as u32, pose, wear, head, eyes, b.stars]
                 .into_iter()
                 .chain(numbers)
         });
@@ -91,8 +82,9 @@ fn no_picture_ever_changes_with_many_more_of_them() {
     for (set, released) in sets() {
         let first = blocks_of(set).next().unwrap().start;
         let last = blocks_of(set).last().unwrap();
-        let faces = blocks_of(set)
-            .flat_map(|b| (b.start..b.start + b.faces).step_by(b.faces.div_ceil(50_000) as usize));
+        let faces = blocks_of(set).flat_map(|b| {
+            (b.start..b.start + b.faces).step_by(b.faces.div_ceil(50_000) as usize | 1)
+        });
         let spread = (first..last.start + last.faces * last.pairs).step_by(released.step);
         let all = digest_of(faces.chain(spread));
         assert_eq!(all, released.all, "set {set}: {all:016x}");
@@ -111,14 +103,14 @@ fn names_and_ids_get_the_same_peek_forever() {
 }
 
 #[test]
-fn without_a_set_it_is_set_2_until_a_new_major_version() {
-    assert_eq!(DEFAULT_SET, 2);
+fn without_a_set_it_is_set_1_until_a_new_major_version() {
+    assert_eq!(DEFAULT_SET, 1);
     for id in 0..10_000 {
         let name = format!("user{id}");
-        assert_eq!(Some(Peek::of(&name)), Peek::of_set(&name, 2));
-        assert_eq!(Some(Peek::from_id(id)), Peek::from_id_of_set(id, 2));
+        assert_eq!(Some(Peek::of(&name)), Peek::of_set(&name, 1));
+        assert_eq!(Some(Peek::from_id(id)), Peek::from_id_of_set(id, 1));
         let next = |peek: Peek| peek.next_free(|p| p == peek);
-        let other = |peek: Peek| peek.candidates_of_set(2).unwrap().nth(1);
+        let other = |peek: Peek| peek.candidates_of_set(1).unwrap().nth(1);
         assert_eq!(next(Peek::of(&name)), other(Peek::of(&name)));
     }
 }

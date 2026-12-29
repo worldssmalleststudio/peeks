@@ -1,13 +1,12 @@
 //! From an id that counts up to a number.
-use crate::free::number_at;
-use crate::tables::{QUOTAS, WALKS};
-use crate::{sets, Peek, Walk, DEFAULT_SET};
+use crate::text::Kind;
+use crate::{sets, Peek, DEFAULT_SET};
 
 impl Peek {
-    /// The Peek for a user id that counts up: 0, 1, 2 and so on. No two ids get the same Peek until
-    /// a rank is full, and every 10,000 ids in a row, starting from a multiple of 10,000, get each
-    /// rank exactly as often as it should be. An id whose rank is full gets a Peek that an earlier
-    /// id already has.
+    /// The Peek for a user id that counts up: 0, 1, 2 and so on. Every 10,000 ids in a row, starting
+    /// from a multiple of 10,000, get each kind of Peek exactly as often as it should be. No two
+    /// ids get the same Peek until all of one kind are given out. After that, ids of that kind get
+    /// one that an earlier id already has.
     ///
     /// Only for ids that count up. For any other id use [`Peek::of`].
     pub fn from_id(id: u64) -> Self {
@@ -22,28 +21,14 @@ impl Peek {
 }
 
 fn from_id(id: u64, set: u32) -> Peek {
-    let quotas = &QUOTAS[set as usize - 1];
     let block = id / 10_000;
-    let mut place = shuffle((id % 10_000) as u32, 10_000, (block as u32).wrapping_mul(8));
-    let mut rank = 0;
-    while place >= quotas[rank] {
-        place -= quotas[rank];
-        rank += 1;
-    }
-    let mine = |walk: &&Walk| walk.rank == rank && walk.set <= set;
-    let walks = WALKS.iter().filter(mine);
-    let room = walks.clone().map(|w| w.faces * w.pairs).sum();
-    // Every id of this rank has its own count, and so its own place in the shuffled rank.
-    let count = block * u64::from(quotas[rank]) + u64::from(place);
-    let key = (rank as u32 + 1).wrapping_mul(8).wrapping_neg();
-    let mut i = shuffle((count % u64::from(room)) as u32, room, key);
-    for walk in walks {
-        if i < walk.faces * walk.pairs {
-            return number_at(walk.blocks(), i / walk.pairs, i % walk.pairs);
-        }
-        i -= walk.faces * walk.pairs;
-    }
-    unreachable!("the place is below the room of the rank")
+    let slot = (id % 10_000) as u32;
+    let kind = Kind::at(set, shuffle(slot, 10_000, (block as u32).wrapping_mul(8)));
+    let room = kind.room();
+    // Every id of this kind has its own count, and so its own place in the shuffled kind.
+    let count = block * u64::from(kind.chance) + u64::from(kind.place);
+    let key = (kind.kind as u32 + 1).wrapping_mul(8).wrapping_neg();
+    kind.peek(shuffle((count % u64::from(room)) as u32, room, key))
 }
 
 /// Every bit of the input changes about half of the output. This is the end of MurmurHash3.

@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { NEWEST_SET, PEEK_COUNT, nextFree, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf } from '../dist/index.js';
 import * as motion from '../dist/motion.js';
-import { BLOCKS, EDGES, SETS, describe, facesOf, fnv, framesDigest, picture, timelines, walk } from '../test/helpers.js';
+import { BLOCKS, EDGES, SETS, describe, facesOf, fnv, framesDigest, picture, roomsOf, timelines, walk } from '../test/helpers.js';
 
 const own = peekNumber('mia@example.com', 1);
 const sets = Array.from({ length: NEWEST_SET }, (_, i) => i + 1);
@@ -53,8 +53,11 @@ const inputs = [
   ['very long', 'Long name \u0939 ', 10000],
 ].map(([note, input, repeat]) => ({ note, input, ...(repeat && { repeat }), numbers: sets.map((set) => peekNumber(input.repeat(repeat ?? 1), set)) }));
 
-// Ids that count up, as the id and then its number in every set. After `full` a rank of that set is full.
-const [full, ...later] = SETS.map(({ ranks }) => Math.min(...ranks.map((r) => Math.floor(r.room / r.quota))) * 10_000);
+// Ids that count up, as the id and then its number in every set. After `full` a kind of that set is full.
+const [full, ...later] = SETS.map((chances, i) => {
+  const rooms = roomsOf(i + 1);
+  return Math.min(...chances.map((chance, kind) => (chance ? Math.floor(rooms[kind] / chance) : Infinity))) * 10_000;
+});
 const ids = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9_999, 10_000, 10_001,
   999_999, 1_000_000, full - 1, full, full + 9_999, 9_876_543,
@@ -81,23 +84,25 @@ const scaled = [1, 7, 12, 16, 50, 96, 256].map((size) => ({
   digest: fnv(peekPixels(own, size)),
 }));
 
-// An ordinary Peek, a dark one, and one in the middle of the ranks. Offers are listed by their position. Set 1 goes to the
-// very last one, and later sets, which are much larger, to a limit.
-const rare = first.find((block) => rankOf(block.start) === 2);
-const starts = [[own, 1], [numberIn(plain, plain.named, 7), 1], [numberIn(rare, 40, 0), 1]];
+// An ordinary Peek, a dark one, and the rarest. Offers are listed by their position. The first goes past the end of its rank,
+// and the last past the end of its kind.
+const room = roomsOf(1);
+const starts = [
+  [own, 1, room[0] + 1_000_000],
+  [numberIn(plain, plain.named, 7), 1, 1_000_000],
+  [numberIn(first.find((block) => rankOf(block.start) === 4), 40, 0), 1, 1_000_000],
+];
 for (const set of sets.slice(1)) for (const block of [plain, BLOCKS.find((b) => b.set === set)]) starts.push([numberIn(block, 9, 9), set, 1_000_000]);
 const next = [];
 for (const [number, set, limit] of starts) {
-  const { room } = SETS[0].ranks[rankOf(number)];
-  const at = [0, 1, 2, plain.named - 1, plain.named, plain.named + 1, room - 1, room, room + 1];
-  for (let i = 1; i <= 10; i++) at.push(i * 1_000_003);
-  if (limit) at.push(999, 99_999);
-  next.push({ number, set, ...(limit && { limit }), ...(await walk(nextFree, number, set, at, limit)) });
+  const full = room[BLOCKS.findLast((b) => b.start <= number).kind];
+  const at = [0, 1, 2, plain.named - 1, plain.named, plain.named + 1, 999, 99_999, full - 1, full, full + 1, limit - 1];
+  next.push({ number, set, limit, ...(await walk(nextFree, number, set, [...new Set(at)].filter((i) => i < limit), limit)) });
 }
 
 // How a Peek moves: the edge of every face in set 1, one frame to look at for each edge, and a digest of many more.
 const timing = Object.fromEntries(Object.entries(motion).filter(([, value]) => typeof value === 'number'));
-const edges = fnv(facesOf(1).map((n) => EDGES.indexOf(peekEdge(n))));
+const edges = fnv(facesOf(1, 5000).map((n) => EDGES.indexOf(peekEdge(n))));
 const frames = EDGES.flatMap((edge) =>
   [5, -2].map((offset) => {
     const block = first.findLast((b) => b.parts[1] < 2 && [0, b.faces - 1].some((face) => peekEdge(b.start + face) === edge));

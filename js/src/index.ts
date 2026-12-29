@@ -1,7 +1,8 @@
-export { isPeekNumber, partsOf, peekEdge, wears, type Edge, type Parts } from './blocks.js';
+export { isPeekNumber, partsOf, peekEdge, type Edge, type Parts } from './blocks.js';
 export { peekPixels } from './draw.js';
 export { candidates, nextFree } from './free.js';
 export { peekNumberFromId } from './ids.js';
+export { onFace, wears } from './marks.js';
 export { peekNumber } from './number.js';
 export { PAIRS, pairOf, pairsOf, withPair, type Pair } from './pairs.js';
 export { rankOf, starsOf } from './ranks.js';

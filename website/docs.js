@@ -2,13 +2,11 @@
 (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, PEEK_COUNT, SLIDE_MS, SLIDE_MS_PER_PIXEL, RANKS, POSES, WEAR, HEADS, EYES, NEWEST_SET, movePeek, nextFree, pairOf, partsOf, peekEdge, peekFrame, peekMotion, peekMovingSvg, peekNumber, peekNumberFromId, peekPixels, rankOf, starsOf, wears, withPair } = Peeks;
-const { CDN, INSTALL, View, calm, copy, fmt, moving, onSeen, paintCode, tile } = PeeksKit;
+const { CDN, FACES, IDS, INSTALL, MATCH, View, calm, copy, fmt, moving, onSeen, paintCode, tile } = PeeksKit;
 const hasRIC = typeof requestIdleCallback === 'function';
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
-/* how many ids that count up are all different, in whole blocks of 10,000 */
-const ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 10) * 10000;
 const WHO = 'mia@example.com', MIA = peekNumber(WHO);
 
 /* ---------- small Peeks ---------- */
@@ -60,7 +58,7 @@ const scheduleSlice = (fn) => requestAnimationFrame(fn);
 scheduleIdle(() => {
   const c = make('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(new ImageData(peekPixels(MIA, 48), 48), 0, 0); $('favicon').href = c.toDataURL();
 }, 400);
-const NUMBERS = { room: fmt(ROOM), count: fmt(PEEK_COUNT), faces: fmt(PEEK_COUNT / PAIRS.length), pairs: PAIRS.length, dark: PAIRS.length - LIGHT };
+const NUMBERS = { room: fmt(IDS), count: fmt(PEEK_COUNT), commons: fmt(Math.round(RANKS[0].room / RANKS[0].chance / 1000)) + ' million', faces: fmt(FACES), pairs: PAIRS.length, dark: PAIRS.length - LIGHT };
 all('[data-n]').forEach((e) => { e.textContent = NUMBERS[e.dataset.n]; });
 all('[data-ids]').forEach((e) => {
   const frag = document.createDocumentFragment();
@@ -102,12 +100,10 @@ function ensureTried(sync = false) {
   scheduleSlice(chunk);
 }
 {
-  /* the chance that two people match, taking every Peek of a rank as equally likely */
-  const two = RANKS.reduce((sum, r) => sum + (r.chance / 1000) ** 2 / r.room, 0);
   const rough = (x) => { const u = 10 ** Math.floor(Math.log10(x)); return Math.round(x / u) * u; };
   const frag = document.createDocumentFragment();
   for (const n of [100, 1000, 10000, 100000]) {
-    const pairs = n * (n - 1) / 2 * two, any = 1 - Math.exp(-pairs), tr = make('tr');
+    const pairs = n * (n - 1) / 2 * MATCH, any = 1 - Math.exp(-pairs), tr = make('tr');
     tr.append(make('td', '', fmt(n)), make('td', '', any < 0.01 ? 'Under 1%' : any > 0.99 ? 'Practically certain' : `About ${Math.round(any * 10) * 10}%`), make('td', '', pairs < 1 ? 'Under 1' : 'About ' + fmt(rough(pairs))));
     frag.append(tr);
   }
@@ -232,7 +228,7 @@ const otherFrom = (list, row) => { const here = new Set(row.map((c) => views.get
   for (const [title, list] of [['Way in', POSES], ['Wearing', WEAR], ['Head', HEADS], ['Eyes', EYES]]) {
     const d = make('div'), t = make('table', 'grid'), h = make('thead'), hr = make('tr'), b = make('tbody');
     hr.append(make('th', '', title)); for (const x of ['Chance', 'Stars']) { const th = make('th', '', x); th.style.textAlign = 'right'; th.style.paddingRight = x === 'Stars' ? 0 : '12px'; hr.append(th); } h.append(hr);
-    for (const p of list) { const tr = make('tr'); tr.append(make('td', '', p.name), make('td', '', p.chance / 10 + '%'), make('td', '', p.stars ? '+' + p.stars : '0')); b.append(tr); }
+    for (const p of list.filter((p) => p.chance)) { const tr = make('tr'); tr.append(make('td', '', p.name), make('td', '', +(p.chance / 10).toPrecision(2) + '%'), make('td', '', p.stars ? '+' + p.stars : '0')); b.append(tr); }
     t.append(h, b); d.append(t); rollsFrag.append(d);
   }
   $('rolls').append(rollsFrag);
@@ -670,7 +666,8 @@ const API = {
       ['peek.rank()', 'usize', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars()', 'u32', 'How many stars it has. They decide the rank.'],
       ['peek.parts()', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`.'],
-      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`, or how its hair is dyed, like `"dyed tips"`.'],
+      ['peek.wears()', 'Option<&str>', 'What it wears, like `"crown"`, or how its hair is dyed or taped, like `"dyed tips"`. If neither, the same as `on_face`.'],
+      ['peek.on_face()', 'Option<&str>', 'Its tears, sticker or muffler, like `"big tear"`.'],
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
@@ -710,7 +707,8 @@ const API = {
       ['rankOf(number)', 'number', 'Which rank a Peek has, as a position in `RANKS`.'],
       ['starsOf(number)', 'number', 'How many stars a Peek has. They decide the rank.'],
       ['partsOf(number)', 'Parts', 'Its four parts: `{ pose, wear, head, eyes }`, each `{ name, chance, stars }`.'],
-      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`, or how its hair is dyed, like `'dyed tips'`."],
+      ['wears(number)', 'string | null', "What a Peek wears, like `'crown'`, or how its hair is dyed or taped, like `'dyed tips'`. If neither, the same as `onFace`."],
+      ['onFace(number)', 'string | null', "Its tears, sticker or muffler, like `'big tear'`."],
       ['POSES, WEAR, HEADS, EYES', '', LISTS],
     ]],
     ['Find a free one', [
@@ -767,7 +765,8 @@ const API = {
       ['peek.rank', 'int', 'Which rank it has, as a position in `RANKS`.'],
       ['peek.stars', 'int', 'How many stars it has. They decide the rank.'],
       ['peek.parts', 'Parts', 'Its four parts: `pose`, `wear`, `head` and `eyes`.'],
-      ['peek.wears', 'str | None', 'What it wears, like `"crown"`, or how its hair is dyed, like `"dyed tips"`.'],
+      ['peek.wears', 'str | None', 'What it wears, like `"crown"`, or how its hair is dyed or taped, like `"dyed tips"`. If neither, the same as `on_face`.'],
+      ['peek.on_face', 'str | None', 'Its tears, sticker or muffler, like `"big tear"`.'],
       ['POSES, WEAR, HEADS, EYES', '', 'All the choices for each part: `name`, `chance` and `stars`.'],
     ]],
     ['Find a free one', [
@@ -885,6 +884,7 @@ function choose(l, from) {
   }
 }
 choose(lang); pick(picked);
+{ const box = $('pair-grid'), top = (el) => el.getBoundingClientRect().top; box.scrollTop += top(swatches[picked]) - top(box) - 140; }
 
 /* ---------- where you are ---------- */
 

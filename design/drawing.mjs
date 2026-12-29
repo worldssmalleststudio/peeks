@@ -1,44 +1,58 @@
 // What a Peek looks like. Everything else is made from this, see settle.mjs.
 
 /** The starting number. It goes in front of every text before hashing. */
-export const SALT = 'v700160:';
+export const SALT = 'peeks 14514:';
 
 // ---------- colours ----------
 
-const [WHITE, BLACK, GOLD] = ['ffffff', '1b1726', 'ffc83d'];
+export const [WHITE, BLACK, GOLD] = ['ffffff', '1b1726', 'ffc83d'];
 const FACE = {
-  cream: 'fff3e4', peach: 'ffdac6', tan: 'ffc9a3', butter: 'ffe9a8', mint: 'c4f0d6', jade: 'a8e6c4',
-  aqua: 'bdefea', sky: 'c3ddff', lilac: 'ded3ff', rose: 'ffd3e0', lime: 'e6f4b4',
+  cream: 'fff4e5', peach: 'ffd8cc', tan: 'fec69d', butter: 'ffe9a8', mint: 'c2edcb', aqua: 'bdefea', sky: 'c2daff', lilac: 'dcd3ff',
+  rose: 'ffd3e0', lime: 'e6f4b4', lemon: 'fff06a', azure: '99dbfe', orchid: 'f2bcff', ice: 'f0f6ff',
 };
-/** Hair, and the faces that go with it. */
+/**
+ * Hair, and the faces that go with it. Between any two pairs, the hair or the face is at least 10 apart by CIEDE2000, where 2
+ * is just visible. The tests check that, and the contrast.
+ */
 export const LIGHT_PAIRS = [
   'ff8468 cream butter',
-  'e5492f cream peach butter rose',
-  'c9522f cream peach butter tan mint',
-  '7e4828 cream peach butter tan rose',
-  '5e3524 peach tan butter mint sky',
-  'd98a00 cream butter',
-  '55751c cream lime butter peach',
-  '1f5b49 jade cream butter peach lime',
-  '1f7d5c mint cream lime butter rose',
-  '0f7c78 aqua cream butter peach mint',
-  '2f62d6 sky cream butter peach lilac',
-  '3f6fe8 cream sky butter rose',
-  '212c4f sky peach butter rose lilac',
-  '2c4a7c sky tan cream mint',
-  '6c44cc lilac cream butter rose mint',
-  '4c2f70 lilac rose tan peach aqua',
-  'db3f6e rose cream butter peach sky',
-  '2b2f3a mint lilac cream aqua tan',
-  'f0588e cream rose butter',
-  '8c2f4b rose cream peach butter',
-  'a63d9b rose lilac cream butter',
-  '3b3fa8 lilac sky rose butter',
-  '1b8fa8 aqua cream butter rose',
-  '3e8e41 lime cream butter peach',
-  '5a6472 sky cream mint rose',
-  'b8336a peach cream lilac aqua',
-  '14505c jade tan butter aqua',
+  'e5492f cream peach butter aqua rose lemon ice',
+  '824b27 cream peach tan butter mint aqua rose lemon ice',
+  '5e3524 cream peach tan butter mint aqua sky rose lime lemon azure ice',
+  'd98a00 cream butter ice',
+  '58751d cream peach butter mint aqua lime lemon ice',
+  '1f5b49 cream peach tan butter mint aqua lime lemon ice',
+  '1f7d5c cream peach butter mint aqua rose lime lemon ice',
+  '0f7c78 cream peach butter mint aqua sky lime lemon ice',
+  '2f62d6 cream peach butter mint aqua sky lilac rose lemon azure ice',
+  '1e294d cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  '1e497a cream peach tan butter mint aqua sky lilac rose lime lemon azure ice',
+  '5a40ec cream peach butter mint aqua sky lilac rose lemon orchid ice',
+  '4c3073 cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  'e52561 cream peach butter aqua sky lilac rose lemon ice',
+  '2b2f3a cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  'f0588e cream butter rose ice',
+  '8a2b48 cream peach tan butter aqua sky lilac rose lemon orchid ice',
+  'a229ab cream peach butter aqua sky lilac rose lemon orchid ice',
+  '3b3fa8 cream peach butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  '1b8fa8 cream butter aqua rose lime lemon ice',
+  '3e8e41 cream peach butter mint lime lemon ice',
+  '5a6472 cream peach butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  'b8336a cream peach butter aqua sky lilac rose lemon orchid ice',
+  '14505c cream peach tan butter mint aqua sky rose lime lemon azure ice',
+  'b3300c cream peach tan butter aqua sky rose lemon ice',
+  'c81e33 cream peach tan butter aqua sky lilac rose lemon ice',
+  '86101f cream peach tan butter mint aqua sky lilac rose lemon orchid ice',
+  '5a0f3c cream peach tan butter mint aqua sky lilac rose lemon azure orchid ice',
+  '7d1a78 cream peach butter mint aqua sky lilac rose lemon orchid ice',
+  'd130ae cream peach butter aqua lilac rose lemon ice',
+  '691da7 cream peach butter mint aqua sky lilac rose lemon azure orchid ice',
+  '9b45e4 cream butter aqua lilac rose lemon ice',
+  '1c1a85 cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  '0a6a9c cream peach butter mint aqua sky lilac rose lime lemon azure ice',
+  '054c1e cream peach tan butter mint aqua lime lemon ice',
+  '2e6b30 cream peach tan butter mint lime lemon ice',
+  '381046 cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
 ].flatMap((line) => {
   const [hair, ...faces] = line.split(' ');
   return faces.map((name) => [hair, FACE[name]]);
@@ -51,40 +65,40 @@ export const DARK_PAIRS = [
 
 const channels = (c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
 /** `t` percent of the way from one colour to another. */
-const mix = (a, b, t) => {
+export const mix = (a, b, t) => {
   const to = channels(b);
   return channels(a).map((v, i) => Math.floor((v * (100 - t) + to[i] * t) / 100).toString(16).padStart(2, '0')).join('');
 };
-const apart = (a, b) => channels(a).reduce((sum, v, i) => sum + Math.abs(v - channels(b)[i]), 0);
+export const apart = (a, b) => channels(a).reduce((sum, v, i) => sum + Math.abs(v - channels(b)[i]), 0);
 const brightness = (c) => {
   const [r, g, b] = channels(c).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-const light = ([hair, face]) => {
+export const light = ([hair, face]) => {
   const warm = [FACE.rose, FACE.tan, FACE.peach].includes(face);
   return [hair, face, mix(hair, '140e22', 78), warm ? 'ff6b8e' : 'ff86a0', 'ff5f86'];
 };
-const dark = ([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)];
+export const dark = ([hair, face]) => [hair, face, hair, mix(face, WHITE, 24), mix(face, WHITE, 24)];
 /** Hair, face, ink, cheek and tongue of every pair. A dark face has ink in the colour of its hair. */
 export const COLOURS = [...LIGHT_PAIRS.map(light), ...DARK_PAIRS.map(dark)];
 
 // ---------- hair ----------
 
-// The row where the face starts, for each column. A Peek has one of these at one of three heights.
-const PLAIN_HEADS = [
-  '665555555566', '666554455666', '666655544445', '544445556666', '655444444556', '666543345666', '665544556655',
-  '566556655665', '444456654444', '345555555543', '444455556666', '666655554444', '444444666666', '666666444444',
-  '555543345555',
+// A haircut is the row where the face starts, for each column. It is made of two halves: any left one goes with any right one
+// that ends within a row of it in the middle. Two halves always differ in three cells or more, so two haircuts do too. No
+// half is flat, so no haircut is. The tests check that.
+/** The left half. For the right one it is mirrored. */
+const HALVES = [
+  '666655', '777766', '665544', '433344', '533455', '555444', '334455', '345554', '456665', '544566', '554433', '567776',
+  '655677', '665566', '776677', '335533', '443333', '446644', '455566', '466554', '553355', '557755', '566677', '577665',
+  '665433', '776544', '777654', '777774', '876655', '333663', '444774', '663366', '774477', '654365', '566556',
+  '677667',
 ];
-const HAIRCUTS = [
-  ...PLAIN_HEADS,
-  '444555566677', '777666555444', '656565656565', '766655556667', '555667766555', '776655555555', '555555556677',
-  '544566665445', '665566556655', '655566665556', '433344555666', '666555443334', '554444444455', '765544445567',
-  '666777777666', '665544445566', '544455554445', '665555665555', '444566665444', '655544445556', '566655556665',
-  '455566665554', '664444446666', '555444555666', '665566665566', '776544445677', '544566654455', '666544566654',
-  '456665566654', '667755557766', '556677665544',
-];
+/** Under a hat, around tape, and with dyed hair: always enough hair, and the eyes always at the same height. */
+const CUT_HALVES = ['566666', '766665', '566555', '555665', '665655', '755666', '665566', '766556'];
+/** Under the edge of a hood: a straight fringe with gaps. Nobody's eyes are ever right below a lock there. */
+const FRINGE_HALVES = ['666666', '666656', '665666', '665656'];
 /** With ears or a tuft. They show which way is up. */
 const EARED_HEADS = [
   '533555555335', '533355555555', '555555553335',
@@ -94,52 +108,145 @@ const EARED_HEADS = [
 ];
 /** From this eared head on, the eyes stay below the ears. */
 const FIRST_HIGH_HEAD = 3;
-/** Under a hat, never flat. */
-const CUTS = ['766555555667', '666665555555', '555555566666', '555566665555', '566556655665', '665566665566'];
 /** Stepping in from the left. The last two columns stay empty. */
 const PLAIN_STEPS = ['4332222334', '4333333334', '4322223345'];
 const EARED_STEPS = ['3113331134', '2133333124', '3223223223', '3300330033', '4333123334', '3113333334', '3212222123'];
 
-const moved = (shape, by) => shape.replace(/./g, (row) => Number(row) + by);
+const joined = (halves) =>
+  halves.flatMap((left) =>
+    halves.filter((right) => Math.abs(left[5] - right[5]) < 2).map((right) => left + [...right].reverse().join('')),
+  );
+const [haircuts, cuts] = [joined(HALVES), joined(CUT_HALVES)];
+const deepest = (shape, from = 1, to = 11) => Math.max(...shape.slice(from, to));
 export const SHAPES = {
-  // Not lower than leaves room for a mouth, and each only once.
-  haircuts: [
-    ...new Set(
-      HAIRCUTS.flatMap((shape) =>
-        [-1, 0, 1].filter((by) => Math.max(...shape.slice(1, 11)) + by < 8).map((by) => moved(shape, by)),
-      ),
-    ),
-  ],
-  heads: [PLAIN_HEADS, EARED_HEADS],
+  halves: HALVES,
+  cutHalves: CUT_HALVES,
+  fringeHalves: FRINGE_HALVES,
+  fringes: joined(FRINGE_HALVES),
+  haircuts,
+  /** With room below for Boom, and for UwU or a cat mouth. */
+  boomHaircuts: haircuts.filter((shape) => deepest(shape, 3, 9) < 7),
+  catHaircuts: haircuts.filter((shape) => deepest(shape) < 7),
+  /** Short enough for any eyes above a muffler. */
+  mufflerHaircuts: haircuts.filter((shape) => deepest(shape) < 6 && deepest(shape, 0, 12) < 7),
+  /** Heads that can wear glasses: with only hair, and with ears or a tuft. The last also wear nothing. */
+  heads: [haircuts.filter((shape) => deepest(shape, 0, 12) < 7), EARED_HEADS],
   steps: [PLAIN_STEPS, EARED_STEPS],
-  cuts: CUTS,
+  cuts,
+  /** Which of the cuts a Peek can have with each number of stars: all, every fifth, or every 21st. */
+  cutsFor: (stars) => cuts.filter((_, i) => i % (stars > 3 ? 21 : stars > 1 ? 5 : 1) === 0),
   firstHighHead: FIRST_HIGH_HEAD,
 };
 
 // ---------- dyed hair ----------
 
-/** A second colour in the hair. */
-export const DYES = [WHITE, GOLD, 'ff7eb0', '7fd3ff', '7be0a8', 'b79bff', 'e5383b', '2f62d6', '6c44cc'];
+/** A second colour in the hair. The first ones are in the middle, and the last ones are bright. */
+const DYE = {
+  orange: 'ff8a3d', pink: 'ff5fa8', coral: 'ff6f61', teal: '1fa8c9', violet: 'a86bff', amber: 'e8a200', red: 'f0485a', green: '2fb887',
+  gold: GOLD, yellow: 'ffd84d', rose: 'ff8fc4', cyan: '7fe3ff', salmon: 'ffb0a0', mint: '8fe8b0',
+};
+export const DYES = Object.values(DYE);
 /**
- * The dyes for each pair, as positions in DYES. They stand out from both hair and face. White vanishes into a white page, so
- * hair that is dyed up to the edge of the picture leaves it out. Those pairs have five, so that there are always four.
+ * Dyed hair only comes in colour pairs where the dye is strong. Each line is a hair colour, its dyes, and the faces it has them with.
+ * The two colours of the hair always have other hues and a contrast of about 4 or more, and a dye that can touch the face has one
+ * of about 1.8 or more with that, and is never of the same colour family. The tests check this, and name the few that come close and were chosen by eye.
  */
-export const DYE_OF = `
-  3478 03578 3578 03578 03578 04578 3578 03578 03578 03578 01578 2578 02578 02357 03578 02457 02567 05678 02357 02567
-  01267 3578 03578 2578 2578 02578 02578 02568 2568 02356 02568 2356 02568 2568 2568 02356 04568 01256 2356 02356
-  02356 02568 01256 2346 02356 02356 01246 2346 01246 02346 01246 01267 02567 02356 04567 01267 01256 02356 2356 01256
-  01246 2346 02356 02456 01256 01246 02456 02356 02356 01256 04578 3478 03578 03578 01578 02567 01678 2567 02567 05678
-  3478 01478 03478 02457 2357 02357 02357 01245 01245 1345 02345 01246 01256 02456 02356 01256 1246 02356 01246 2568
-  2568 02568 02568 01256 2345 01256 02456 03457 3457 01247 01257 02568 02356 02356 01256 1256 4578 2678 1246 2578
-  5678 2678 5678 04678 03478 5678 1678
-`.trim().split(/\s+/);
+const strong = (lines) =>
+  lines.flatMap((line) => {
+    const [hair, dyes, faces] = line.split(': ').map((part) => part.split(' '));
+    return faces.map((name) => ({
+      pair: LIGHT_PAIRS.findIndex((pair) => pair[0] === hair[0] && pair[1] === FACE[name]), dyes: dyes.map((dye) => DYES.indexOf(DYE[dye])),
+    }));
+  });
+const NEAR_BLACK = strong([
+  '2b2f3a: orange pink teal amber: cream',
+  '2b2f3a: orange pink violet amber: aqua',
+  '2b2f3a: orange pink teal violet: butter lemon ice',
+  '2b2f3a: orange pink red violet: mint lime',
+  '1e294d: orange pink teal amber: cream lime ice',
+  '1e294d: orange pink teal coral: butter mint lemon',
+  '1e294d: orange pink red coral: aqua',
+  '1c1a85: orange pink teal amber: cream lime ice',
+  '1c1a85: orange pink teal coral: butter mint lemon',
+  '1c1a85: orange pink coral red: aqua',
+  '5a0f3c: orange teal green amber: cream ice',
+  '5a0f3c: orange teal green violet: butter lemon rose',
+  '5a0f3c: orange teal green coral: lilac',
+  '381046: orange teal coral amber: cream lime ice',
+  '381046: orange pink teal coral: butter mint lemon',
+  '054c1e: orange rose coral amber: cream ice',
+  '14505c: orange rose coral amber: cream ice',
+]);
+const OTHER_DARK = strong(['4c3073: orange coral green amber: cream ice']);
+/** Bright hair with one dark dye, or the other way round. Only where the bright colour does not vanish into the face. */
+const BRIGHT = strong([
+  '2b2f3a: gold: aqua sky rose lilac',
+  '1e294d: salmon: butter aqua lemon mint',
+  '1c1a85: cyan: orchid rose butter lemon',
+  '1c1a85: yellow: sky aqua lilac',
+  '5a0f3c: rose: lemon butter aqua mint',
+  '381046: mint: rose peach lilac orchid',
+  '381046: yellow: aqua sky azure',
+  'a229ab: yellow: aqua sky rose lilac',
+  '86101f: salmon: butter lemon aqua ice',
+  '86101f: cyan: rose peach orchid',
+  '14505c: mint: rose peach tan',
+  '7d1a78: gold: aqua mint sky lilac',
+]);
+/** The places for dyed hair: a colour pair, and its dyes. Blocks with dyed hair count these, and not the pairs. New ones go on the end. */
+export const DYED_PAIRS = [...NEAR_BLACK, ...OTHER_DARK, ...BRIGHT];
+const range = (first, { length }) => [first, length, length];
+const nearBlack = range(0, NEAR_BLACK);
+const strongColours = range(0, [...NEAR_BLACK, ...OTHER_DARK]);
+const brightColours = range(NEAR_BLACK.length + OTHER_DARK.length, BRIGHT);
+/** Two pictures of cow spots. */
+export const COW_SPOTS = [
+  ['AAAA', 'AAAA...AAA', 'AAA...AAAA', '.......AA..A', 'AA........AA', 'A', ''],
+  ['...AAAA', '...AAA...AA', 'AA......AAAA', 'AAA......AA', '.A...AA', '.....AA', ''],
+];
 /** How it is dyed, and how many patterns there are for each haircut. SPEC.md says what they look like. */
 export const DYED = [
-  { name: 'dyed stripe', patterns: 45, weight: 6 },
-  { name: 'dyed patch', patterns: 10, weight: 2 },
-  { name: 'dyed half', patterns: 2, weight: 2 },
-  { name: 'dyed tips', patterns: 1, weight: 1 },
+  { name: 'dyed stripe', patterns: 45 },
+  { name: 'dyed patch', patterns: 10 },
+  { name: 'dyed half', patterns: 2 },
+  { name: 'dyed tips', patterns: 1 },
+  { name: 'slanted dye', patterns: 4 },
+  { name: 'grown-out roots', patterns: 4 },
+  { name: 'dyed roots', patterns: 4 },
+  { name: 'dyed middle', patterns: 2 },
+  { name: 'checked hair', patterns: 2 },
+  { name: 'cow spots', patterns: 2 },
+  { name: 'dyed front locks', patterns: 1 },
+  { name: 'round spot', patterns: 4 },
 ];
+
+// ---------- tape in the hair ----------
+
+const contrast = (a, b) => {
+  const [lighter, darker] = [brightness(a), brightness(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+const TAPE_COLOURS = [
+  'ff6fa8', 'ffc93c', '35b7f1', '4fd08a', 'f0453a', // bright
+  'ffc2dc', 'bdebff', 'c9f7dc', // for hair in between
+  '5b2bb0', '1c3f9e', '0f5a3c', '8a1230', // for light hair
+];
+/** The four colours that tape can have in this hair: the first ones that stand out from it. */
+export const tapeColours = ([hair]) => TAPE_COLOURS.filter((colour) => contrast(colour, hair) >= 2.2).slice(0, 4);
+/**
+ * Each has a picture, on the left side of the head, and also comes mirrored. Its letters are up to four of the tape colours.
+ * It goes on every cut that has hair below all of the tape too.
+ */
+export const TAPES = [
+  { name: 'two strips of tape', picture: ['', '.AAAA', '', '.BBBB'] },
+  { name: 'tape in three colours', picture: ['', '.AAA', '.BBB', '.CCC'] },
+  { name: 'taped lock', picture: ['', '', 'AAA', '', 'BBB'] },
+  { name: 'little bits of tape', picture: ['', '.AA....CC', '', '....BB...DD'] },
+].map((tape) => ({
+  ...tape,
+  /** If a cut has hair below all of the tape. */
+  fits: (shape) => tape.picture.every((row, y) => [...row].every((letter, x) => letter === '.' || shape[x] > y + 1)),
+}));
 
 // ---------- faces ----------
 
@@ -164,9 +271,10 @@ export const LOOKS = [
     ...looks.filter(([eyes]) => eyes < 4),
     ...smiling,
     ...[0, 1, 2, 3].flatMap((eyes) => [...cats(eyes, 0), ...cats(eyes, 1)]),
+    ...[0, 1, 2].flatMap((eyes) => cats(eyes, 2)),
     ...cats(6, 0),
   ],
-  looks.filter(([eyes]) => eyes > 3),
+  [...looks.filter(([eyes]) => eyes > 3), ...[4, 5].flatMap((eyes) => [...cats(eyes, 1), ...cats(eyes, 2)])],
   [[7, 2, 0, 0]],
   cats(8, 0),
 ];
@@ -174,9 +282,9 @@ export const LOOKS = [
 // ---------- things to wear ----------
 
 const AMBER = 'e09a12';
-const ACCENTS = ['e5492f', '2f62d6', '2fb887', 'f0588e', '8b6bf0', 'ff9a2e'];
+export const ACCENTS = ['e5492f', '2f62d6', '2fb887', 'f0588e', '8b6bf0', 'ff9a2e'];
 /** The accents, from the one that stands out most from this hair and face. */
-const accents = ([hair, face]) => {
+export const accents = ([hair, face]) => {
   const score = (c) => Math.min(apart(hair, c), apart(face, c));
   return [...ACCENTS].sort((a, b) => score(b) - score(a));
 };
@@ -187,7 +295,7 @@ const hat = (variants) => (pair, variant) => {
   const colours = variants[variant];
   return { ...colours, ...around(apart(pair[0], Object.values(colours)[0]) < 110, pair) };
 };
-const isDark = ([hair, , ink]) => ink === hair;
+export const isDark = ([hair, , ink]) => ink === hair;
 /** On a dark face, what sits on it is lighter. */
 const onFace = (pair, colour) => (isDark(pair) ? mix(colour, WHITE, 72) : colour);
 /** Glasses: some colours for each variant, and a glint on the lenses. */
@@ -208,9 +316,10 @@ const CLAY = { T: 'd9703f', L: 'f4a070', D: 'a84e28', G: '6cc24a', E: '3f8f34' }
 
 /**
  * Each has a picture that starts at the top row, how many variants there are, and the colours of the letters in it. A dot
- * shows what is below. `wear` is a position in WEAR. `set` is the release it came with, if that is not the first. The ones
+ * shows what is below. `wear` is a position in WEAR. The ones
  * with an `over` go on any head and hide the eyes. It is 1 for glasses
- * with a crooked smile below, 2 for other glasses, and 3 for an eye patch.
+ * with a crooked smile below, 2 for other glasses, and 3 for an eye patch. It is 4 for a hood and 5 for a ghost. Those
+ * cover all but the face, and nothing else goes with them.
  */
 export const ACCESSORIES = [
   {
@@ -332,50 +441,50 @@ export const ACCESSORIES = [
     picture: ['....GG.GG...', '.....GE.....', '...DDDDDD...', '....LTTT....', '....LTTT....'],
   },
   {
-    name: 'sock', set: 2, wear: 1, variants: 3,
+    name: 'sock', wear: 1, variants: 3,
     colours: hat([['ff7eb0', 'ff7eb0'], ['2fb887', 'ffd84d'], ['8b6bf0', 'ff9a2e']].map(([T, A]) => ({ S: WHITE, T, A }))),
     picture: ['....SSSSTT..', '....TSSSTT..', '....SSS.....', '....AAA.....', '....SSS.....'],
   },
   {
-    name: 'fried egg', set: 2, wear: 1, variants: 1, colours: hat([{ W: WHITE, Y: 'ffc21f', L: 'ffe08a' }]),
+    name: 'fried egg', wear: 1, variants: 1, colours: hat([{ W: WHITE, Y: 'ffc21f', L: 'ffe08a' }]),
     picture: ['............', '............', '...WWWWW....', '..WWLYYWWWW.', '.WWWYYYWWW..'],
   },
   {
-    name: 'shoe', set: 2, wear: 2, variants: 3, colours: hat(LACE_UPS),
+    name: 'shoe', wear: 2, variants: 3, colours: hat(LACE_UPS),
     picture: ['............', '..DDD.......', '..RRRWR.....', '..RRRRWRRR..', '..WWWWWWWWW.'],
   },
   {
-    name: 'upside-down shoe', set: 2, wear: 2, variants: 3, colours: hat(LACE_UPS),
+    name: 'upside-down shoe', wear: 2, variants: 3, colours: hat(LACE_UPS),
     picture: ['............', '...WWWWWWWW.', '...RRRRWRRR.', '...RRRRW....', '...DDDD.....'],
   },
   {
-    name: 'traffic cone', set: 2, wear: 2, variants: 1, colours: hat([{ O: 'ff7a1a', W: WHITE, D: 'd95b05' }]),
+    name: 'traffic cone', wear: 2, variants: 1, colours: hat([{ O: 'ff7a1a', W: WHITE, D: 'd95b05' }]),
     picture: ['.....OO.....', '.....OO.....', '....WWWW....', '....OOOO....', '..DDDDDDDD..'],
   },
   {
-    name: 'cat', set: 2, wear: 2, variants: 3,
+    name: 'cat', wear: 2, variants: 3,
     colours: hat([
       { C: 'ff9a3d', K: BLACK, D: 'd9731a' }, { C: '4a4458', K: 'ffd84d', D: '332e40' }, { C: 'f4f1ea', K: BLACK, D: 'd8d2c4' },
     ]),
     picture: ['............', '.D.....C..C.', 'D......CCCC.', 'D.CCCDCCKCK.', '.CCCDCCCCCC.'],
   },
   {
-    name: 'classic shades', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'classic shades', wear: 1, over: 2, variants: 6,
     colours: frames([BLACK, '6b3f22', '1c2f6b', 'b3202c', '1f5b49', '4c2f70'].map((K) => ({ K }))),
     picture: [...NO_HAT, 'KKKKKKKKKKKK', 'KWKKK..KWKKK', '.KKKK..KKKK.', '..KK....KK..'],
   },
   {
-    name: 'aviators', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'aviators', wear: 1, over: 2, variants: 6,
     colours: frames(['6b3f22', '27315f', '1f5b49', '4c2f70', '2b2f3a', 'a63a1e'].map((G) => ({ G, D: mix(G, '140e22', 45) }))),
     picture: [...NO_HAT, '.GGGGDDGGGG.', 'GWGGG..GWGGG', 'GGGGG..GGGGG', '.GGG....GGG.'],
   },
   {
-    name: 'round glasses', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'round glasses', wear: 1, over: 2, variants: 6,
     colours: frames(['2f62d6', '1f7d5c', '6c44cc', BLACK, '0f7c78', 'a81f2b'].map((G) => ({ G, K: BLACK }))),
     picture: [...NO_HAT, '.GGG....GGG.', 'GWGGGKKGWGGG', 'GGGGG..GGGGG', '.GGG....GGG.'],
   },
   {
-    name: 'ski goggles', set: 2, wear: 2, over: 2, variants: 6,
+    name: 'ski goggles', wear: 2, over: 2, variants: 6,
     colours: (pair, variant) => {
       const [A, B, C] = [['ff7eb0', 'ff9a2e', 'ffd84d'], ['2fa8ff', '8b6bf0', 'ff7eb0'], ['ffd84d', 'ff7a1a', 'e5383b']][variant % 3];
       return { S: onFace(pair, variant < 3 ? BLACK : '27315f'), A, B, C, W: WHITE };
@@ -384,7 +493,7 @@ export const ACCESSORIES = [
   },
   {
     // The other eye is flat or tall.
-    name: 'patch', set: 2, wear: 2, over: 3, variants: 2,
+    name: 'patch', wear: 2, over: 3, variants: 2,
     colours: (pair, variant) => {
       const [, face, ink] = pair;
       return { K: onFace(pair, BLACK), I: ink, F: variant ? face : ink, T: variant ? ink : face };
@@ -395,99 +504,332 @@ export const ACCESSORIES = [
   },
 ];
 
-// ---------- sets and blocks ----------
+// ---------- hoods and the ghost ----------
+
+/** The place of the hair of a pair among all hair colours, also of ones that a later set adds. */
+const hairAt = (pair) =>
+  COLOURS.filter(([hair], i) => hair !== COLOURS[i - 1]?.[0]).findIndex((other) => other[0] === pair[0] && isDark(other) === isDark(pair));
+/**
+ * A hood has a list of sets of colours. For a pair, only those count whose hood, the letter H, differs from the hair and the face
+ * by HOOD_STANDS_OUT or more. There are always at least four, one for each variant, and other hair starts at another one.
+ * A released list never changes, or people would get another hood.
+ */
+export const HOOD_VARIANTS = 4;
+export const HOOD_STANDS_OUT = 130;
+const hoodColours = (list) => (pair, variant) => {
+  const fit = list.filter(({ H }) => Math.min(apart(H, pair[0]), apart(H, pair[1])) >= HOOD_STANDS_OUT);
+  if (fit.length < HOOD_VARIANTS) throw new Error(`Too few hoods for ${pair}`);
+  return fit[(hairAt(pair) + variant) % fit.length];
+};
+/** Down to the edge above the fringe, and then only the sides are left. */
+const hood = (name, picture, letters, list) => {
+  const all = list.map((colours) => ({ K: BLACK, W: WHITE, ...Object.fromEntries(colours.map((c, i) => [letters[i], c])) }));
+  return { name, wear: 3, over: 4, variants: HOOD_VARIANTS, list: all, colours: hoodColours(all), picture: [...picture, ...Array(7).fill('H..........H')] };
+};
+/** Not white, or it would vanish into a white page. */
+const PALE = 'bcc7e8';
+// S is what is behind the hood. It always stands out from the hood, and from every light cell that touches it.
+ACCESSORIES.push(
+  hood('shark hood', ['SSSSSSHHSSSS', 'SSSSSHHHSSSS', 'SHHHHHHHHHHS', 'SHKHHHHHHKHS', 'HWHWHWWHWHWH'], 'HS', [
+    ['5f7fa8', 'ffd84d'], ['2f8296', 'ffc2dc'], ['7a86c8', 'ffe9a8'], ['6f7b8c', 'ff9aa2'],
+    ['3b6fb0', 'a6f0dc'], ['d95f7c', 'c4e6ff'], ['2f9a80', 'ffe0b8'], ['8d66c9', 'c9f7a8'],
+    ['e08a42', 'c4e6ff'],
+  ]),
+  hood('dino hood', ['SPSSSPPSSSPS', 'SPPSPPPPSPPS', 'SHHHHHHHHHHS', 'SHKKHHHHKKHS', 'HHHHHHHHHHHH'], 'HSP', [
+    ['3fa34a', 'ffe9a8', 'c4202a'], ['ff8a4c', 'c4e6ff', '7a2fd0'], ['8a5be0', 'ffe9a8', 'ff4f7e'],
+    ['1f9a8a', '1c1f55', 'ffd84d'], ['e0457b', 'c4f0d6', '4a3ae0'], ['3f7fe0', '1c1f55', 'ffd84d'],
+    ['c9a227', 'ffd3e0', '1f7d5c'], ['b05fc9', 'd8f5a0', '1f6f78'],
+  ]),
+  hood('bunny hood', ['SSHHSSSSHHSS', 'SSHPSSSSPHSS', 'SHHPHHHHPHHS', 'HHHHHHHHHHHH', 'HHHHHHHHHHHH'], 'HSP', [
+    [PALE, '1f7a6a', 'ff7eb0'], ['ffa3cb', '5a22b0', 'd91e6b'], ['b9a5ff', '4a2fc4', 'd6337f'],
+    ['a8714c', '1f5f6e', 'ffd9c4'], ['82cdf5', '1f4fb8', 'ffffff'], ['7259ee', 'c4f0d6', 'ff9ad5'],
+    ['f0816f', '234a6e', 'fff0ea'], ['74c79f', '1f4a45', 'f2fff5'],
+  ]),
+  hood('bear hood', ['SHHHSSSSHHHS', 'HPPHSSSSHPPH', 'HHHHHHHHHHHH', 'HHHKHHHHKHHH', 'HHHHHKKHHHHH'], 'HSP', [
+    ['a06a45', 'ffd84d', 'ffcfa0'], [PALE, '2f6fd0', 'f0609a'], ['c9783a', 'c4f0d6', 'ffe6c4'],
+    ['7d6152', 'ffb98a', 'e8c4a8'], ['7fb4ff', 'ffe9a8', 'ffffff'], ['ff8fc8', '4a2fc4', 'ffe3f1'],
+    ['9a8bd8', 'ffe0a8', 'e9e2ff'], ['7dbd78', '1f4a45', 'f0ffe8'], ['4a9f98', 'ffd3e0', 'd8fff6'],
+    ['e0704a', 'c4f0d6', 'ffe3d0'],
+  ]),
+  hood('cat hood', ['SHSSSSSSSSHS', 'SHHSSSSSSHHS', 'SHPHHDDHHPHS', 'HHHHHDDHHHHH', 'HHHHHHHHHHHH'], 'HSDP', [
+    ['5a6178', 'ffd3ea', 'a9b2c8', 'ff86a8'], ['ff9a3d', '1f6f58', '8f3208', 'ffe3e3'], [PALE, '4a2fc4', 'e0701a', 'f0609a'],
+    ['8c96a8', 'ffd84d', '4c566c', 'ffc4d4'], ['dca06c', '0f6a72', '5a2f0e', 'ffe3e3'], ['8a5be0', 'ffe9a8', '4a22a0', 'ff86a8'],
+    ['ff92bd', '27408b', 'b02a62', 'd6336c'], ['5fae9b', 'ffd3e0', '1f6256', 'ffd9e2'],
+  ]),
+  hood('fox hood', ['SHSSSSSSSSHS', 'SHHSSSSSSHHS', 'HHPHHHHHHPHH', 'HHHKHHHHKHHH', 'HPPPHKKHPPPH'], 'HSP', [
+    ['f2742b', '1f5b55', 'ffeccb'], ['f2742b', '1c1f55', 'ffeccb'], ['d9482b', '16324f', 'ffeccb'],
+    ['6f9be0', '4a1f6e', 'ffeccb'], ['e0508a', '1f4a6e', 'ffeccb'], ['7a80d0', '6a1f4a', 'ffeccb'],
+    ['c97a2e', '4a2fa0', 'ffeccb'], ['b0563a', '0f3a44', 'ffeccb'], ['4f9a8f', '4a1f3e', 'ffeccb'],
+    ['a066d0', '1f3f3a', 'ffeccb'],
+  ]),
+  {
+    // In front of the hair colour, in a paler colour of the face. On the bottom row are gaps in the hem:
+    // the ones of one letter, or of two, which leaves four, three or two feet.
+    name: 'ghost', wear: 4, over: 5, variants: 6,
+    colours: (pair, variant) => {
+      const G = mix(pair[1], WHITE, 50);
+      return { G, ...Object.fromEntries(['A', 'B', 'C'].map((letter) => [letter, ['A', 'B', 'C', 'AC', 'BC', 'AB'][variant].includes(letter) ? pair[0] : G])) };
+    },
+    picture: ['............', '....GGGG....', '..GGGGGGGG..', ...Array(8).fill('.GGGGGGGGGG.'), '.BACBAABCAB.'],
+  },
+);
+
+// ---------- tears, stickers and mufflers ----------
+
+const [WATER, DEEP_WATER, GLINT] = ['2a96fa', '1b6fe0', 'a9dcff'];
+/** Blue with a lighter glint, or on a dark face light blue with a white one. */
+const tears = (pair) => (isDark(pair) ? { A: GLINT, B: WHITE } : { A: WATER, B: GLINT });
+/** This one is on the hair, so it has the first blue that stands out from that. */
+const sweat = ([hair]) => {
+  const A = [WATER, GLINT, DEEP_WATER].find((c) => contrast(c, hair) >= 1.89);
+  return { A, B: A === GLINT ? WHITE : GLINT };
+};
+const sticker = (variants) => (pair, variant) => {
+  const [A, B] = variants[variant];
+  return { A: onFace(pair, A), B };
+};
+/** All looks with these eyes and mouths. */
+const wearing = (eyes, mouths, cheeks = [0]) =>
+  LOOKS[0].filter(([e, , c, m]) => eyes.includes(e) && mouths.includes(m) && cheeks.includes(c));
+/** Eyes of one column that are close together are next to the mouth, and so is what comes down from them. */
+const besideMouth = ([eyes, gap, , mouth]) => (eyes === 1 || eyes === 2) && gap === 2 && mouth > 0;
+
+/** Red, blue, green, violet and pink: as it is, then darker, much darker, and lighter. And the stripes at the end. */
+const WOOL = [
+  ['e23b3b', 'a82432', '6b0f1e', 'ff8a7a'], ['2c6be0', '1c489e', '13265e', '5aa9ff'], ['1f8a5b', '14603f', '0a3a26', '4fd08a'],
+  ['7a45d6', '54289e', '33135f', 'a27bf0'], ['ee5a8a', 'b73462', '701a3c', 'ff8fbd'],
+];
+const STRIPES = ['ffe9d6', 'ffd23f', 'f5f0dc', 'ffb3d0', 'fff0f4'];
+/** The first of those that stands out from this hair, and from every face that goes with it. The folds are a step darker. */
+const muffler = (pair, variant) => {
+  const faces = COLOURS.filter((other) => other[0] === pair[0] && isDark(other) === isDark(pair)).map(([, face]) => face);
+  const wool = WOOL[variant];
+  const at = wool.findIndex((c) => contrast(c, pair[0]) >= 1.35 && faces.every((face) => contrast(c, face) >= 2.1));
+  if (at < 0) throw new Error(`No wool number ${variant} for the hair ${pair[0]}`);
+  return { A: wool[at], B: wool[[1, 2, 1, 0][at]], C: STRIPES[variant] };
+};
+/** Up to the nose there is no mouth to see, so these are only eyes. With a hat, there is one row for them. */
+const EYES_OF_ONE_ROW = [0, 2].flatMap((eyes) => [0, 1, 2].map((gap) => [eyes, gap, 0, 0]));
+const EYES_OF_TWO_ROWS = [[1, 0], [1, 1], [1, 2], [3, 0], [3, 1], [4, 1], [4, 2], [5, 1], [5, 2], [6, 0]].map(([eyes, gap]) => [eyes, gap, 0, 0]);
+const UP_TO_THE_NOSE = {
+  name: 'muffler up to the nose', eyes: 7, column: 0, follows: 0, row: 1, highest: 8, lowest: 9, sides: '1', variants: 5, colours: muffler,
+  picture: ['AAAAAAAAAAAA', 'AAAAAAAAAAAA', 'BBBBBBBBBBBB', 'AAAAAAAAAAAA'],
+};
+const WITH_AN_END = {
+  ...UP_TO_THE_NOSE, name: 'muffler with a hanging end', eyes: 8, sides: '12',
+  picture: ['AAAAAAAAAAAA', 'BBBBBBBAAABB', 'AAAAAABAAABA', 'AAAAAABCCCBA'],
+};
+const KNITTED = {
+  ...UP_TO_THE_NOSE, name: 'knitted muffler', eyes: 6, row: 2, highest: 9, lowest: 10, picture: ['AAABAAABAAAB', 'AABAAABAAABA', 'ABAAABAAABAA'],
+};
+
+/**
+ * What can be on a face, for the eyes part `eyes`. The picture is the one on the left. It starts at `column`, further in
+ * with the gap of the eyes if it `follows` them, and with 2 also one more for eyes of one column. It starts `row` rows
+ * below the eyes, but not below the row `lowest`, and not above the row `highest`. `sides` are the choices there are: 0 both, 1 left, 2 right. The ones with
+ * `hair` need a head with only hair: a drop on it, or more room for eyes and mouth above a muffler. They come last among those
+ * with the same eyes. No look here has cheeks or a mouth where the picture goes, and the tests check that.
+ */
+export const MARKS = [
+  {
+    name: 'crying a river', eyes: 4, column: 1, follows: 1, row: 0, lowest: 9, sides: '012', variants: 1, colours: tears,
+    picture: ['AA', 'BA', 'AA', 'AB', 'AA', 'BA', 'AA', 'AB'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4]),
+  },
+  {
+    name: 'laughing tears', eyes: 4, column: 0, follows: 0, row: -1, lowest: 8, sides: '012', variants: 1, colours: tears,
+    picture: ['A', 'BA', 'AA'], looks: wearing([0, 3, 6], [1, 2, 3, 4, 5, 6]),
+  },
+  {
+    name: 'trickle', eyes: 4, column: 1, follows: 2, row: 0, lowest: 9, sides: '12', variants: 1, colours: tears,
+    picture: ['A', 'B', 'A', 'A', 'B', 'A', 'A', 'B'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4]).filter((look) => !besideMouth(look)),
+  },
+  {
+    name: 'big tear', eyes: 4, column: 0, follows: 2, row: 0, lowest: 8, sides: '12', variants: 1, colours: tears,
+    picture: ['.A', 'AA', 'BA'], looks: wearing([0, 2], [0, 1, 2, 3, 4]).filter((look) => !besideMouth(look)),
+  },
+  {
+    name: 'sweat drop', eyes: 4, hair: true, column: 1, follows: 0, row: 0, lowest: 0, sides: '2', variants: 1, colours: sweat,
+    picture: ['.A', 'AAA', 'AAB'], looks: wearing([0, 1, 2, 3], [0, 1, 2, 3, 4], [0, 1]),
+  },
+  {
+    name: 'flower sticker', eyes: 5, column: 1, follows: 0, row: 1, lowest: 9, sides: '12', variants: 3,
+    colours: sticker([['f0408a', 'ffd84d'], ['7a4de0', 'ffd84d'], ['2f7bff', WHITE]]),
+    picture: ['.A', 'ABA', '.A'], looks: wearing([0, 1, 2, 3, 6], [1, 2, 3, 4]),
+  },
+  {
+    name: 'heart sticker', eyes: 5, column: 1, follows: 0, row: 1, lowest: 9, sides: '12', variants: 3,
+    colours: sticker([['e5383b'], ['f0408a'], ['7a4de0']]),
+    picture: ['A.A', 'AAA', '.A'], looks: wearing([0, 1, 2, 3, 6], [1, 2, 3, 4]),
+  },
+  {
+    name: 'face paint', eyes: 5, column: 1, follows: 1, row: 1, lowest: 10, sides: '0', variants: 3,
+    colours: sticker([['d81b1b'], ['1f5fe0'], ['14803c']]),
+    // Below flat eyes it would be a second pair of them, and with eyes closer together a part of the mouth.
+    picture: ['AA'], looks: wearing([1, 2, 3], [1, 2, 3, 4]).filter(([, gap]) => !gap),
+  },
+  // There is a row of face between a muffler and the eyes or the mouth, or dark ink would run into dark wool.
+  { ...KNITTED, looks: wearing([0, 2], [0, 1], [0, 1]) },
+  {
+    ...KNITTED, hair: true,
+    looks: [...wearing([1, 3, 6], [0, 1], [0, 1]), ...LOOKS[1].filter(([, , , mouth]) => mouth === 1)],
+  },
+  { ...KNITTED, hair: true, row: 3, looks: wearing([0, 2], [2, 3, 4], [0, 1]) },
+  { ...UP_TO_THE_NOSE, looks: EYES_OF_ONE_ROW },
+  { ...UP_TO_THE_NOSE, hair: true, looks: EYES_OF_TWO_ROWS },
+  { ...WITH_AN_END, looks: EYES_OF_ONE_ROW },
+  { ...WITH_AN_END, hair: true, looks: EYES_OF_TWO_ROWS },
+];
+
+// ---------- the parts ----------
+
+/** The parts of a Peek and their stars. More stars are a higher rank. */
+export const PARTS = {
+  POSES: [
+    { name: 'Front', stars: 0 },
+    { name: 'Turned', stars: 1 },
+    { name: 'Hanging', stars: 1 },
+    { name: 'Stepping in', stars: 5 },
+  ],
+  WEAR: [
+    { name: 'Nothing', stars: 0 },
+    { name: 'Something small', stars: 1 },
+    { name: 'Something special', stars: 3 },
+    { name: 'An animal hood', stars: 2 },
+    { name: 'A ghost', stars: 3 },
+  ],
+  HEADS: [
+    { name: 'Plain hair', stars: 0 },
+    { name: 'Ears or a tuft', stars: 0 },
+    { name: 'Dyed hair', stars: 2 },
+    { name: 'Tape in the hair', stars: 1 },
+  ],
+  EYES: [
+    { name: 'Both open', stars: 0 },
+    { name: 'Wink or twitch', stars: 0 },
+    { name: 'Boom', stars: 5 },
+    { name: 'UwU', stars: 2 },
+    { name: 'Tears', stars: 3 },
+    { name: 'Cheek sticker', stars: 3 },
+    { name: 'Knitted muffler', stars: 1 },
+    { name: 'Muffler up to the nose', stars: 1 },
+    { name: 'Muffler with a hanging end', stars: 2 },
+  ],
+};
+export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
+export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);
+
+// ---------- sets, kinds and blocks ----------
 
 // People keep their face when new designs come out. So once a set is released, nothing of it may change: not its chances,
 // not its blocks, and none of the shapes, looks, colours and pictures above that they use. New ones go on the end.
+//
+// A text first gets a kind, by chance. Then every face of that kind, in every colour, is equally likely. That gives the
+// fewest people with the same Peek that these chances allow.
 
-/** Each release of designs is a set, with its own chances out of 1,000 and its own stars. */
-export const SETS = [
-  {
-    POSES: [
-      { name: 'Front', chance: 907, stars: 0 },
-      { name: 'Turned', chance: 45, stars: 1 },
-      { name: 'Hanging', chance: 45, stars: 1 },
-      { name: 'Stepping in', chance: 3, stars: 5 },
-    ],
-    WEAR: [
-      { name: 'Nothing', chance: 845, stars: 0 },
-      { name: 'Something small', chance: 120, stars: 1 },
-      { name: 'Something special', chance: 35, stars: 3 },
-    ],
-    HEADS: [
-      { name: 'Plain hair', chance: 840, stars: 0 },
-      { name: 'Ears or a tuft', chance: 160, stars: 1 },
-    ],
-    EYES: [
-      { name: 'Both open', chance: 879, stars: 0 },
-      { name: 'Wink or twitch', chance: 100, stars: 1 },
-      { name: 'Boom', chance: 1, stars: 5 },
-      { name: 'UwU', chance: 20, stars: 2 },
-    ],
-  },
-];
-/** The set for whoever does not ask for one. Only a new major version may change it, or a new 0.x version before 1.0. */
-export const DEFAULT_SET = 2;
-/** What the parts become when they do not go together. */
-export function fitting(pose, wear, head, eyes) {
-  if (head === 2 && (pose || wear || eyes === 2)) head = 0; // dyed hair is for a Peek that wears nothing and just looks in
-  if (wear === 1) head = 0; // small things need flat hair
-  if (wear === 0 && (pose === 1 || pose === 2)) head = 1; // something has to show which way is up
-  if (eyes === 2 && (head === 1 || pose === 3)) eyes = 0; // Boom needs flat hair and room
-  if (eyes === 3 && pose === 3) eyes = 0; // and UwU needs room
-  if (wear === 2 && head === 1) eyes = 0; // only glasses go with ears, and they hide the eyes
-  return [pose, wear, head, eyes];
-}
-
+/** Each release of designs is a set. This is the one for whoever does not ask for one. Only a new major version may change it, or a new 0.x version before 1.0. */
+export const DEFAULT_SET = 1;
+/** For each set, how many of 10,000 texts get each kind. */
+export const SETS = [[]];
+/** What the kinds are called here. All of one kind have the same rank. */
+export const KINDS = [];
 /**
  * A block is one drawing in a range of colour pairs. It has a range of numbers of its own, and those never move. Its
- * `parts` are positions in the lists of the set. When several blocks have the same parts, one with twice the `weight` comes
- * up twice as often. `colours` is the first pair, how many there are, and how many of those can be given by name.
+ * `parts` are positions in the lists of PARTS, and `extra` is what else there is to see: a thing to wear, a cat mouth,
+ * tape, or how its hair is dyed. `colours` is the first pair, how many there are, and how many of those can be given by name. For
+ * dyed hair these are positions in DYED_PAIRS.
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
-/** Adds a drawing to a set. It is known by its parts and by what else there is to see: a thing to wear, a
- * cat mouth, or how its hair is dyed. */
-export const release = (set, parts, extra, weight, colours = everyColour) =>
-  BLOCKS.push({ set, parts, extra, weight, colours });
+/** For hoods and the ghost. A dark face vanishes into many hoods, and the pale hair that goes with it into a light muzzle. */
+const lightColours = [0, LIGHT_PAIRS.length, LIGHT_PAIRS.length];
+/** Adds a drawing to a set. */
+export const release = (set, kind, parts, extra = null, colours = everyColour) => {
+  if (!KINDS.includes(kind)) throw new Error(`There is no kind ${kind}`);
+  BLOCKS.push({ set, kind: KINDS.indexOf(kind), parts, extra, colours });
+};
 
-const named = (...names) => ACCESSORIES.filter(({ name }) => names.includes(name));
-const FIRST = ACCESSORIES.filter(({ set }) => !set);
-const SMALL = FIRST.filter(({ wear }) => wear === 1);
-const HATS = FIRST.filter((a) => a.wear === 2 && !a.over && a.name !== 'ninja');
-const every = (list, run) => list.forEach((_, i) => run(i));
-const [{ POSES, WEAR, HEADS, EYES }] = SETS;
-every(POSES, (pose) => every(WEAR, (wear) => every(HEADS, (head) => every(EYES, (eyes) => {
-  const parts = [pose, wear, head, eyes];
-  if (fitting(...parts).join() !== parts.join()) return;
-  if (!wear) {
-    release(1, parts, null, pose === 3 ? 2 : 8);
-    if (!pose && !head && !eyes) release(1, parts, 'cat mouth', 2);
+/** Every combination of these, as lists of names or positions. */
+const FRONT = [0];
+const SIDEWAYS = [1, 2];
+const PLAIN_OR_EARS = [0, 1];
+const OPEN_OR_WINK = [0, 1];
+const thingsOf = (wear, over) => ACCESSORIES.filter((a) => a.wear === wear && !!a.over === over && a.name !== 'ninja').map(({ name }) => name);
+const [SMALL, SIMPLE_GLASSES, SPECIAL, SPECIAL_GLASSES] = [thingsOf(1, false), thingsOf(1, true), thingsOf(2, false), thingsOf(2, true)];
+/** The ones that also go with something else. */
+const EVERY_DYE = DYED.slice(0, 4).map(({ name }) => name);
+const EVERY_TAPE = TAPES.map(({ name }) => name);
+
+/**
+ * Adds a kind to the first set, with its chance and its drawings. Each of those is a list for every part, and one of extras.
+ */
+function kind(name, chance, ...drawings) {
+  const coloursOf = (wear, head) => (head === 2 ? strongColours : wear > 2 ? lightColours : everyColour);
+  KINDS.push(name);
+  SETS[0].push(chance);
+  for (const [poses, wear, heads, eyes, extras = [null]] of drawings) {
+    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra, coloursOf(wear, head));
   }
-  if (wear === 1) for (const { name } of SMALL) release(1, parts, name, 2);
-  if (wear === 2 && !head) for (const { name } of HATS) release(1, parts, name, /flower pot|plant/.test(name) ? 1 : 2);
-  if (wear === 2 && !head && eyes === 1) release(1, parts, 'ninja', 2);
-  // Only shades fit when stepping in.
-  if (wear === 2 && !eyes) for (const { name } of named('shades', pose === 3 ? '' : 'glasses3d')) release(1, parts, name, 2);
-}))));
+}
+/** The same for one way to dye hair, in some of the strong colours. */
+function dyedKind(name, chance, dye, colours) {
+  KINDS.push(name);
+  SETS[0].push(chance);
+  for (const eye of OPEN_OR_WINK) release(1, name, [0, 0, 2, eye], dye, colours);
+}
 
-// Set 2: more things to wear, and dyed hair.
-SETS.push(structuredClone(SETS[0]));
-SETS[1].HEADS = [
-  { name: 'Plain hair', chance: 840, stars: 0 },
-  { name: 'Ears or a tuft', chance: 120, stars: 1 },
-  { name: 'Dyed hair', chance: 40, stars: 2 },
-];
-every(POSES, (pose) => every(EYES, (eyes) => {
-  if (pose === 3 && eyes > 1) return;
-  const things = ACCESSORIES.filter(({ set }) => set === 2);
-  for (const { name, wear } of things.filter(({ over }) => !over)) release(2, [pose, wear, 0, eyes], name, 2);
-  if (pose === 3 || eyes) return;
-  every(HEADS, (head) => {
-    for (const { name } of things.filter(({ over }) => over)) release(2, [pose, 2, head, 0], name, 2);
-  });
-}));
-for (const eyes of [0, 1, 3]) for (const { name, weight } of DYED) release(2, [0, 0, 2, eyes], name, weight);
-
-export const RANKS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
-export const rankOfStars = (stars) => (stars > 4 ? 4 : stars > 2 ? 3 : stars);
+// Common
+kind('plain', 4533, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
+// Rare ones, right after a kind that they take their chance from, so that nobody else gets another kind for them.
+dyedKind('slanted dye', 70, 'slanted dye', strongColours);
+dyedKind('grown-out roots', 75, 'grown-out roots', strongColours);
+dyedKind('dyed middle', 60, 'dyed middle', strongColours);
+kind('ears or a tuft', 300, [FRONT, 0, [1], OPEN_OR_WINK]); // among the many haircuts, nobody would get these
+// Uncommon
+kind('something small', 890, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
+dyedKind('checked hair', 60, 'checked hair', nearBlack);
+kind('simple glasses', 350, [FRONT, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
+kind('tape', 540, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
+dyedKind('cow spots', 60, 'cow spots', nearBlack);
+dyedKind('dyed front locks', 60, 'dyed front locks', nearBlack);
+dyedKind('round spot', 60, 'round spot', nearBlack);
+kind('muffler', 350, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
+kind('sideways', 600, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
+// Rare
+kind('UwU', 100, [FRONT, 0, PLAIN_OR_EARS, [3]]);
+dyedKind('dyed stripe', 100, 'dyed stripe', strongColours);
+dyedKind('slanted dye, bright', 35, 'slanted dye', brightColours);
+dyedKind('dyed patch', 60, 'dyed patch', strongColours);
+dyedKind('dyed roots', 40, 'dyed roots', strongColours);
+dyedKind('dyed half', 60, 'dyed half', strongColours);
+dyedKind('dyed roots, bright', 35, 'dyed roots', brightColours);
+dyedKind('dyed tips', 40, 'dyed tips', strongColours);
+dyedKind('dyed middle, bright', 30, 'dyed middle', brightColours);
+kind('muffler with a hanging end', 50, [FRONT, 0, PLAIN_OR_EARS, [8]]);
+kind('something small, sideways', 160, [SIDEWAYS, 1, [0], OPEN_OR_WINK, SMALL], [SIDEWAYS, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
+kind('something small and a muffler', 60, [FRONT, 1, [0], [6, 7], SMALL]);
+kind('tape and a muffler', 40, [FRONT, 0, [3], [6, 7], EVERY_TAPE]);
+for (const [i, name] of thingsOf(3, true).entries()) kind(name, i < 4 ? 67 : 66, [FRONT, 3, [0], OPEN_OR_WINK, [name]]);
+// Epic
+kind('something special', 250, [FRONT, 2, [0], OPEN_OR_WINK, SPECIAL]);
+kind('special glasses', 100, [FRONT, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
+kind('ninja', 2, [[...FRONT, ...SIDEWAYS], 2, [0], [1], ['ninja']]); // it covers all but the eyes, and only winks
+kind('something special, sideways', 40, [SIDEWAYS, 2, [0], OPEN_OR_WINK, SPECIAL], [SIDEWAYS, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
+kind('tears or a sticker', 90, [FRONT, 0, PLAIN_OR_EARS, [4, 5]]);
+kind('tears or a sticker, and more', 60, [FRONT, 1, [0], [4, 5], SMALL], [FRONT, 0, [3], [4, 5], EVERY_TAPE]);
+kind(
+  'UwU or a muffler, and more', 40,
+  [SIDEWAYS, 0, [1], [3]], [[...FRONT, ...SIDEWAYS], 1, [0], [3], SMALL], [FRONT, 1, [0], [8], SMALL], [FRONT, 2, [0], [6, 7], SPECIAL],
+  [FRONT, 0, [3], [3, 8], EVERY_TAPE], [FRONT, 0, [2], [3], EVERY_DYE], [FRONT, 0, [2], [6, 7, 8], EVERY_DYE.slice(1)],
+);
+kind('ghost', 80, [FRONT, 4, [0], OPEN_OR_WINK, ['ghost']]);
+kind('ghost, sideways', 20, [SIDEWAYS, 4, [0], OPEN_OR_WINK, ['ghost']]); // few, as a ghost is easiest to see upright
+kind('hood, sideways', 50, [SIDEWAYS, 3, [0], OPEN_OR_WINK, thingsOf(3, true)]);
+// Mythic
+kind('Boom', 9, [FRONT, 0, [0], [2]], [[...FRONT, ...SIDEWAYS], 1, [0], [2], SMALL], [[...FRONT, ...SIDEWAYS], 2, [0], [2], SPECIAL]);
+kind('stepping in', 15, [[3], 0, PLAIN_OR_EARS, OPEN_OR_WINK]);
+kind(
+  'stepping in with something', 5, // only shades fit there, of all the glasses
+  [[3], 1, [0], OPEN_OR_WINK, SMALL], [[3], 2, [0], OPEN_OR_WINK, SPECIAL], [[3], 2, [0], [1], ['ninja']], [[3], 2, PLAIN_OR_EARS, [0], ['shades']],
+);
+kind('dyed hair, and tears or a sticker', 10, [FRONT, 0, [2], [4, 5], EVERY_DYE.slice(1)]); // a stripe would hide behind them
+kind('something special, and more', 11, [FRONT, 2, [0], [3, 4, 5, 8], SPECIAL], [SIDEWAYS, 2, [0], [3], SPECIAL]);

@@ -1,10 +1,12 @@
 //! From a number to a picture.
+use crate::marks::{self, Chosen};
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, FIRST_HIGH_HEAD, HAIRCUTS, HEAD_SHAPES, LOOKS,
-    MAX_COLOURS, NINJA, STEP_SHAPES, TRACKS,
+    ACCESSORIES, COLOURS, COW_SPOTS, CUTS, DYED, DYED_PAIRS, DYES, EARED_HEADS, FIRST_HIGH_HEAD,
+    FRINGES, HAIRCUTS, LOOKS, MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
-use crate::{rgba, Extra, Over, Peek, Track, GRID};
+use crate::{rgba, Accessory, Extra, Over, Peek, Track, GRID};
 use alloc::vec::Vec;
+use core::ops::Range;
 
 /// Eyes, gap, cheeks and mouth.
 type Look = [usize; 4];
@@ -25,18 +27,54 @@ impl Peek {
     }
 
     /// Draws the 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink,
-    /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory or the dye.
+    /// 3 cheek, 4 tongue, and from 5 on the colours of the accessory or the dye, and then those
+    /// of a tear, a sticker or a muffler.
     pub(crate) fn draw(self) -> ([u32; MAX_COLOURS], [u8; 144]) {
         let (block, _, face) = self.place();
         let [pose, _, head, eyes] = block.parts;
         let stepping = pose == 3;
+        // Peeks with two or three stars have every fifth cut, and with more every 21st.
+        let every = [1, 1, 5, 5]
+            .get(block.stars as usize)
+            .copied()
+            .unwrap_or(21);
+        let cuts = || CUTS.iter().copied().step_by(every);
         let mut cells = Cells([0; 144]);
         let mut digits = Digits(face as usize);
         let side = if pose == 1 { digits.next(2) } else { 0 };
         let mut own: &[usize] = &[];
         let mut dye = None;
+        // With a tear, a sticker or a muffler, that and its look are one digit.
+        let choices = marks::count(block);
+        let mut mark = None;
 
         match block.extra {
+            Extra::Accessory(i) if matches!(ACCESSORIES[i].over, Over::Hood | Over::Ghost) => {
+                let Accessory {
+                    picture,
+                    over,
+                    variants,
+                    ..
+                } = &ACCESSORIES[i];
+                let hood = *over == Over::Hood;
+                if hood {
+                    // There is hair below everything on the edge of a hood, or a light tooth
+                    // would run into the face.
+                    let edge = &picture[4 * GRID..5 * GRID];
+                    let fits = |rows: &&[u8; GRID]| {
+                        let mut columns = rows.iter().zip(edge);
+                        columns.all(|(&row, &letter)| row > b'5' || letter == b'a')
+                    };
+                    cells.body(digits.one_of(FRINGES.iter().copied().filter(fits)), 0);
+                }
+                own = variants[digits.next(variants.len())];
+                // No cheek of a cat mouth may be in the first or the last column.
+                let look = digits.look(eyes, |[_, gap, cheeks, mouth]| {
+                    gap > 0 || cheeks == 0 || mouth < 5
+                });
+                cells.put(picture);
+                cells.face([2 + look[1], 9 - look[1]], if hood { 7 } else { 5 }, look);
+            }
             Extra::Accessory(i) if ACCESSORIES[i].over != Over::Nothing => {
                 let glasses = &ACCESSORIES[i];
                 let capped = |row: u8| row.min(b'6');
@@ -46,7 +84,12 @@ impl Peek {
                         (picture, 7, 9)
                     }
                     _ => {
-                        cells.body(&digits.pick(HEAD_SHAPES[head]).map(capped), 0);
+                        let shape = if head == 1 {
+                            digits.pick(&EARED_HEADS)
+                        } else {
+                            digits.haircut(0..GRID, b'7')
+                        };
+                        cells.body(&shape.map(capped), 0);
                         (glasses.picture, 9, 10)
                     }
                 };
@@ -60,23 +103,37 @@ impl Peek {
             }
             Extra::Accessory(i) => {
                 let ninja = i == NINJA;
-                let cut = if ninja { 0 } else { digits.next(CUTS.len()) };
-                cells.body(CUTS[cut], 0);
+                cells.body(
+                    if ninja {
+                        CUTS[0]
+                    } else {
+                        digits.one_of(cuts())
+                    },
+                    0,
+                );
                 let variants = ACCESSORIES[i].variants;
                 own = variants[digits.next(variants.len())];
-                let [eyes, gap, cheeks, mouth] = digits.look(eyes, |[_, gap, cheeks, mouth]| {
-                    if ninja {
-                        cheeks == 0 && mouth == 1 // only the eyes show, so one of each is enough
-                    } else {
-                        !stepping || gap > 0 // two columns will be outside the picture
-                    }
-                });
+                let look = if choices > 0 {
+                    mark.insert(marks::choose(eyes, digits.next(choices))).look
+                } else {
+                    digits.look(eyes, |[_, gap, cheeks, mouth]| {
+                        if ninja {
+                            cheeks == 0 && mouth == 1 // only the eyes show, so one of each is enough
+                        } else {
+                            !stepping || gap > 0 // two columns will be outside the picture
+                        }
+                    })
+                };
+                let [eyes, gap, ..] = look;
                 cells.put(ACCESSORIES[i].picture);
                 let columns = [2 + gap, 9 - gap];
                 if ninja {
                     cells.face(columns, 6, [eyes, gap, 0, 0]);
                 } else {
-                    cells.face(columns, 7, [eyes, gap, cheeks, mouth]);
+                    cells.face(columns, 7, look);
+                }
+                if let Some(mark) = &mark {
+                    cells.mark(mark, 7, own.len() as u8);
                 }
                 if stepping {
                     for row in cells.0.chunks_exact_mut(GRID) {
@@ -94,61 +151,95 @@ impl Peek {
                 cells.body(shape, down as i32);
                 cells.face([2, 7], 5 + down, [eyes, 0, cheeks, mouth]);
             }
+            Extra::Tape(i) => {
+                let tape = &TAPES[i];
+                let mirrored = digits.next(2) == 1;
+                let first = digits.next(4);
+                own = &TAPE_TRACKS[first..first + tape.colours];
+                // There has to be hair below all of the tape.
+                let fits = |rows: &&[u8; GRID]| {
+                    tape.picture.iter().enumerate().all(|(y, row)| {
+                        let mut cells = row.iter().zip(rows.iter());
+                        cells.all(|(&letter, &top)| {
+                            letter == b'.' || usize::from(top - b'0') > y + 1
+                        })
+                    })
+                };
+                let mut top = cells.body(digits.one_of(cuts().filter(fits)), 0);
+                cells.letters(tape.picture, |x| x, 0, 0);
+                if mirrored {
+                    cells.mirror();
+                    top.reverse();
+                }
+                let look = if choices > 0 {
+                    mark.insert(marks::choose(eyes, digits.next(choices))).look
+                } else {
+                    digits.look(eyes, |_| true)
+                };
+                let (a, b) = (2 + look[1], 9 - look[1]);
+                if let Some(mark) = &mark {
+                    let y = below_all(&top);
+                    cells.face([a, b], y, look);
+                    cells.mark(mark, y, own.len() as u8);
+                } else {
+                    let hair = top[a - 1..=a + 1].iter().chain(&top[b - 1..=b + 1]);
+                    cells.face([a, b], hair.fold(0, |y, &row| y.max(row)) + 1, look);
+                }
+            }
             _ => {
                 let cat = block.extra == Extra::CatMouth;
                 let (top, least);
                 if let Extra::Dyed(way) = block.extra {
                     let pattern = digits.next(DYED[way].1);
-                    let mut haircuts = HAIRCUTS.iter().filter(|rows| {
-                        rows[1..11].iter().all(|&r| r < b'7') && rows.iter().all(|&r| r > b'2')
-                    });
-                    let digit = digits.next(haircuts.clone().count());
-                    let shape = haircuts.nth(digit).expect("the digit is below the count");
+                    // A row higher, there is room for any eyes above a muffler.
+                    top = cells.body(digits.one_of(cuts()), -i32::from(eyes > 5));
+                    least = 0;
+                    let (block, place, _) = self.place();
+                    let dyes = DYED_PAIRS[(block.first_pair + place) as usize].1;
+                    dye = Some(DYES[dyes[digits.next(dyes.len())]]);
+                    cells.dye(way, pattern, &top);
+                } else if head == 0 {
+                    // Boom, UwU and a cat mouth need room below the hair, and so do eyes above a muffler.
+                    let shape = match eyes {
+                        2 => digits.haircut(3..9, b'7'),
+                        3 => digits.haircut(1..11, b'7'),
+                        4 | 5 => digits.one_of(cuts()),
+                        6.. => digits.one_of(
+                            haircuts(1..11, b'6').filter(|rows| rows[0] < b'7' && rows[11] < b'7'),
+                        ),
+                        _ if cat => digits.haircut(1..11, b'7'),
+                        _ => digits.haircut(0..0, b'7'),
+                    };
                     top = cells.body(shape, 0);
                     least = 0;
-                    let which = digits.next(4);
-                    let edge = cells.dye(way, pattern, &top);
-                    // White comes first, and would vanish into a white page at the edge.
-                    let dyes = DYE_OF[self.pair() as usize];
-                    let which = which + usize::from(edge && dyes[0] == 0);
-                    dye = Some(DYES[dyes[which]]);
-                } else if head == 0 {
-                    // Boom, UwU and a cat mouth need room below the hair.
-                    let middle = match eyes {
-                        2 => 3..9,
-                        3 => 1..11,
-                        _ if cat => 1..11,
-                        _ => 0..0,
-                    };
-                    let shape = if middle.is_empty() {
-                        HAIRCUTS.get(digits.next(HAIRCUTS.len()))
-                    } else {
-                        let high =
-                            |rows: &&&[u8; GRID]| rows[middle.clone()].iter().all(|&r| r < b'7');
-                        let haircuts = HAIRCUTS.iter().filter(high);
-                        let digit = digits.next(haircuts.clone().count());
-                        { haircuts }.nth(digit)
-                    };
-                    top = cells.body(shape.expect("the digit is below the count"), 0);
-                    least = 0;
                 } else {
-                    let i = digits.next(HEAD_SHAPES[1].len());
-                    let down = digits.next(3);
-                    top = cells.body(HEAD_SHAPES[1][i], down as i32 - 1);
+                    let i = digits.next(EARED_HEADS.len());
+                    let down = digits.next(if choices > 0 { 2 } else { 3 });
+                    top = cells.body(EARED_HEADS[i], down as i32 - 1);
                     least = if i < FIRST_HIGH_HEAD { 0 } else { down + 4 };
                 }
-                let look = digits.look(eyes, |[.., mouth]| {
-                    head > 0 || eyes > 0 || cat == (mouth > 4)
-                });
+                let look = if choices > 0 {
+                    mark.insert(marks::choose(eyes, digits.next(choices))).look
+                } else {
+                    digits.look(eyes, |[.., mouth]| {
+                        head > 0 || eyes > 1 || cat == (mouth > 4)
+                    })
+                };
                 let [a, b] = [2 + look[1], 9 - look[1]];
-                // The first row below the hair where the eyes fit. Smiling ones and UwU
-                // are wider.
+                // The first row below the hair where the eyes fit. No lock may hang right next to
+                // them, but ears may, except next to smiling ones and UwU, which are wider.
                 let hair = top[a - 1..=a].iter().chain(&top[b..=b + 1]);
                 let mut y = hair.copied().fold(least, usize::max);
-                if look[0] == 6 || look[0] == 8 {
+                if head != 1 || look[0] == 6 || look[0] == 8 {
                     y = y.max(top[a + 1]).max(top[b - 1]);
                 }
-                cells.face([a, b], y + 1, look);
+                if let Some(mark) = &mark {
+                    let y = below_all(&top);
+                    cells.face([a, b], y, look);
+                    cells.mark(mark, y, u8::from(dye.is_some()));
+                } else {
+                    cells.face([a, b], y + 1, look);
+                }
             }
         }
 
@@ -180,15 +271,38 @@ impl Peek {
         let mut colours = [0; MAX_COLOURS];
         let (first, rest) = colours.split_at_mut(5);
         first.copy_from_slice(&COLOURS[pair]);
-        for (colour, &track) in rest.iter_mut().zip(own) {
-            let Track { colours, pairs } = &TRACKS[track];
-            *colour = colours[pairs.get(pair).map_or(0, |&i| usize::from(i - b'0'))];
+        let mut paint = |first: usize, tracks: &[usize]| {
+            for (colour, &track) in rest[first..].iter_mut().zip(tracks) {
+                let Track { colours, pairs } = &TRACKS[track];
+                *colour = colours[pairs.get(pair).map_or(0, |&i| usize::from(i - b'0'))];
+            }
+        };
+        paint(0, own);
+        if let Some(mark) = mark {
+            paint(own.len() + usize::from(dye.is_some()), mark.tracks);
         }
         if let Some(dye) = dye {
             rest[0] = dye;
         }
         (colours, cells.0)
     }
+}
+
+/// Where the eyes go with something on the face, which needs all of the face below the hair.
+fn below_all(top: &[usize; GRID]) -> usize {
+    let deepest = top[1..11].iter().fold(0, |y, &row| y.max(row + 1));
+    deepest.max(top[0]).max(top[11])
+}
+
+/// If a cell is in a cow spot of one of the two pictures.
+fn cow_spot(picture: usize, x: usize, y: usize) -> bool {
+    (COW_SPOTS[picture][y] >> (GRID - 1 - x)) & 1 == 1
+}
+
+/// The haircuts with the face starting above a row in all of these columns.
+fn haircuts(columns: Range<usize>, below: u8) -> impl Iterator<Item = &'static [u8; GRID]> + Clone {
+    let high = move |rows: &&[u8; GRID]| rows[columns.clone()].iter().all(|&row| row < below);
+    HAIRCUTS.iter().copied().filter(high)
 }
 
 /// What is left of a face number. Each choice takes the lowest digit off, in its own base.
@@ -205,12 +319,19 @@ impl Digits {
         list[self.next(list.len())]
     }
 
+    fn one_of<T>(&mut self, list: impl Iterator<Item = T> + Clone) -> T {
+        let digit = self.next(list.clone().count());
+        { list }.nth(digit).expect("the digit is below the count")
+    }
+
+    fn haircut(&mut self, columns: Range<usize>, below: u8) -> &'static [u8; GRID] {
+        self.one_of(haircuts(columns, below))
+    }
+
     /// One of the looks that fit, for a choice of eyes.
-    fn look(&mut self, eyes: usize, fits: impl Fn(Look) -> bool) -> Look {
+    fn look(&mut self, eyes: usize, fits: impl Fn(Look) -> bool + Copy) -> Look {
         let all = LOOKS[eyes].iter().map(|look| look.map(usize::from));
-        let looks = all.filter(|&look| fits(look));
-        let digit = self.next(looks.clone().count());
-        { looks }.nth(digit).expect("the digit is below the count")
+        self.one_of(all.filter(|&look| fits(look)))
     }
 }
 
@@ -257,9 +378,8 @@ impl Cells {
     }
 
     /// Dyes hair in one of the patterns of a way in [`DYED`], above the row where the face starts in
-    /// each column. Says if it reaches the edge.
-    fn dye(&mut self, way: usize, pattern: usize, top: &[usize; GRID]) -> bool {
-        let mut edge = false;
+    /// each column.
+    fn dye(&mut self, way: usize, pattern: usize, top: &[usize; GRID]) {
         for (x, &end) in top.iter().enumerate() {
             for y in 0..end {
                 let dyed = match way {
@@ -277,15 +397,29 @@ impl Cells {
                         (pattern..pattern + 3).contains(&x) && (y > 1 || x == pattern + 1 && y > 0)
                     }
                     2 => (x > 5) == (pattern == 1),
-                    _ => y + if end > 4 { 2 } else { 1 } >= end,
+                    3 => y + if end > 4 { 2 } else { 1 } >= end,
+                    4 => {
+                        let from_side = if pattern % 2 == 1 { GRID - 1 - x } else { x };
+                        (from_side + y > 8) == (pattern < 2)
+                    }
+                    // roots with an uneven edge: the hair below them is dyed, or they are
+                    5 => y > 1 + usize::from((x + pattern) % 4 == 0),
+                    6 => y < 2 + usize::from((x + pattern) % 4 == 0),
+                    7 => (4..8).contains(&x) == (pattern == 0),
+                    8 => (x / 2 + y / 2) % 2 == pattern,
+                    9 => cow_spot(pattern, x, y),
+                    10 => !(2..10).contains(&x),
+                    _ => {
+                        let left = [1, 2, 6, 7][pattern];
+                        let corner = usize::from(y == 0 || y == 3);
+                        y < 4 && (left + corner..left + 4 - corner).contains(&x)
+                    }
                 };
                 if dyed {
                     self.set(x, y, 5);
-                    edge |= x % 11 == 0;
                 }
             }
         }
-        edge
     }
 
     fn mirror(&mut self) {
@@ -296,6 +430,44 @@ impl Cells {
         for (cell, &c) in self.0.iter_mut().zip(picture) {
             if c != b'.' {
                 *cell = c - b'a' + 5;
+            }
+        }
+    }
+
+    /// Puts a tear, a sticker or a muffler on a face with its eyes at row y. `first` is how many colours there
+    /// are before its own, after the five of every Peek.
+    fn mark(&mut self, chosen: &Chosen, y: usize, first: u8) {
+        let Chosen { mark, look, .. } = chosen;
+        let [eyes, gap, ..] = *look;
+        let mut left = mark.column;
+        if mark.follows > 0 {
+            left += gap;
+        }
+        if mark.follows > 1 && (eyes == 1 || eyes == 2) {
+            left += 1;
+        }
+        let below = y as i32 + if eyes == 0 || eyes == 2 { 1 } else { 2 };
+        let top = (below + mark.row).min(mark.lowest).max(mark.highest) as usize;
+        // A drop on the hair goes to the other side if there is dye where it would be.
+        let dyed = (0..3 * GRID).any(|i| i % GRID > 6 && self.0[i] == 5);
+        let sides: &[bool] = match chosen.side {
+            0 => &[false, true],
+            1 => &[false],
+            _ if mark.lowest == 0 && dyed => &[false],
+            _ => &[true],
+        };
+        for &right in sides {
+            let column = |i| if right { GRID - 1 - left - i } else { left + i };
+            self.letters(mark.picture, column, top, first);
+        }
+    }
+
+    /// Puts rows of letters at a row and some columns. `first` is how many colours there are before
+    /// those of the letters, after the five of every Peek.
+    fn letters(&mut self, rows: &[&[u8]], column: impl Fn(usize) -> usize, top: usize, first: u8) {
+        for (j, row) in rows.iter().enumerate() {
+            for (i, &letter) in row.iter().enumerate().filter(|(_, &letter)| letter != b'.') {
+                self.set(column(i), top + j, letter - b'A' + 5 + first);
             }
         }
     }

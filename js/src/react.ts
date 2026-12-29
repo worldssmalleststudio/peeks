@@ -5,15 +5,19 @@ import { MovingPeek } from './react-motion.js';
 import { svgOf, type SvgPeekProps } from './react-svg.js';
 
 type Who =
-  /** An email, user id or any other text. */
   | {
+      /** An email, user id or any other text. */
       name: string;
       /** Which designs the name may get, as for `peekNumber`. */
       set?: number;
       number?: never;
     }
-  /** A Peek number you have stored. */
-  | { number: number; name?: never; set?: never };
+  | {
+      /** A Peek number you have stored. */
+      number: number;
+      name?: never;
+      set?: never;
+    };
 
 export type PeekProps = Who &
   SvgPeekProps & {

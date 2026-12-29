@@ -17,12 +17,12 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A big pixel face with an orange cat on its head, and a row of ten more faces under it">
+<meta property="og:image:alt" content="A big pixel face in a blue bear hood, and a row of ten more faces under it, one of them a ghost">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Peeks docs: a pixel face for every user">
 <meta name="twitter:description" content="How to give every user a pixel avatar with Peeks, in Rust, JavaScript, React and Python. Install it, hand it a user id, and get back an SVG.">
 <meta name="twitter:image" content="https://peeks.worldssmalleststudio.com/og.png">
-<meta name="twitter:image:alt" content="A big pixel face with an orange cat on its head, and a row of ten more faces under it">
+<meta name="twitter:image:alt" content="A big pixel face in a blue bear hood, and a row of ten more faces under it, one of them a ghost">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -138,7 +138,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
         <h3>Good to know</h3>
         <ul>
           <li>Ids must count up. For random ids, like UUIDs, use <a href="#of">text</a>.</li>
-          <li>Past <span data-n="room"></span>, Commons run out first. An id whose rank is full gets a Peek that an earlier id already has.</li>
+          <li>Past <span data-n="room"></span>, one kind of Peek after another runs out. An id of that kind gets a Peek that an earlier id already has.</li>
           <li>It holds while nobody changes their colours. If people can pick, save the number and check it.</li>
           <li>Anyone can work out the id from the picture. If your ids are private, use an email and <a href="#next-free">check for a free one</a>.</li>
         </ul>
@@ -172,7 +172,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
           <li data-only="cargo pip">For async checks, loop over <code>candidates()</code>.</li>
           <li>To ask your database only once, take the first 50 from <code>candidates</code> and look them all up together. They are the same ones in the same order. If all 50 are taken, ask for more.</li>
           <li>Check again when somebody changes their colours. Another person can have that face in those colours.</li>
-          <li>When a rank is full, it moves up to the next one with room. Commons run out at about <span data-n="room"></span> people in one app.</li>
+          <li>When a rank is full, it moves up to the next one with room. Commons run out at about <span data-n="commons"></span> people in one app.</li>
         </ul>
       </div>
       <div class="block" data-code="free"></div>
@@ -251,7 +251,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
     <section class="part" id="pairs">
       <div class="say">
         <h2>Colour pairs</h2>
-        <p>The same face, and the same rank, in any of <span data-n="pairs"></span> pairs. That is how <span data-n="faces"></span> faces make <span data-n="count"></span> Peeks. The last <span data-n="dark"></span> have dark faces. Those are never dealt, only chosen.</p>
+        <p>The same face, and the same rank, in any of <span data-n="pairs"></span> pairs. That is how <span data-n="faces"></span> faces make <span data-n="count"></span> Peeks. The last <span data-n="dark"></span> have dark faces. Those are never dealt, only chosen, and hoods and ghosts do not come in them. Dyed hair comes in fewer, the ones where the dye is strong.</p>
         <p>Somebody else can have that face in those colours already. If nobody may match, check first.</p>
         <div class="picked" id="picked" aria-live="polite"><canvas class="px" width="12" height="12" aria-hidden="true"></canvas><dl><dt>Pair</dt><dd></dd><dt>Hair</dt><dd></dd><dt>Face</dt><dd></dd></dl></div>
       </div>
@@ -263,7 +263,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
 
     <section class="wide" id="ranks">
       <h2>Ranks and odds</h2>
-      <p class="lead">Four rolls decide a Peek: the way in, what it wears, the head and the eyes. Each unlikely roll adds stars, and the stars decide the rank.</p>
+      <p class="lead">A Peek has four parts: the way in, what it wears, the head and the eyes. Rare parts have stars, and the stars decide the rank.</p>
       <div class="scroll"><table class="grid" id="rank-table"><thead><tr><th>Rank</th><th><span class="sr">Examples</span></th><th>Chance</th><th>Stars</th><th>Peeks to give out</th></tr></thead><tbody></tbody></table></div>
       <div class="rolls4" id="rolls"></div>
       <h3>Hats, glasses and dyed hair</h3>
@@ -283,7 +283,7 @@ if (location.protocol !== 'file:') for (const f of ['inter-latin-opsz-normal.wof
 
     <section class="wide" id="api">
       <h2>API</h2>
-      <p class="lead">New designs come in sets, and a number always draws the same picture. So save the number, or pass the set somebody joined with. Without one it is set 2, the newest. About one text in six gets another face in set 1, so choose before people have a face. <a href="https://github.com/worldssmalleststudio/peeks#keep-everybodys-face">How to keep everybody's face</a></p>
+      <p class="lead">New designs come in sets, and a number always draws the same picture. So save the number, or pass the set somebody joined with. Without one it is set 1, the only one so far. <a href="https://github.com/worldssmalleststudio/peeks#keep-everybodys-face">How to keep everybody's face</a></p>
       <div class="block plain" data-code="api"></div>
     </section>
   </main>

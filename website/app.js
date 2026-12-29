@@ -1,8 +1,8 @@
 /* Peeks site. Every face, number, rank and colour comes from the real npm package, in peeks.bundle.js (loaded before this file). */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, pairsOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
+const { FACES, IDS, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
@@ -17,20 +17,22 @@ const bayer = (x, y) => (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
 /* ---------- state ---------- */
 
 const you = { name: 'wade', pair: null, empty: false };
-const numberOf = () => { const n = peekNumber(you.name); return you.pair === null ? n : withPair(n, you.pair); };
+/* A hood or a ghost does not come in the dark pairs, and dyed hair only in those where the dye is strong. */
+const inPair = (n, pair) => (pairsOf(n).includes(pair) ? withPair(n, pair) : n);
+const numberOf = () => { const n = peekNumber(you.name); return you.pair === null ? n : inPair(n, you.pair); };
 let N = peekNumber(you.name);
 const short = (s, max = 26) => { const t = s.trim(), c = [...t]; return c.length > max ? c.slice(0, max - 1).join('') + '\u2026' : t; };
 
 /* anything not in here is said as it is, with an article */
 const WEAR_SAY = { wizard: 'a wizard hat', party: 'a party hat', cowboy: 'a cowboy hat', tophat: 'a top hat', propeller: 'a propeller cap', flowers: 'flowers', flames: 'flames for hair', ninja: 'a ninja mask', shades: 'shades', glasses3d: '3D glasses', patch: 'an eye patch', 'upside-down shoe': 'an upside-down shoe', 'classic shades': 'classic shades', aviators: 'aviators', 'round glasses': 'round glasses', 'ski goggles': 'ski goggles' };
-const DYE_SAY = { 'dyed half': 'hair in two colours', 'dyed tips': 'dyed tips' };
+const DYE_SAY = { 'dyed half': 'hair in two colours', 'dyed tips': 'dyed tips', 'slanted dye': 'dye cut on a slant', 'grown-out roots': 'grown-out roots', 'dyed roots': 'dyed roots', 'checked hair': 'checked hair', 'cow spots': 'cow spots in the hair', 'dyed front locks': 'two dyed front locks', 'round spot': 'a round spot in the hair' };
 const NO_EYES = new Set(['shades', 'glasses3d', 'classic shades', 'aviators', 'round glasses', 'ski goggles']);
-const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes'];
+const EYES_SAY = ['both eyes open', 'one eye winking', 'Boom eyes', 'UwU eyes', 'tears', 'a sticker on the cheek', 'a knitted muffler', 'a muffler up to the nose', 'a muffler with a hanging end'];
 function why(n) {
   const k = kindOf(n);
   const bits = [['Facing front', 'Turned sideways', 'Hanging upside down', 'Stepping in from the side'][k.p]];
-  if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || 'a ' + k.wears));
-  if (k.h === 2) bits.push(DYE_SAY[k.wears] || 'a ' + k.wears); else if (k.h) bits.push('ears or a tuft'); else if (!k.w) bits.push('plain hair');
+  if (k.w === 4) bits.push('as a ghost'); else if (k.w === 3) bits.push('in a ' + k.wears); else if (k.w) bits.push('wearing ' + (WEAR_SAY[k.wears] || 'a ' + k.wears));
+  if (k.h === 2) bits.push(DYE_SAY[k.wears] || 'a ' + k.wears); else if (k.h === 3) bits.push(k.wears); else if (k.h) bits.push('ears or a tuft'); else if (!k.w) bits.push('plain hair');
   bits.push(NO_EYES.has(k.wears) ? 'eyes hidden' : k.wears === 'patch' ? 'one eye hidden' : EYES_SAY[k.e]);
   return bits.join(', ') + '.';
 }
@@ -91,8 +93,9 @@ wallEl.append(wallCv);
 const wallCx = wallCv.getContext('2d');
 const PAIR_HAIR = new Uint32Array(PAIRS.map((p) => rgba(p.hair)));
 
-let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 16;
+let wallW = 0, wallH = 0, wallOriginX = 0, wallCols = 28;
 let wallIm = null, wallOut = null, wallPx = null, wallFrom = 'bottom', wallPaintedN = -1;
+let wallHas = new Set(PAIRS.keys()); /* the pairs this face comes in */
 let wallSeen = false, wallNear = false, wallDirty = false;
 
 const wall = PAIRS.map(({ hair, face }, i) => {
@@ -107,20 +110,21 @@ const wall = PAIRS.map(({ hair, face }, i) => {
 });
 
 function wallMeasure() {
-  if (!wall.length) return false;
-  const first = wall[0].b;
+  const shown = wall.filter((s) => wallHas.has(s.i));
+  if (!shown.length) return false;
+  const first = shown[0].b;
   const ox = first.offsetLeft;
   let maxRight = 0, maxBot = 0, cols = 0;
   const row0Top = first.offsetTop;
-  for (let i = 0; i < wall.length; i++) {
-    const s = wall[i], el = s.b;
+  for (const s of shown) {
+    const el = s.b;
     const x = el.offsetLeft - ox, y = el.offsetTop, sz = el.offsetWidth;
     s.x = x; s.y = y; s.size = sz;
     if (y === row0Top) cols++;
     if (x + sz > maxRight) maxRight = x + sz;
     if (y + sz > maxBot) maxBot = y + sz;
   }
-  wallCols = cols || 16;
+  wallCols = cols || 28;
   const changed = maxRight !== wallW || maxBot !== wallH || ox !== wallOriginX;
   wallOriginX = ox; wallW = maxRight; wallH = maxBot;
   if (changed && wallW > 0 && wallH > 0) {
@@ -154,17 +158,22 @@ function wallEnsureInks(n) {
   for (let i = 0; i < PAIRS.length; i++) drawAt(withPair(n, i), 0).colours.forEach((c, k) => { wallInks[i * 5 + k] = rgba('#' + c); });
 }
 function wallEnsurePixels(n) {
-  const faceKey = withPair(n, 0); /* the same for this face in any colours */
+  const has = pairsOf(n).sort((a, b) => a - b), faceKey = withPair(n, has[0]); /* the same for this face in any colours */
   if (wallPaintedN === faceKey && wallPx) return;
+  wallHas = new Set(has);
+  /* only those are on the wall, side by side */
+  wall.forEach((s, i) => { s.b.hidden = !wallHas.has(i); });
   if (!wallPx) wallPx = new Uint32Array(PAIRS.length * 144);
   /* One drawing does for all pairs, and only the colours are looked up. Things to wear bring colours of their own, so those are drawn one by one. */
   const { colours, cells } = drawAt(n, 0);
   if (colours.length === 5) {
     if (!wallInks) wallEnsureInks(n);
     for (let i = 0, at = 0; i < PAIRS.length; i++) for (let k = 0; k < 144; k++) wallPx[at++] = wallInks[i * 5 + cells[k]];
-  } else for (let i = 0; i < PAIRS.length; i++) packPixels(withPair(n, i), wallPx, i * 144);
+  } else for (const i of has) packPixels(withPair(n, i), wallPx, i * 144);
   wallFrom = peekEdge(n);
   wallPaintedN = faceKey;
+  if (wallOut) wallOut.fill(0);
+  wallMeasure();
 }
 
 function wallSample(i, x, y, off) {
@@ -180,6 +189,7 @@ function wallSample(i, x, y, off) {
 function wallBlitTile(s) {
   if (!wallOut || !s.size) return;
   const { i, x, y, size, off } = s, out = wallOut, w = wallW;
+  if (!wallHas.has(i)) return;
   if (off >= 12 || !wallPx || wallPaintedN < 0) {
     const hair = PAIR_HAIR[i];
     for (let py = 0; py < size; py++) {
@@ -261,7 +271,7 @@ wallEl.addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
   if (!d) return;
   e.preventDefault();
-  const j = Math.min(PAIRS.length - 1, Math.max(0, i + d));
+  const shown = [...wallHas], j = shown[Math.min(shown.length - 1, Math.max(0, shown.indexOf(i) + d))];
   wall[j].b.focus(); pickPair(j);
 });
 
@@ -276,14 +286,14 @@ function drawWall(mode) {
   wallDirty = false;
   if (!wallEnsureCanvas()) return;
   wallEnsurePixels(N);
-  const mine = pairOf(N), cols = wallCols, now = performance.now();
+  const home = wall[pairOf(N)], now = performance.now();
   const animate = (mode === 'wave' || mode === 'type') && !calm.matches;
   let anyActive = false;
   for (let i = 0; i < wall.length; i++) {
     const s = wall[i];
     if (animate) {
       const from = mode === 'wave' ? 12 : 3;
-      const d = Math.hypot(i % cols - mine % cols, Math.floor(i / cols) - Math.floor(mine / cols));
+      const d = Math.hypot(s.x - home.x, s.y - home.y) / home.size;
       s.off = from;
       s.plan = { kind: 'up', from, start: now + d * (mode === 'wave' ? 34 : 9), ms: 170 + from * 24 };
       anyActive = true;
@@ -540,11 +550,9 @@ function crowdFill() {
   };
   schedule();
 }
-/* ids that count up never share a Peek until the first rank is full */
-const ID_ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 10) * 10000;
 function crowdSay() {
   if (!crowd.done) return;
-  $('crowd-say').textContent = `Users 0 to ${fmt(crowd.count - 1)}, front row first, dealt in your browser just now. Your first ${fmt(ID_ROOM)} users each get a face of their own.`;
+  $('crowd-say').textContent = `Users 0 to ${fmt(crowd.count - 1)}, front row first, dealt in your browser just now. Your first ${fmt(IDS)} users each get a face of their own.`;
   const at = crowd.has.get(N), nm = short(you.name);
   $('crowd-you').textContent = at === undefined
     ? `Looking for ${nm}? Nobody in here has that face.`
@@ -636,7 +644,7 @@ function show(count) {
 function someone(t, avoid) {
   let n, sort, g = 0;
   do {
-    do n = peekNumberFromId(show(ID_ROOM)); while (rankOf(n) !== t);
+    do n = peekNumberFromId(show(IDS)); while (rankOf(n) !== t);
     const k = kindOf(n); sort = k.p + '/' + k.wears + '/' + k.h;
   } while (avoid && avoid.has(sort) && g++ < 12);
   if (avoid) avoid.add(sort);
@@ -678,22 +686,22 @@ function ensureTiers() {
 onSeen($('ranks'), ensureTiers, '400px 0px');
 onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.forEach((v, i) => v.pop(undefined, 12, t * 90 + i * (t ? 40 : 14)))); }, '-20% 0px');
 
-/* Four rolls. One plain face, with one thing changed at a time. */
+/* The four parts. One plain face, and next to it one for every other choice. */
 const ROLLS = [
-  ['Which way in', POSES, [5553, 8953387, 22390107, 29107676]],
-  ['Wearing', WEAR, [5553, 42757682, 43822202]],
-  ['Head', HEADS, [5553, 2232157, 333725303]],
-  ['Eyes', EYES, [5553, 1802358, 2175907, 2188096]],
+  ['Which way in', POSES, [7904500, 319684205, 472206331, 847775200]],
+  ['Wearing', WEAR, [7904500, 49119677, 543656203, 542156001, 781022117]],
+  ['Head', HEADS, [7904500, 46913581, 305579620, 195750393]],
+  ['Eyes', EYES, [7904500, 41030123, 847176653, 326899694, 663258571, 665999873, 313481955, 316054692, 354623523]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
-  const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', list.length);
+  const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', faces.length);
   const h = document.createElement('h3'); h.textContent = title; g.append(h);
   const row = document.createElement('div'); row.className = 'roll-row'; g.append(row);
-  const items = list.map((x, i) => {
+  const items = list.filter((x) => x.chance).map((x, i) => {
     const el = document.createElement('div'); el.className = 'opt';
     const c = tile(), v = new View(c);
     const b = document.createElement('b'), words = document.createElement('span'); words.textContent = x.name; b.append(words);
-    const s = document.createElement('span'); s.textContent = `${x.chance / 10}%`;
+    const s = document.createElement('span'); s.textContent = `${+(x.chance / 10).toPrecision(2)}%`;
     el.append(c, b, s); row.append(el);
     return { el, v, face: faces[i] };
   });
@@ -703,7 +711,7 @@ const rollTiles = ROLLS.map(([title, list, faces]) => {
 function drawRolls() {
   const mine = kindOf(N), pair = pairOf(N), hit = [mine.p, mine.w, mine.h, mine.e];
   rollTiles.forEach((items, r) => items.forEach((it, i) => {
-    it.v.set(withPair(it.face, pair));
+    it.v.set(inPair(it.face, pair));
     it.el.classList.toggle('yours', i === hit[r]);
   }));
 }
@@ -718,7 +726,7 @@ function cancelRankSearch() {
 function rankYou() {
   const t = rankOf(N), nm = short(you.name);
   tiers.forEach(({ box }, i) => box.classList.toggle('yours', i === t));
-  $('rank-you').textContent = `${nm} is ${RANKS[t].name}. Four rolls decide it, and the unlikely ones add up. Change one letter and all four roll again.`;
+  $('rank-you').textContent = `${nm} is ${RANKS[t].name}. Its rare parts decide that. Change one letter and it is somebody else.`;
   cancelRankSearch();
   const gen = rankGen, snap = you.name.trim();
   rankTimer = setTimeout(() => {
@@ -760,8 +768,8 @@ const sizeViews = SIZES.map((s) => { const c = tile(); c.style.width = c.style.h
 let tab = 'cargo';
 /* These follow the package READMEs and run as they are. */
 function source() {
-  const q = JSON.stringify(you.name.trim()), sq = "'" + q.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'") + "'", p = you.pair, n = N;
-  const rank = RANKS[rankOf(n)].name, other = (pairOf(n) + 1) % PAIRS.length;
+  const q = JSON.stringify(you.name.trim()), sq = "'" + q.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'") + "'", n = N, has = pairsOf(n), p = has.includes(you.pair) ? you.pair : null;
+  const rank = RANKS[rankOf(n)].name, other = has[(has.indexOf(pairOf(n)) + 1) % has.length];
   if (tab === 'cargo') return `use peeks::{Peek, Svg};
 
 // Every user id gets a face of its own.
@@ -894,7 +902,7 @@ function fromHash() {
   const q = new URLSearchParams(location.hash.slice(1)), n = q.get('n'), c = q.get('c');
   if (!n || !n.trim()) return false;
   you.name = n.slice(0, 80); you.empty = false; you.touched = true;
-  you.pair = c !== null && /^\d+$/.test(c) && +c < PAIRS.length ? +c : null;
+  you.pair = c !== null && /^\d+$/.test(c) && pairsOf(peekNumber(you.name)).includes(+c) ? +c : null;
   N = numberOf();
   return true;
 }
@@ -904,7 +912,7 @@ addEventListener('hashchange', () => { if (fromHash()) { $('name').value = $('na
 
 fromHash();
 $('name').value = $('name2').value = you.name;
-$('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('faces').textContent = fmt(PEEK_COUNT / PAIRS.length); $('dark').textContent = PAIRS.length - LIGHT;
+$('total').textContent = fmt(PEEK_COUNT); $('pairs').textContent = PAIRS.length; $('faces').textContent = fmt(FACES); $('dark').textContent = PAIRS.length - LIGHT;
 logo.set(N); barPeek.set(N); stage.hide(N);
 stage.pop(N, 12, 120, 620);
 everythingElse();
@@ -961,7 +969,7 @@ function footRow() {
   $('foot-row').textContent = ''; $('foot-row').style.setProperty('--cols', cols);
   footViews = FOOT.slice(0, cols).map((name) => {
     const c = tile(), v = new View(c), n = peekNumber(name); if (footSeen) v.set(n); else v.hide(n);
-    c.addEventListener('pointerenter', () => v.hop()); c.addEventListener('click', () => v.duck(peekNumberFromId(show(ID_ROOM))));
+    c.addEventListener('pointerenter', () => v.hop()); c.addEventListener('click', () => v.duck(peekNumberFromId(show(IDS))));
     $('foot-row').append(c); return v;
   });
 }
