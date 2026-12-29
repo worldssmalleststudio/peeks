@@ -518,7 +518,8 @@ fn inputs_get_parts_and_ranks_at_the_promised_odds_and_light_pairs_evenly() {
     let mut parts = Vec::new();
     for p in sign_ups() {
         ranks[p.rank()] += 1;
-        kinds[blocks[blocks.partition_point(|b| b.start <= p.number()) - 1].kind] += 1;
+        let block = &blocks[blocks.partition_point(|b| b.start <= p.number()) - 1];
+        kinds[block.kind] += 1;
         by_pair[p.pair() as usize] += 1; // out of range if a dark or a later pair is given
         parts.push(p.parts());
     }

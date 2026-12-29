@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 870,125,260 of them, the same on the web,
+A little pixel face for every person, made from their email or user id. There are 839,098,452 of them, the same on the web,
 [in Rust and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -10,7 +10,7 @@ npm install @worldssmalleststudio/peeks
 ```js
 import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
-const number = peekNumber('mia@example.com'); // 2037004
+const number = peekNumber('mia@example.com'); // 14986915
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -38,7 +38,7 @@ number and its SVG take 9.1 KB, and what you do not import is left out.
 | `peekSvg(number, { size, title })` | SVG text. Hidden from screen readers unless it has a title. |
 | `peekDataUrl(number, { size, title })` | The same as a `data:` URL, for `<img>` or CSS. |
 | `peekPixels(number, size)` | RGBA bytes, ready for `new ImageData(pixels, size)`. 12 by 12 unless you give a size. |
-| `PAIRS` | All the 127 colour pairs: `{ hair, face, dark }`. |
+| `PAIRS` | All the 392 colour pairs: `{ hair, face, dark }`. |
 | `pairOf(number)`, `pairsOf(number)` | Which pair a Peek has, and all those its face comes in. |
 | `withPair(number, pair)` | The same face in another pair. |
 | `RANKS`, `rankOf(number)`, `starsOf(number)` | The ranks: `{ name, chance, room }`. Which one a Peek has, and its stars. |
@@ -50,12 +50,12 @@ number and its SVG take 9.1 KB, and what you do not import is left out.
 | `nextFree(number, isTaken, set)` | The first number that is not taken. `isTaken` may be async. |
 | `candidates(number, count, set)` | The first so many that `nextFree` tries, to ask your database about all at once. |
 | `setFor(joined, upgrades)`, `NEWEST_SET` | The set for somebody who joined at that time, and the newest there is. |
-| `PEEK_COUNT` | 870,125,260. They fit in a 32-bit integer. |
+| `PEEK_COUNT` | 839,098,452. They fit in a 32-bit integer. |
 
 For a numeric user id that does not count up, use `peekNumber(String(id))`. Names of ranks and parts may change, so compare
 positions.
 
-What can be on a face, from set 3 on: `'crying a river'`, `'laughing tears'`, `'trickle'`, `'big tear'`, `'sweat drop'`,
+What can be on a face: `'crying a river'`, `'laughing tears'`, `'trickle'`, `'big tear'`, `'sweat drop'`,
 `'flower sticker'`, `'heart sticker'`, `'face paint'`, `'knitted muffler'`, `'muffler up to the nose'` and
 `'muffler with a hanging end'`. Tape in the hair is `'two strips of tape'`, `'tape in three colours'`, `'taped lock'` or
 `'little bits of tape'`, and `wears` says so.
@@ -133,7 +133,7 @@ Draw the choices, and save the number that was picked. The face and the rank sta
 
 New designs come in sets, and a number always gives the same picture. So save the number at sign-up and draw from that. If
 you save nothing, pass the set: `peekNumber(user.email, setFor(user.joined, UPGRADES))`, or `<Peek name={user.email} set={1} />`
-in React. Without one it is set 2, until a new major version, or a new 0.x before 1.0.
+in React. Without one it is set 1, until a new major version, or a new 0.x before 1.0.
 [More about this](https://github.com/worldssmalleststudio/peeks#keep-everybodys-face).
 
 ## Nobody shares a face

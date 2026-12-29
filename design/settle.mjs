@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, DYE_OF, FIRST_CLASSIC, GOLD, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
-  TAPES, WHITE, accents, dark, isDark, light, mix, rankOfStars, tapeColours,
+  ACCENTS, ACCESSORIES, BLACK, BLOCKS, COLOURS, DEFAULT_SET, DYED, DYES, GOLD, KINDS, LOOKS, MARKS, PARTS, RANKS, SALT, SETS, SHAPES,
+  TAPES, WHITE, accents, dark, dyesFor, isDark, light, mix, rankOfStars, tapeColours,
 } from './drawing.mjs';
 
 const path = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
@@ -74,6 +74,7 @@ const EXTRAS = { null: NOTHING, 'cat mouth': CAT_MOUTH };
 const TAPED_HAIR = DYED_HAIR - DYED.length;
 const dyed = (block) => DYED_HAIR - block.accessory;
 const DYES_EACH = 4;
+if (COLOURS.some((pair) => dyesFor(pair).filter((dye) => dye !== WHITE).length < DYES_EACH)) throw new Error('Some pair has too few dyes');
 /** How many choices of a tear or a sticker there are: which one, on which side, with which look. */
 const marksOf = (eyes, onHair) =>
   marks
@@ -85,8 +86,7 @@ marks.forEach((mark, i) => {
 /** How many faces a block has: the product of its digits, see SPEC.md. */
 function facesOf({ parts: [pose, , head, eyes], accessory, stars }) {
   const stepping = pose === 3;
-  const few = stars > 1;
-  const cuts = (few ? SHAPES.fewCuts : SHAPES.cuts).length;
+  const cuts = SHAPES.cutsFor(stars);
   const looks = (LOOKS[eyes] ?? []).filter(([, gap]) => gap > 0 || !stepping);
   const hasCat = ([, , , mouth]) => mouth > 4;
   const heads = (stepping ? SHAPES.steps : SHAPES.heads)[head]?.length;
@@ -94,14 +94,14 @@ function facesOf({ parts: [pose, , head, eyes], accessory, stars }) {
   /** The look, or it and a tear, a sticker or a muffler. */
   const drawn = eyes > 3 ? marksOf(eyes, accessory < 0 && head % 2 === 0) : looks.length;
   const upright = () => {
-    if (head === 3) return 2 * tape.length * TAPES[TAPED_HAIR - accessory].cuts[+few].length * drawn;
-    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * cuts * DYES_EACH * drawn;
+    if (head === 3) return 2 * tape.length * cuts.filter(TAPES[TAPED_HAIR - accessory].fits).length * drawn;
+    if (head === 2) return DYED[DYED_HAIR - accessory].patterns * cuts.length * DYES_EACH * drawn;
     if (over) return heads * variants * 9 * (over === 3 ? 2 : 1);
     if (accessory === ninja) return variants * looks.filter(([, , cheeks, mouth]) => !cheeks && mouth === 1).length;
-    if (accessory >= 0) return cuts * variants * drawn;
+    if (accessory >= 0) return cuts.length * variants * drawn;
     if (stepping) return heads * (eyes ? 2 : 3) * 3 * 2 * 2;
     if (head) return heads * (eyes > 3 ? 2 : 3) * drawn;
-    if (eyes > 3) return (eyes > 5 ? SHAPES.mufflerHaircuts.length : cuts) * drawn;
+    if (eyes > 3) return (eyes > 5 ? SHAPES.mufflerHaircuts : cuts).length * drawn;
     if (accessory === CAT_MOUTH) return SHAPES.catHaircuts.length * looks.filter(hasCat).length;
     if (eyes < 2) return SHAPES.haircuts.length * looks.filter((look) => !hasCat(look)).length;
     return [SHAPES.boomHaircuts, SHAPES.catHaircuts][eyes - 2].length * looks.length;
@@ -123,12 +123,6 @@ SETS.forEach((_, i) => {
     seen.add(drawing);
     const block = { ...rest, accessory, stars: STARS(rest) };
     const faces = facesOf(block);
-    if (dye >= 0) {
-      for (let pair = firstPair; pair < firstPair + pairs; pair++) {
-        const dyes = DYE_OF[pair - FIRST_CLASSIC] ?? '';
-        if (dyes.length < DYES_EACH + dyes.startsWith('0')) throw new Error(`Pair ${pair} has too few dyes`);
-      }
-    }
     blocks.push({ ...block, start: peeks, faces, firstPair, pairs, named });
     peeks += faces * pairs;
   }
@@ -232,8 +226,6 @@ const spec = {
   ninja,
   defaultSet: DEFAULT_SET,
   dyes: DYES,
-  firstClassic: FIRST_CLASSIC,
-  dyeOf: DYE_OF,
   dyed: DYED.map(({ name, patterns }) => ({ name, patterns })),
   tapes: TAPES.map(({ name, picture }) => ({ name, picture })),
   tapeTracks,
@@ -289,14 +281,12 @@ const ABOUT = {
   high: 'From this eared head on, the eyes stay below the ears.',
   steps: 'Stepping in from the left, for the first 10 columns, without ears or tufts and with them.',
   cutHalves: 'The same for hair under a hat, around tape, and with a dye.',
-  cuts: 'Under a hat, around tape, and with a dye. Peeks with two stars or more have every fifth.',
+  cuts: 'Under a hat, around tape, and with a dye. Peeks with two or three stars have every fifth, and with more every 21st.',
   looks: 'Eyes, gap, cheeks and mouth, for each choice of eyes.',
   names: 'What a Peek can wear.',
   accessories: 'What a Peek can wear. A letter in the picture is a colour of its own, a dot shows what is below.',
   ninja: 'The one that covers all but the eyes.',
   dyes: 'The dyes for hair.',
-  firstClassic: 'The first of the colour pairs that everything comes in.',
-  dyeOf: 'The dyes of each of those pairs, as positions in that list. There are four, and one more if the first is white.',
   dyed: 'How hair is dyed, and how many patterns there are for each haircut.',
   marks: 'Tears, stickers and mufflers.',
   sets: 'How many sets of designs there are.',
@@ -443,9 +433,7 @@ writeFileSync(
     js('Their pictures, with a space between them. The rows have a slash between them, and nothing that is empty at the end. A\n * digit is a colour, in base 16, and a dot shows what is below. After a line comes the picture for stepping in, if that is\n * another one.', `PICTURES =\n${accessories.map((a, i) => `  ${quote((i ? ' ' : '') + [a.picture, a.stepping].filter(Boolean).map((p) => digitsOf(a, p)).join('|'))}`).join(' +\n')}`),
     js('For each, the rules that give its colours, with a comma between them. See colours.ts.', `COLOUR_RULES =\n${accessories.map((a, i) => `  ${quote((i ? ',' : '') + rulesOf(a))}`).join(' +\n')}`),
     js(ABOUT.ninja, `NINJA = ${ninja}`),
-    js(ABOUT.dyes, `DYES = ${quote(DYES.join(' '))}`),
-    js(ABOUT.firstClassic, `FIRST_CLASSIC = ${FIRST_CLASSIC}`),
-    js(ABOUT.dyeOf, `DYE_OF =\n  ${quote(DYE_OF.join(' '))}`),
+    js(ABOUT.dyes, `DYES = ${quote(DYES.join(''))}`),
     js(ABOUT.dyed, `DYED = [${DYED.map((d) => d.patterns).join(', ')}]`),
     js('What those are called, and then what the kinds of tape are called.', `DYED_NAMES = ${list([...DYED, ...TAPES].map((d) => quote(d.name)), 4)}`),
     js('Tape on the left side of the hair, like PICTURES.', `TAPES = ${quote(TAPES.map(packedTape).join(' '))}`),
@@ -511,8 +499,6 @@ writeFileSync(
     rust('The most colours one picture can have.', `pub(crate) const MAX_COLOURS: usize = ${maxColours}`),
     rust('The colours of accessories.', `pub(crate) static TRACKS: [Track; ${allTracks.length}] = [\n${allTracks.map(([colours, pairs]) => `    Track {\n        colours: &[${colours.map(hex).join(', ')}],\n        pairs: b"${characters(pairs).replaceAll('\\', '\\\\')}",\n    },\n`).join('')}]`),
     rust(ABOUT.dyes, `pub(crate) static DYES: [u32; ${DYES.length}] = [${DYES.map(hex).join(', ')}]`),
-    rust(ABOUT.firstClassic, `pub(crate) const FIRST_CLASSIC: usize = ${FIRST_CLASSIC}`),
-    rust(ABOUT.dyeOf, `pub(crate) static DYE_OF: [&[usize]; ${DYE_OF.length}] = ${array(DYE_OF.map((l) => `&[${[...l].join(', ')}]`), 6)}`),
     rust(ABOUT.dyed, `pub(crate) static DYED: [(&str, usize); ${DYED.length}] = [${DYED.map((d) => `("${d.name}", ${d.patterns})`).join(', ')}]`),
     rust(ABOUT.tapes, `pub(crate) static TAPES: [Tape; ${TAPES.length}] = [\n${TAPES.map((t) => `    Tape {\n        name: "${t.name}",\n        colours: ${lettersOf(t)},\n        picture: &[${t.picture.map((r) => `b"${r}"`).join(', ')}],\n    },\n`).join('')}]`),
     rust(`${ABOUT.tapeTracks} They are here twice, to start at any of them.`, `pub(crate) static TAPE_TRACKS: [usize; 8] = [${[...tapeTracks, ...tapeTracks].join(', ')}]`),
@@ -553,8 +539,6 @@ writeFileSync(
     python(ABOUT.ninja, `NINJA = ${ninja}`),
     python('The colours of accessories: one for everyone, or one per pair.', `TRACKS: tuple[tuple[int, ...], ...] = ${tupled(allTracks.map(([colours, pairs]) => tuple((pairs.length ? pairs.map((i) => colours[i]) : colours).map(hex))))}`),
     python(ABOUT.dyes, `DYES = ${tuple(DYES.map(hex))}`),
-    python(ABOUT.firstClassic, `FIRST_CLASSIC = ${FIRST_CLASSIC}`),
-    python(ABOUT.dyeOf, `DYE_OF = ${tupled(DYE_OF.map((l) => tuple([...l])), 6)}`),
     python(ABOUT.dyed, `DYED = ${tuple(DYED.map((d) => tuple([double(d.name), d.patterns])))}`),
     python(ABOUT.tapes, `TAPES: tuple[tuple[str, tuple[str, ...]], ...] = ${tupled(TAPES.map((t) => tuple([double(t.name), tuple(t.picture.map(double))])))}`),
     python(ABOUT.tapeTracks, `TAPE_TRACKS = ${tuple(tapeTracks)}`),

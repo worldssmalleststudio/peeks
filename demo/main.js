@@ -7,13 +7,17 @@ const say = (n) => n.toLocaleString('en');
 
 // Words for the colours, so the choices can be read out. In the order the pairs are listed.
 const WORDS = {
-  ff8468: 'coral', e5492f: 'red', c9522f: 'rust', '7e4828': 'brown', '5e3524': 'dark brown', d98a00: 'amber',
-  '55751c': 'olive', '1f5b49': 'forest', '1f7d5c': 'green', '0f7c78': 'teal', '2f62d6': 'blue', '3f6fe8': 'bright blue',
-  '212c4f': 'navy', '2c4a7c': 'denim', '6c44cc': 'violet', '4c2f70': 'plum', db3f6e: 'raspberry', '2b2f3a': 'charcoal',
-  f0588e: 'pink', fff3e4: 'cream', ffdac6: 'peach', ffc9a3: 'tan', ffe9a8: 'butter', c4f0d6: 'mint', a8e6c4: 'jade',
-  bdefea: 'aqua', c3ddff: 'sky', ded3ff: 'lilac', ffd3e0: 'rose', e6f4b4: 'lime', ffd25e: 'yellow', ffa6c9: 'light pink',
-  ffcb47: 'gold', cdbbff: 'lavender', '8c2f4b': 'wine', a63d9b: 'magenta', '3b3fa8': 'indigo', '1b8fa8': 'cyan',
-  '3e8e41': 'grass', '5a6472': 'slate', b8336a: 'berry', '14505c': 'deep teal',
+  ff8468: 'coral', e5492f: 'red', b3300c: 'rust', '824b27': 'brown', '5e3524': 'dark brown', d98a00: 'amber', '58751d': 'olive',
+  '1f5b49': 'forest', '1f7d5c': 'green', '0f7c78': 'teal', '2f62d6': 'blue', '1e294d': 'navy', '1e497a': 'denim', '5a40ec': 'violet',
+  '4c3073': 'plum', e52561: 'raspberry', '2b2f3a': 'charcoal', f0588e: 'pink', '8a2b48': 'wine', a229ab: 'magenta', '3b3fa8': 'indigo',
+  '1b8fa8': 'cyan', '3e8e41': 'grass', '5a6472': 'slate', b8336a: 'berry', '14505c': 'deep teal', c81e33: 'crimson', '86101f': 'dark red',
+  '5a0f3c': 'burgundy', '7d1a78': 'deep magenta', d130ae: 'hot pink', '691da7': 'purple', '9b45e4': 'bright purple', '1c1a85': 'royal blue',
+  '0a6a9c': 'ocean blue', '054c1e': 'dark green', '2e6b30': 'leaf green', '381046': 'aubergine',
+  fff4e5: 'cream', ffd8cc: 'peach', fec69d: 'tan', ffe9a8: 'butter', c2edcb: 'mint', bdefea: 'aqua', c2daff: 'sky', dcd3ff: 'lilac',
+  ffd3e0: 'rose', e6f4b4: 'lime', fff06a: 'lemon', '99dbfe': 'azure', f2bcff: 'orchid', f0f6ff: 'ice',
+  // The ones that only dark faces have.
+  c3ddff: 'sky', c4f0d6: 'mint', ded3ff: 'lilac', ffdac6: 'peach', ffd25e: 'yellow', ffa6c9: 'light pink', ffcb47: 'gold', cdbbff: 'lavender',
+  db3f6e: 'raspberry', '6c44cc': 'violet', c9522f: 'rust', '7e4828': 'brown', '212c4f': 'navy', '4c2f70': 'plum',
 };
 const word = (css) => WORDS[css.slice(1)] ?? css;
 

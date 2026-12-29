@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from functools import cache
 
 from . import _tables as _t
 from ._blocks import CAT_MOUTH, DYED_HAIR, NOTHING, TAPED_HAIR, Block
@@ -17,8 +18,8 @@ def _joined(halves: Sequence[str]) -> tuple[str, ...]:
 
 
 HAIRCUTS = _joined(_t.HALVES)
-# Under a hat, around tape and with a dye. The second list is for Peeks with two stars or more: every fifth one.
-CUTS = (_joined(_t.CUT_HALVES), _joined(_t.CUT_HALVES)[::5])
+# Under a hat, around tape and with a dye. All are for Peeks with up to one star, every fifth for up to three, every 21st for more.
+CUTS = tuple(_joined(_t.CUT_HALVES)[::step] for step in (1, 5, 21))
 # The haircuts with room below them for Boom, and for UwU or a cat mouth.
 _FOR_BOOM = tuple(shape for shape in HAIRCUTS if max(shape[3:9]) < "7")
 _FOR_CATS = tuple(shape for shape in HAIRCUTS if max(shape[1:11]) < "7")
@@ -62,7 +63,7 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
     pose, _, head, sort = block.parts
     accessory = block.accessory
     stepping = pose == 3
-    few = block.stars > 1
+    few = (block.stars > 1) + (block.stars > 3)
     cells = bytearray(GRID * GRID)
     n = face
 
@@ -148,11 +149,9 @@ def draw(block: Block, pair: int, face: int) -> tuple[list[int], bytearray]:
             which = digit(4)
             dyed = _dyed(way, pattern, top)
             _put(cells, dyed, 5)
-            dyes = _t.DYE_OF[pair - _t.FIRST_CLASSIC]
-            # White comes first, and would vanish into a white page at the edge.
-            if dyes[0] == 0 and any(i % GRID in (0, 11) for i in dyed):
-                which += 1
-            dye = [_t.DYES[dyes[which]]]
+            # White would vanish into a white page at the edge.
+            dyes = _dyes_for(pair, any(i % GRID in (0, 11) for i in dyed))
+            dye = [dyes[(pair + which) % len(dyes)]]
         elif head:
             i = digit(len(_t.EARED_HEADS))
             down = digit(2 if choices else 3)
@@ -211,6 +210,17 @@ def _body(cells: bytearray, shape: str, down: int = 0) -> list[int]:
     for x, row in enumerate(top):
         cells[row * GRID + x :: GRID] = b"\1" * (GRID - row)
     return top
+
+
+@cache
+def _dyes_for(pair: int, edge: bool) -> tuple[int, ...]:
+    """The dyes that stand out from the hair and the face of a pair, without white for hair dyed up to the edge."""
+    own = [colour.to_bytes(3) for colour in _t.COLOURS[pair][:2]]
+    return tuple(
+        dye
+        for dye in _t.DYES
+        if all(sum(abs(a - b) for a, b in zip(dye.to_bytes(3), colour)) >= 120 for colour in own) and not (edge and dye == 0xFFFFFF)
+    )
 
 
 def _dyed(way: int, pattern: int, top: list[int]) -> list[int]:

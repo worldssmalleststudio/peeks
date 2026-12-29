@@ -3,7 +3,7 @@ const PeeksKit = (() => {
 'use strict';
 const { DUCK_MS, HIDDEN, HOP_MS, PAIRS, SLIDE_MS, SLIDE_MS_PER_PIXEL, SLIDE_OVERSHOOT, pairOf, peekEdge, peekPixels } = Peeks;
 const $ = (id) => document.getElementById(id);
-/* 42,756,455. The first toLocaleString starts up all of Intl, which is a long wait for a few commas. */
+/* 839,098,452. The first toLocaleString starts up all of Intl, which is a long wait for a few commas. */
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -238,5 +238,7 @@ try {
 } catch { /* the Peeks do not wait for a number */ }
 /* Safari on an iPhone shows :active looks only on a page that listens for touches. */
 document.addEventListener('touchstart', () => {}, { passive: true });
-return { CDN, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
+/* From design/settle.mjs, and js/test/docs.test.js checks them: how many ids that count up are all different, and the chance that two people get the same Peek. */
+const IDS = 54110000, MATCH = 7.45e-9;
+return { CDN, IDS, MATCH, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake };
 })();

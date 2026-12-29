@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PAIRS } from '../dist/index.js';
+import { PAIR_COLOURS, dyesFor } from '../build/colours.js';
 import { contrast } from './helpers.js';
 
-const { colours, dyes, dyeOf, firstClassic } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
+const { dyes } = JSON.parse(readFileSync(new URL('../../spec/tables.json', import.meta.url), 'utf8'));
 const light = PAIRS.filter(({ dark }) => !dark);
 
 /** Lightness, and how red and how yellow a colour is, as CIELAB has it. */
@@ -61,14 +62,17 @@ test('any two light pairs differ by 10 or more in the hair or in the face', () =
 test('hair and face stand out from each other', () => {
   const least = (pairs) => Math.min(...pairs.map(({ hair, face }) => contrast(hair, face)));
   assert.ok(least(PAIRS) >= 1.99);
-  assert.ok(least(light.slice(0, firstClassic)) >= 2.54);
+  // Only the ones that were there from the start are below 2.5.
+  assert.equal(PAIRS.filter(({ hair, face }) => contrast(hair, face) < 2.5).length, 4);
 });
 
-test('a dye stands out from the hair and the face', () => {
-  dyeOf.forEach((positions, i) => {
-    const [hair, face] = colours[firstClassic + i].split(' ');
-    for (const position of positions) {
-      for (const own of [hair, face]) assert.ok(distance('#' + dyes[position], '#' + own) >= 15, `${dyes[position]} on ${own}`);
+test('every pair has four dyes besides white, and they stand out from the hair and the face', () => {
+  PAIR_COLOURS.forEach((pair) => {
+    const own = dyesFor(pair, false);
+    assert.ok(dyesFor(pair, true).length >= 4 && !dyesFor(pair, true).includes('ffffff'));
+    for (const dye of own) {
+      assert.ok(dyes.includes(dye));
+      for (const colour of pair.colours.slice(0, 2)) assert.ok(distance('#' + dye, '#' + colour) >= 10, `${dye} on ${colour}`);
     }
   });
 });

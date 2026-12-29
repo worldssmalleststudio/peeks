@@ -1,8 +1,8 @@
 /* Peeks site. Every face, number, rank and colour comes from the real npm package, in peeks.bundle.js (loaded before this file). */
 (() => {
 'use strict';
-const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
-const { INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
+const { PAIRS, PEEK_COUNT, RANKS, POSES, WEAR, HEADS, EYES, drawAt, pairOf, pairsOf, partsOf, peekEdge, peekNumber, peekNumberFromId, peekPixels, peekSvg, rankOf, wears, withPair } = Peeks;
+const { IDS, INSTALL, View, backOut, calm, copy, fmt, moving, onSeen, packPixels, paintCode, rgba, sample, tile, wake } = PeeksKit;
 const LIGHT = PAIRS.filter((p) => !p.dark).length;
 /* the parts of a Peek as positions: p way in, w wearing, h head, e eyes */
 const kindOf = (n) => { const q = partsOf(n); return { p: POSES.indexOf(q.pose), w: WEAR.indexOf(q.wear), h: HEADS.indexOf(q.head), e: EYES.indexOf(q.eyes), wears: wears(n) }; };
@@ -540,11 +540,9 @@ function crowdFill() {
   };
   schedule();
 }
-/* ids that count up never share a Peek until the first rank is full */
-const ID_ROOM = Math.floor(Math.min(...RANKS.map((r) => r.room / r.chance)) / 10) * 10000;
 function crowdSay() {
   if (!crowd.done) return;
-  $('crowd-say').textContent = `Users 0 to ${fmt(crowd.count - 1)}, front row first, dealt in your browser just now. Your first ${fmt(ID_ROOM)} users each get a face of their own.`;
+  $('crowd-say').textContent = `Users 0 to ${fmt(crowd.count - 1)}, front row first, dealt in your browser just now. Your first ${fmt(IDS)} users each get a face of their own.`;
   const at = crowd.has.get(N), nm = short(you.name);
   $('crowd-you').textContent = at === undefined
     ? `Looking for ${nm}? Nobody in here has that face.`
@@ -678,12 +676,12 @@ function ensureTiers() {
 onSeen($('ranks'), ensureTiers, '400px 0px');
 onSeen($('tiers'), () => { ensureTiers(); tiers.forEach(({ views }, t) => views.forEach((v, i) => v.pop(undefined, 12, t * 90 + i * (t ? 40 : 14)))); }, '-20% 0px');
 
-/* Four rolls. One plain face, with one thing changed at a time. What only later sets have comes last, with no chance here. */
+/* The four parts. One plain face, and next to it one for every other choice. */
 const ROLLS = [
-  ['Which way in', POSES, [5553, 8953387, 22390107, 29107676]],
-  ['Wearing', WEAR, [5553, 42757682, 43822202]],
-  ['Head', HEADS, [5553, 2232157, 333725303]],
-  ['Eyes', EYES, [5553, 1802358, 2175907, 2188096]],
+  ['Which way in', POSES, [4001703, 313778971, 318694253, 670006522]],
+  ['Wearing', WEAR, [4001703, 78279350, 440736667]],
+  ['Head', HEADS, [4001703, 42129644, 321127335, 187541209]],
+  ['Eyes', EYES, [4001703, 36072276, 669551894, 320528649, 529845248, 532375408, 301824030, 308725356, 385957348]],
 ];
 const rollTiles = ROLLS.map(([title, list, faces]) => {
   const g = document.createElement('div'); g.className = 'roll'; g.style.setProperty('--n', faces.length);
@@ -693,7 +691,7 @@ const rollTiles = ROLLS.map(([title, list, faces]) => {
     const el = document.createElement('div'); el.className = 'opt';
     const c = tile(), v = new View(c);
     const b = document.createElement('b'), words = document.createElement('span'); words.textContent = x.name; b.append(words);
-    const s = document.createElement('span'); s.textContent = `${x.chance / 10}%`;
+    const s = document.createElement('span'); s.textContent = `${+(x.chance / 10).toPrecision(2)}%`;
     el.append(c, b, s); row.append(el);
     return { el, v, face: faces[i] };
   });
@@ -703,7 +701,7 @@ const rollTiles = ROLLS.map(([title, list, faces]) => {
 function drawRolls() {
   const mine = kindOf(N), pair = pairOf(N), hit = [mine.p, mine.w, mine.h, mine.e];
   rollTiles.forEach((items, r) => items.forEach((it, i) => {
-    it.v.set(withPair(it.face, pair));
+    it.v.set(pairsOf(it.face).includes(pair) ? withPair(it.face, pair) : it.face);
     it.el.classList.toggle('yours', i === hit[r]);
   }));
 }
@@ -718,7 +716,7 @@ function cancelRankSearch() {
 function rankYou() {
   const t = rankOf(N), nm = short(you.name);
   tiers.forEach(({ box }, i) => box.classList.toggle('yours', i === t));
-  $('rank-you').textContent = `${nm} is ${RANKS[t].name}. Four rolls decide it, and the unlikely ones add up. Change one letter and all four roll again.`;
+  $('rank-you').textContent = `${nm} is ${RANKS[t].name}. Its rare parts decide that. Change one letter and it is somebody else.`;
   cancelRankSearch();
   const gen = rankGen, snap = you.name.trim();
   rankTimer = setTimeout(() => {

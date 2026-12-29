@@ -4,8 +4,10 @@ A little pixel face for every person, made from their email or user id.
 
 ![A wall of Peeks](assets/wall.svg)
 
-- **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel.
-- **870,125,260 different Peeks:** 6,851,380 faces, each in 127 colour pairs. People can change the colours and keep their face.
+- **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel. Capital letters and
+  spaces at the ends make no difference, and everything else does.
+- **839,098,452 different Peeks:** 4,815,534 faces. The common ones come in all 392 colour pairs, rare ones in at
+  least 118. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
 
@@ -21,7 +23,7 @@ npm install @worldssmalleststudio/peeks
 ```js
 import { peekNumber, peekSvg } from '@worldssmalleststudio/peeks';
 
-const number = peekNumber('mia@example.com'); // 2037004
+const number = peekNumber('mia@example.com'); // 14986915
 const svg = peekSvg(number, { size: 48, title: 'Mia' });
 ```
 
@@ -56,7 +58,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 2037004);
+assert_eq!(peek.number(), 14986915);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -72,7 +74,7 @@ pip install peeks
 from peeks import Peek
 
 peek = Peek.of("mia@example.com")
-assert peek.number == 2037004
+assert peek.number == 14986915
 svg = peek.svg(size=48, title="Mia")
 ```
 
@@ -80,8 +82,9 @@ More in [python/README.md](python/README.md).
 
 ## Two people can get the same Peek
 
-The number comes from the text alone, and a hash cannot promise that two texts never meet. With about 2,400 people there is
-an even chance that at least two of them match. If that is fine, just draw from the email every time.
+The number comes from the text alone, and a hash cannot promise that two texts never meet. Any two people have a chance of about
+1 in 134 million to match, and with about 13,600 people there is an even chance that at least two of them do. If
+that is fine, just draw from the email every time.
 
 If nobody may share, save the number with the user and draw from that. An ordinary 32-bit integer column is enough. When
 someone signs up, ask for the next free one:
@@ -119,7 +122,7 @@ async function givePeek(user) {
 
   In Rust that is `peek.candidates().take(50)`, and in Python `islice(peek.candidates(), 50)`.
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
-- Commons run out at about 2.9 million people in one app. After that, new people get something rarer.
+- Commons run out at about 83 million people in one app. After that, new people get something rarer.
 - Look in your database again when somebody changes their colours. Another person can have that face in those colours.
 - **When an account is deleted**, copies of its number can live on, for example in the member list of a team. If a new person
   then gets that number, they clash with the copy. So either never give out a number again, by keeping the used ones in a
@@ -129,7 +132,7 @@ async function givePeek(user) {
   face. An invite that ends is like a deleted account.
 
 **If your users are numbered 0, 1, 2 and so on**, `peekNumberFromId(user.id)` does this without a database. The first
-2,880,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
+54,110,000 ids all get different Peeks. Use it for all your users or for none, and only while they cannot change their colours.
 Anyone can work out the id from the picture.
 
 ## On your page
@@ -142,47 +145,42 @@ Anyone can work out the id from the picture.
 
 ## Ranks
 
-Every Peek has four parts, and each part has its own chance and its own stars.
+A text first gets a kind of Peek, like plain, tape in the hair, or a muffler. Within a kind, every face in every colour is
+equally likely. About 40 in 100 people wear something, most of them something small. A Peek has four parts, and this is how
+often each comes up:
 
 | Part | | Chance | Stars |
 | --- | --- | --- | --- |
-| Pose | Front | 90.7 in 100 | 0 |
-| | Turned | 4.5 in 100 | 1 |
-| | Hanging | 4.5 in 100 | 1 |
-| | Stepping in | 0.3 in 100 | 5 |
-| Wearing | Nothing | 84.5 in 100 | 0 |
-| | Something small, like a bow or a fried egg | 12 in 100 | 1 |
-| | Something special, like a crown or ski goggles | 3.5 in 100 | 3 |
-| Head | Plain hair | 84 in 100 | 0 |
-| | Ears or a tuft | 12 in 100 | 1 |
-| | Dyed hair | 4 in 100 | 2 |
-| | Tape in the hair, from set 3 on | 0 in 100 | 1 |
-| Eyes | Both open | 87.9 in 100 | 0 |
-| | Wink or twitch | 10 in 100 | 1 |
-| | UwU | 2 in 100 | 2 |
-| | Boom | 0.1 in 100 | 5 |
-| | Tears, from set 3 on | 0 in 100 | 3 |
-| | Cheek sticker, from set 3 on | 0 in 100 | 3 |
-| | Knitted muffler, from set 3 on | 0 in 100 | 1 |
-| | Muffler up to the nose, from set 3 on | 0 in 100 | 1 |
-| | Muffler with a hanging end, from set 3 on | 0 in 100 | 2 |
+| Pose | Front | 91 in 100 | 0 |
+|  | Turned | 5.7 in 100 | 1 |
+|  | Hanging | 2.9 in 100 | 1 |
+|  | Stepping in | 0.2 in 100 | 5 |
+| Wearing | Nothing | 79 in 100 | 0 |
+|  | Something small, like a bow, a party hat or round glasses | 17 in 100 | 1 |
+|  | Something special, like a crown or ski goggles | 4.2 in 100 | 3 |
+| Head | Plain hair | 75 in 100 | 0 |
+|  | Ears or a tuft | 11 in 100 | 0 |
+|  | Dyed hair | 4.4 in 100 | 2 |
+|  | Tape in the hair | 9.2 in 100 | 1 |
+| Eyes | Both open | 72 in 100 | 0 |
+|  | Wink or twitch | 19 in 100 | 0 |
+|  | Boom | 0.09 in 100 | 5 |
+|  | UwU | 1 in 100 | 2 |
+|  | Tears | 0.65 in 100 | 3 |
+|  | Cheek sticker | 1 in 100 | 3 |
+|  | Knitted muffler | 4.2 in 100 | 1 |
+|  | Muffler up to the nose | 1.1 in 100 | 1 |
+|  | Muffler with a hanging end | 0.62 in 100 | 2 |
 
-These are the chances in set 2, which you get when you do not say which set. In set 3, tears and stickers come up 1.1 times in
-100 each, the three mufflers 1.1, 0.8 and 0.3 times, and tape 2.6 times. Both eyes open go down to 83.5, plain hair to 81.4,
-something special to 3, and stepping in to 0.2.
-
-Some parts do not go together, and then one gives way. Add up the stars and you have the rank. The room is how many can be
-given out before a rank is full.
+Add up the stars and you have the rank. The room is how many can be given out before a rank is full.
 
 | Rank | Stars | Chance | Room |
 | --- | --- | --- | --- |
-| Common | 0 | 57 in 100 | 1,630,815 |
-| Uncommon | 1 | 24 in 100 | 3,231,270 |
-| Rare | 2 | 14 in 100 | 273,552,110 |
-| Epic | 3 or 4 | 5.2 in 100 | 76,153,920 |
-| Mythic | 5 or more | 0.51 in 100 | 19,538,040 |
-
-In set 3 these chances are 52, 26, 14, 6.7 and 0.52 in 100.
+| Common | 0 | 52 in 100 | 43,530,520 |
+| Uncommon | 1 | 33 in 100 | 266,823,460 |
+| Rare | 2 | 8.1 in 100 | 106,945,668 |
+| Epic | 3 or 4 | 5.8 in 100 | 211,622,050 |
+| Mythic | 5 or more | 0.5 in 100 | 152,390,346 |
 
 Ranks are only fair if the text is an account id or an email address you have checked. If it is a display name, people will
 retype it until they get a Mythic.
@@ -200,12 +198,12 @@ people keep their face depends on what your app remembers, best first:
    ```js
    import { peekNumber, setFor } from '@worldssmalleststudio/peeks';
 
-   const UPGRADES = ['2027-01-01']; // the day this app started with set 2, and later the day it went over to set 3
+   const UPGRADES = []; // later, the day this app went over to set 2, then to set 3, and so on
    const number = peekNumber(user.email, setFor(user.joined, UPGRADES));
    ```
 
    Those are the dates of your app, not of a Peeks release. Nobody but you knows them.
-3. **If you pass only a name, you get set 2**, and that stays so until a new major version, or a new 0.x version as long as
+3. **If you pass only a name, you get set 1**, and that stays so until a new major version, or a new 0.x version as long as
    there is no 1.0. Other updates never change a face, but nobody gets the new designs either. A name alone cannot tell old and new people apart.
 
 **Upgrade what draws the numbers before what gives them out.** An older version of Peeks does not know the numbers of a newer
@@ -213,13 +211,11 @@ set and refuses to draw them. So if several apps share the saved numbers, first 
 
 ### The sets so far
 
-| Set | | Different Peeks |
-| --- | --- | --- |
-| 1 | The first faces, hats and glasses | 42,756,455 |
-| 2 | All of those, and shoes, socks, traffic cones, fried eggs, cats, sunglasses, ski goggles, an eye patch and dyed hair | 413,143,319 |
-| 3 | All of those, and sixteen more haircuts, tape in the hair, mufflers, tears, a sweat drop, stickers on the cheek and face paint | 870,125,260 |
+There is one set now, and you get it when you do not say which. Before it there was only the test version 0.1.0. **Numbers that
+an app saved from 0.1.0 draw another face now**, so make them again from the email or id. From here on, that does not happen
+again.
 
-Set 2 is what you get when you do not say which. For only the designs of set 1 pass 1, and for the newest ones pass 3:
+When there is a second set, this is how to ask for the designs of set 1:
 
 | | |
 | --- | --- |
@@ -227,9 +223,6 @@ Set 2 is what you get when you do not say which. For only the designs of set 1 p
 | React | `<Peek name={email} set={1} />` |
 | Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
-
-About one text in six gets another face in set 2 than in set 1, and more than two in five get another in set 3 than in set 2. So choose one
-before people have a face.
 
 ## Working on Peeks
 

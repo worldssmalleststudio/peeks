@@ -1,6 +1,6 @@
 # Peeks
 
-A little pixel face for every person, made from their email or user id. There are 870,125,260 of them, the same in Rust,
+A little pixel face for every person, made from their email or user id. There are 839,098,452 of them, the same in Rust,
 [on the web and in Python](https://github.com/worldssmalleststudio/peeks).
 
 ```sh
@@ -11,7 +11,7 @@ cargo add peeks
 use peeks::{Peek, Svg};
 
 let peek = Peek::of("mia@example.com");
-assert_eq!(peek.number(), 2037004);
+assert_eq!(peek.number(), 14986915);
 let svg = peek.svg(Svg { size: Some(48), title: Some("Mia") });
 ```
 
@@ -23,7 +23,7 @@ No dependencies and no `std`, only `alloc`. The optional `png` feature adds `Pee
   Use multiples of 12 pixels, like 24, 36 and 48, or some squares come out wider than others.
 - `rank()`, `stars()`, `parts()` and `wears()` tell how special it is. Names of ranks and parts may change, so compare
   positions.
-- `on_face()` is `Some("big tear")` for one with tears, a sticker or a muffler, also when it wears a hat. From set 3 on there are
+- `on_face()` is `Some("big tear")` for one with tears, a sticker or a muffler, also when it wears a hat. There are
   `crying a river`, `laughing tears`, `trickle`, `big tear`, `sweat drop`, `flower sticker`, `heart sticker`, `face paint`,
   `knitted muffler`, `muffler up to the nose` and `muffler with a hanging end`. Tape in the hair is `two strips of tape`,
   `tape in three colours`, `taped lock` or `little bits of tape`, and `wears` says so.
@@ -98,7 +98,7 @@ impl Face {
 
 ## Letting people choose colours
 
-`pairs()` lists the 127 colour pairs, `Peek::pairs` the ones that a face comes in, and `with_pair` gives the same face, and
+`pairs()` lists the 392 colour pairs, `Peek::pairs` the ones that a face comes in, and `with_pair` gives the same face, and
 the same rank, in another one.
 
 ```rust
@@ -106,7 +106,7 @@ use peeks::Peek;
 
 let peek = Peek::of("mia@example.com");
 let choices: Vec<Peek> = peek.pairs().filter_map(|pair| peek.with_pair(pair)).collect();
-assert_eq!(choices.len(), 127);
+assert!(choices.contains(&peek));
 ```
 
 ## Keep everybody's face
@@ -117,13 +117,13 @@ New designs come in sets, and a number always gives the same picture. So save th
 ```rust
 use peeks::{set_for, Peek};
 
-let upgrades = ["2026-12-01"]; // when your app started with set 2, and later when it went over to set 3
+let upgrades: [&str; 0] = []; // later, when your app went over to set 2, then to set 3, and so on
 let peek = Peek::of_set("mia@example.com", set_for(&"2026-12-31", &upgrades)).unwrap();
 assert_eq!(peek, Peek::of("mia@example.com"));
 ```
 
-Without one it is set 2, until a new major version, or a new 0.x before 1.0. So if your app saves faces, make them with
-`Peek::of_set(id, 2)` or save the number. Then an update cannot change a face that was not saved yet.
+Without one it is set 1, until a new major version, or a new 0.x before 1.0. So if your app saves faces, make them with
+`Peek::of_set(id, 1)` or save the number. Then an update cannot change a face that was not saved yet.
 
 `from_number` gives `None` for a number from a newer set than this version knows. Keep the saved number, and show no face or
 a neutral picture until the app is updated. Never show another face instead.

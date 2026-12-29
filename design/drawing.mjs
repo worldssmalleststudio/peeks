@@ -10,82 +10,53 @@ const FACE = {
   cream: 'fff4e5', peach: 'ffd8cc', tan: 'fec69d', butter: 'ffe9a8', mint: 'c2edcb', aqua: 'bdefea', sky: 'c2daff', lilac: 'dcd3ff',
   rose: 'ffd3e0', lime: 'e6f4b4', lemon: 'fff06a', azure: '99dbfe', orchid: 'f2bcff', ice: 'f0f6ff',
 };
-const pairsIn = (lines) =>
-  lines.flatMap((line) => {
-    const [hair, ...faces] = line.split(' ');
-    return faces.map((name) => [hair, FACE[name]]);
-  });
-// Every line is a hair colour, and the faces that go with it. Between any two pairs, the hair or the face is at least 10
-// apart by CIEDE2000, where 2 is just visible. The tests check that, and the contrast.
-/** Colours for what many people get. */
-const MORE_PAIRS = pairsIn([
-  'e5492f lemon ice aqua',
-  'b3300c cream peach tan butter lemon rose ice aqua sky',
-  '824b27 lemon mint aqua ice',
-  '5e3524 cream rose aqua lime lemon ice azure',
-  'd98a00 ice',
-  '58751d lemon mint ice aqua',
-  '1f5b49 aqua lemon tan ice',
-  '1f7d5c peach lemon aqua ice',
-  '0f7c78 lemon ice sky lime',
-  '2f62d6 lemon ice aqua azure rose mint',
-  '1e294d cream tan azure lemon mint aqua orchid ice lime',
-  '1e497a butter peach azure aqua lemon ice lilac rose lime',
-  '5a40ec peach orchid ice lemon sky aqua',
-  '4c3073 orchid butter cream lemon sky ice mint azure lime',
-  'e52561 ice lemon aqua lilac',
-  '2b2f3a butter peach sky azure rose lime lemon orchid ice',
-  'f0588e ice',
-  '8a2b48 tan orchid ice lilac lemon aqua sky',
-  'a229ab orchid ice peach lemon sky aqua',
-  '3b3fa8 cream azure orchid ice lemon aqua peach mint lime',
-  '1b8fa8 lemon ice lime',
-  '3e8e41 lemon ice mint',
-  '5a6472 butter azure aqua lilac peach ice lemon lime orchid',
-  'b8336a butter rose orchid ice lemon sky',
-  '14505c cream peach azure sky lemon ice lime rose',
-  'c81e33 cream butter peach rose ice lemon tan sky aqua lilac',
-  '86101f cream butter peach tan rose ice lemon sky aqua lilac mint orchid',
-  '5a0f3c cream butter peach tan rose orchid lilac ice lemon sky aqua mint azure',
-  '7d1a78 cream butter peach rose orchid lilac ice lemon sky aqua mint',
-  'd130ae cream butter rose lilac ice lemon peach aqua',
-  '691da7 cream butter lilac orchid rose ice lemon sky aqua peach mint azure',
-  '9b45e4 cream butter lilac rose ice lemon aqua',
-  '1c1a85 cream butter lilac orchid sky azure rose ice lemon aqua tan peach mint lime',
-  '0a6a9c cream butter peach sky azure aqua ice lemon mint lime rose lilac',
-  '054c1e cream butter peach tan lime mint lemon ice aqua',
-  '2e6b30 cream butter peach lime mint lemon ice tan',
-  '381046 cream butter peach tan lilac orchid rose ice lemon sky azure aqua mint lime',
-]);
-/** Colours for everything. */
-const CLASSIC_PAIRS = pairsIn([
+/**
+ * Hair, and the faces that go with it. Between any two pairs, the hair or the face is at least 10 apart by CIEDE2000, where 2
+ * is just visible. The tests check that, and the contrast.
+ */
+export const LIGHT_PAIRS = [
   'ff8468 cream butter',
-  'e5492f cream peach butter rose',
-  '824b27 cream peach butter tan rose',
-  '5e3524 peach tan butter mint sky',
-  'd98a00 cream butter',
-  '58751d cream lime butter peach',
-  '1f5b49 mint cream butter peach lime',
-  '1f7d5c mint cream lime butter rose',
-  '0f7c78 aqua cream butter peach mint',
-  '2f62d6 sky cream butter peach lilac',
-  '1e294d sky peach butter rose lilac',
-  '1e497a sky tan cream mint',
-  '5a40ec lilac cream butter rose mint',
-  '4c3073 lilac rose tan peach aqua',
-  'e52561 rose cream butter peach sky',
-  '2b2f3a mint lilac cream aqua tan',
-  'f0588e cream rose butter',
-  '8a2b48 rose cream peach butter',
-  'a229ab rose lilac cream butter',
-  '3b3fa8 lilac sky rose butter',
-  '1b8fa8 aqua cream butter rose',
-  '3e8e41 lime cream butter peach',
-  '5a6472 sky cream mint rose',
-  'b8336a peach cream lilac aqua',
-  '14505c mint tan butter aqua',
-]);
-export const LIGHT_PAIRS = [...MORE_PAIRS, ...CLASSIC_PAIRS];
+  'e5492f cream peach butter aqua rose lemon ice',
+  '824b27 cream peach tan butter mint aqua rose lemon ice',
+  '5e3524 cream peach tan butter mint aqua sky rose lime lemon azure ice',
+  'd98a00 cream butter ice',
+  '58751d cream peach butter mint aqua lime lemon ice',
+  '1f5b49 cream peach tan butter mint aqua lime lemon ice',
+  '1f7d5c cream peach butter mint aqua rose lime lemon ice',
+  '0f7c78 cream peach butter mint aqua sky lime lemon ice',
+  '2f62d6 cream peach butter mint aqua sky lilac rose lemon azure ice',
+  '1e294d cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  '1e497a cream peach tan butter mint aqua sky lilac rose lime lemon azure ice',
+  '5a40ec cream peach butter mint aqua sky lilac rose lemon orchid ice',
+  '4c3073 cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  'e52561 cream peach butter aqua sky lilac rose lemon ice',
+  '2b2f3a cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  'f0588e cream butter rose ice',
+  '8a2b48 cream peach tan butter aqua sky lilac rose lemon orchid ice',
+  'a229ab cream peach butter aqua sky lilac rose lemon orchid ice',
+  '3b3fa8 cream peach butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  '1b8fa8 cream butter aqua rose lime lemon ice',
+  '3e8e41 cream peach butter mint lime lemon ice',
+  '5a6472 cream peach butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  'b8336a cream peach butter aqua sky lilac rose lemon orchid ice',
+  '14505c cream peach tan butter mint aqua sky rose lime lemon azure ice',
+  'b3300c cream peach tan butter aqua sky rose lemon ice',
+  'c81e33 cream peach tan butter aqua sky lilac rose lemon ice',
+  '86101f cream peach tan butter mint aqua sky lilac rose lemon orchid ice',
+  '5a0f3c cream peach tan butter mint aqua sky lilac rose lemon azure orchid ice',
+  '7d1a78 cream peach butter mint aqua sky lilac rose lemon orchid ice',
+  'd130ae cream peach butter aqua lilac rose lemon ice',
+  '691da7 cream peach butter mint aqua sky lilac rose lemon azure orchid ice',
+  '9b45e4 cream butter aqua lilac rose lemon ice',
+  '1c1a85 cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+  '0a6a9c cream peach butter mint aqua sky lilac rose lime lemon azure ice',
+  '054c1e cream peach tan butter mint aqua lime lemon ice',
+  '2e6b30 cream peach tan butter mint lime lemon ice',
+  '381046 cream peach tan butter mint aqua sky lilac rose lime lemon azure orchid ice',
+].flatMap((line) => {
+  const [hair, ...faces] = line.split(' ');
+  return faces.map((name) => [hair, FACE[name]]);
+});
 /** A dark face with light hair. Never given by name, only chosen. */
 export const DARK_PAIRS = [
   'c3ddff 2f62d6', 'ffd3e0 db3f6e', 'c4f0d6 1f7d5c', 'ded3ff 6c44cc', 'ffdac6 c9522f', 'ffe9a8 7e4828',
@@ -158,8 +129,8 @@ export const SHAPES = {
   heads: [haircuts.filter((shape) => deepest(shape, 0, 12) < 7), EARED_HEADS],
   steps: [PLAIN_STEPS, EARED_STEPS],
   cuts,
-  /** Peeks with two stars or more have every fifth of the cuts. */
-  fewCuts: cuts.filter((_, i) => i % 5 === 0),
+  /** Which of the cuts a Peek can have with each number of stars: all, every fifth, or every 21st. */
+  cutsFor: (stars) => cuts.filter((_, i) => i % (stars > 3 ? 21 : stars > 1 ? 5 : 1) === 0),
   firstHighHead: FIRST_HIGH_HEAD,
 };
 
@@ -168,18 +139,10 @@ export const SHAPES = {
 /** A second colour in the hair. */
 export const DYES = [WHITE, GOLD, 'ff7eb0', '7fd3ff', '7be0a8', 'b79bff', 'e5383b', '2f62d6', '6c44cc'];
 /**
- * The dyes for each classic and each dark pair, as positions in DYES. They are at least 15 apart from both hair and face, by
- * CIEDE2000. White vanishes into a white page, so hair that is dyed up to the edge of the picture leaves it out. Those pairs
- * have five, so that there are always four.
+ * The dyes for a pair: the ones that differ from its hair and its face by 120 or more, over all three channels. There are always
+ * four besides white. White vanishes into a white page, so hair that is dyed up to the edge of the picture leaves it out.
  */
-export const DYE_OF = `
-  3478 03578 3578 03578 03578 04578 2578 02578 02357 03578 02457 02567 05678 02357 02567 01267 3578 03578 2578 2578
-  02578 02578 2568 2568 02356 02568 2356 02568 2568 2568 02356 04568 01256 2356 02356 02356 02568 01256 2346 02356
-  02356 01246 01267 02567 02356 04567 01267 01256 02356 2356 01256 01246 2346 02356 02456 01256 01246 02456 02356 02356
-  01256 04578 3478 03578 03578 01578 02567 01678 2567 02567 05678 3478 01478 03478 02457 2357 02357 02357 01245 01245
-  1345 02345 01246 01256 02456 02356 01256 1246 02356 01246 2568 2568 02568 02568 01256 2345 01256 02456 03457 3457
-  01247 01257 1256 02356 02356 01256 1256 4578 2678 1246 2578 5678 2678 5678 04678 03478 5678 1678
-`.trim().split(/\s+/);
+export const dyesFor = ([hair, face]) => DYES.filter((dye) => Math.min(apart(dye, hair), apart(dye, face)) >= 120);
 /** How it is dyed, and how many patterns there are for each haircut. SPEC.md says what they look like. */
 export const DYED = [
   { name: 'dyed stripe', patterns: 45 },
@@ -212,10 +175,8 @@ export const TAPES = [
   { name: 'little bits of tape', picture: ['', '.AA....CC', '', '....BB...DD'] },
 ].map((tape) => ({
   ...tape,
-  /** All of them, and the ones for Peeks with two stars or more. */
-  cuts: [SHAPES.cuts, SHAPES.fewCuts].map((list) =>
-    list.filter((shape) => tape.picture.every((row, y) => [...row].every((letter, x) => letter === '.' || shape[x] > y + 1))),
-  ),
+  /** If a cut has hair below all of the tape. */
+  fits: (shape) => tape.picture.every((row, y) => [...row].every((letter, x) => letter === '.' || shape[x] > y + 1)),
 }));
 
 // ---------- faces ----------
@@ -636,8 +597,6 @@ export const KINDS = [];
  */
 export const BLOCKS = [];
 const everyColour = [0, COLOURS.length, LIGHT_PAIRS.length];
-export const FIRST_CLASSIC = MORE_PAIRS.length;
-const classic = [FIRST_CLASSIC, COLOURS.length - FIRST_CLASSIC, CLASSIC_PAIRS.length];
 /** Adds a drawing to a set. */
 export const release = (set, kind, parts, extra = null, colours = everyColour) => {
   if (!KINDS.includes(kind)) throw new Error(`There is no kind ${kind}`);
@@ -655,52 +614,50 @@ const EVERY_DYE = DYED.map(({ name }) => name);
 const EVERY_TAPE = TAPES.map(({ name }) => name);
 
 /**
- * Adds a kind to the first set, with its chance, its colours and its drawings. Each of those is a list for every part, and one
- * of extras.
+ * Adds a kind to the first set, with its chance and its drawings. Each of those is a list for every part, and one of extras.
  */
-function kind(name, chance, colours, ...drawings) {
+function kind(name, chance, ...drawings) {
   KINDS.push(name);
   SETS[0].push(chance);
   for (const [poses, wear, heads, eyes, extras = [null]] of drawings) {
-    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra, colours);
+    for (const pose of poses) for (const head of heads) for (const eye of eyes) for (const extra of extras) release(1, name, [pose, wear, head, eye], extra);
   }
 }
 
-// What many people get comes in every colour, and the rest where that does not take too many numbers.
 // Common
-kind('plain', 4928, everyColour, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
-kind('ears or a tuft', 300, everyColour, [FRONT, 0, [1], OPEN_OR_WINK]); // among the many haircuts, nobody would get these
+kind('plain', 4928, [FRONT, 0, [0], OPEN_OR_WINK, [null, 'cat mouth']]);
+kind('ears or a tuft', 300, [FRONT, 0, [1], OPEN_OR_WINK]); // among the many haircuts, nobody would get these
 // Uncommon
-kind('something small', 1080, everyColour, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
-kind('simple glasses', 350, everyColour, [FRONT, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
-kind('tape', 850, everyColour, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
-kind('muffler', 400, everyColour, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
-kind('sideways', 650, everyColour, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
+kind('something small', 1080, [FRONT, 1, [0], OPEN_OR_WINK, SMALL]);
+kind('simple glasses', 350, [FRONT, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
+kind('tape', 850, [FRONT, 0, [3], OPEN_OR_WINK, EVERY_TAPE]);
+kind('muffler', 400, [FRONT, 0, PLAIN_OR_EARS, [6, 7]]);
+kind('sideways', 650, [SIDEWAYS, 0, [1], OPEN_OR_WINK]); // with ears or a tuft: something has to show which way is up
 // Rare
-kind('UwU', 100, everyColour, [FRONT, 0, PLAIN_OR_EARS, [3]]);
-for (const [i, chance] of [200, 100, 60, 40].entries()) kind(EVERY_DYE[i], chance, classic, [FRONT, 0, [2], OPEN_OR_WINK, [EVERY_DYE[i]]]);
-kind('muffler with a hanging end', 50, everyColour, [FRONT, 0, PLAIN_OR_EARS, [8]]);
-kind('something small, sideways', 160, classic, [SIDEWAYS, 1, [0], OPEN_OR_WINK, SMALL], [SIDEWAYS, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
-kind('something small and a muffler', 60, classic, [FRONT, 1, [0], [6, 7], SMALL]);
-kind('tape and a muffler', 40, classic, [FRONT, 0, [3], [6, 7], EVERY_TAPE]);
+kind('UwU', 100, [FRONT, 0, PLAIN_OR_EARS, [3]]);
+for (const [i, chance] of [200, 100, 60, 40].entries()) kind(EVERY_DYE[i], chance, [FRONT, 0, [2], OPEN_OR_WINK, [EVERY_DYE[i]]]);
+kind('muffler with a hanging end', 50, [FRONT, 0, PLAIN_OR_EARS, [8]]);
+kind('something small, sideways', 160, [SIDEWAYS, 1, [0], OPEN_OR_WINK, SMALL], [SIDEWAYS, 1, PLAIN_OR_EARS, [0], SIMPLE_GLASSES]);
+kind('something small and a muffler', 60, [FRONT, 1, [0], [6, 7], SMALL]);
+kind('tape and a muffler', 40, [FRONT, 0, [3], [6, 7], EVERY_TAPE]);
 // Epic
-kind('something special', 250, everyColour, [FRONT, 2, [0], OPEN_OR_WINK, SPECIAL]);
-kind('special glasses', 100, everyColour, [FRONT, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
-kind('ninja', 2, everyColour, [[...FRONT, ...SIDEWAYS], 2, [0], [1], ['ninja']]); // it covers all but the eyes, and only winks
-kind('something special, sideways', 40, classic, [SIDEWAYS, 2, [0], OPEN_OR_WINK, SPECIAL], [SIDEWAYS, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
-kind('tears or a sticker', 90, everyColour, [FRONT, 0, PLAIN_OR_EARS, [4, 5]]);
-kind('tears or a sticker, and more', 60, classic, [FRONT, 1, [0], [4, 5], SMALL], [FRONT, 0, [3], [4, 5], EVERY_TAPE]);
+kind('something special', 250, [FRONT, 2, [0], OPEN_OR_WINK, SPECIAL]);
+kind('special glasses', 100, [FRONT, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
+kind('ninja', 2, [[...FRONT, ...SIDEWAYS], 2, [0], [1], ['ninja']]); // it covers all but the eyes, and only winks
+kind('something special, sideways', 40, [SIDEWAYS, 2, [0], OPEN_OR_WINK, SPECIAL], [SIDEWAYS, 2, PLAIN_OR_EARS, [0], SPECIAL_GLASSES]);
+kind('tears or a sticker', 90, [FRONT, 0, PLAIN_OR_EARS, [4, 5]]);
+kind('tears or a sticker, and more', 60, [FRONT, 1, [0], [4, 5], SMALL], [FRONT, 0, [3], [4, 5], EVERY_TAPE]);
 kind(
-  'UwU or a muffler, and more', 40, classic,
+  'UwU or a muffler, and more', 40,
   [SIDEWAYS, 0, [1], [3]], [[...FRONT, ...SIDEWAYS], 1, [0], [3], SMALL], [FRONT, 1, [0], [8], SMALL], [FRONT, 2, [0], [6, 7], SPECIAL],
   [FRONT, 0, [3], [3, 8], EVERY_TAPE], [FRONT, 0, [2], [3], EVERY_DYE], [FRONT, 0, [2], [6, 7, 8], EVERY_DYE.slice(1)],
 );
 // Mythic
-kind('Boom', 9, classic, [FRONT, 0, [0], [2]], [[...FRONT, ...SIDEWAYS], 1, [0], [2], SMALL], [[...FRONT, ...SIDEWAYS], 2, [0], [2], SPECIAL]);
-kind('stepping in', 15, everyColour, [[3], 0, PLAIN_OR_EARS, OPEN_OR_WINK]);
+kind('Boom', 9, [FRONT, 0, [0], [2]], [[...FRONT, ...SIDEWAYS], 1, [0], [2], SMALL], [[...FRONT, ...SIDEWAYS], 2, [0], [2], SPECIAL]);
+kind('stepping in', 15, [[3], 0, PLAIN_OR_EARS, OPEN_OR_WINK]);
 kind(
-  'stepping in with something', 5, classic, // only shades fit there, of all the glasses
+  'stepping in with something', 5, // only shades fit there, of all the glasses
   [[3], 1, [0], OPEN_OR_WINK, SMALL], [[3], 2, [0], OPEN_OR_WINK, SPECIAL], [[3], 2, [0], [1], ['ninja']], [[3], 2, PLAIN_OR_EARS, [0], ['shades']],
 );
-kind('dyed hair, and tears or a sticker', 10, classic, [FRONT, 0, [2], [4, 5], EVERY_DYE.slice(1)]); // a stripe would hide behind them
-kind('something special, and more', 11, classic, [FRONT, 2, [0], [3, 4, 5, 8], SPECIAL], [SIDEWAYS, 2, [0], [3], SPECIAL]);
+kind('dyed hair, and tears or a sticker', 10, [FRONT, 0, [2], [4, 5], EVERY_DYE.slice(1)]); // a stripe would hide behind them
+kind('something special, and more', 11, [FRONT, 2, [0], [3, 4, 5, 8], SPECIAL], [SIDEWAYS, 2, [0], [3], SPECIAL]);

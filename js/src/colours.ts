@@ -1,5 +1,5 @@
 import { cut } from './packed.js';
-import { ACCENTS, COLOUR_RULES, FACES, HAIRS, WARM_FACES } from './tables.js';
+import { ACCENTS, COLOUR_RULES, DYES, FACES, HAIRS, WARM_FACES } from './tables.js';
 
 // A colour is six hexadecimal digits. Most of them follow from the hair and the face by the rules below. That is a lot less
 // to download than a list of them all. design/settle.mjs checks that the rules give what is in the design.
@@ -47,16 +47,18 @@ export const PAIR_COLOURS: readonly PairColours[] = /* @__PURE__ */ HAIRS.match(
   });
 });
 
-const accentsOf = (hair: string, face: string) => {
-  const own = [hair, face].map(channels);
-  return cut(ACCENTS, 6)
-    .map((accent) => {
-      const apart = own.map((colour) => channels(accent).reduce((sum, v, i) => sum + Math.abs(v - colour[i]!), 0));
-      return { accent, score: Math.min(...apart) };
-    })
+/** How far a colour is from both the hair and the face, over all three channels. */
+const standsOut = (colour: string, { colours }: PairColours) =>
+  Math.min(...colours.slice(0, 2).map((own) => channels(own).reduce((sum, v, i) => sum + Math.abs(v - channels(colour)[i]!), 0)));
+/** The colours of small things, from the one that stands out most. */
+const accentsOf = (pair: PairColours) =>
+  cut(ACCENTS, 6)
+    .map((accent) => ({ accent, score: standsOut(accent, pair) }))
     .sort((a, b) => b.score - a.score)
     .map(({ accent }) => accent);
-};
+/** The dyes that hair can have in a pair. White vanishes into a white page, so it is left out for hair dyed up to the edge. */
+export const dyesFor = (pair: PairColours, edge: boolean) =>
+  cut(DYES, 6).filter((dye) => standsOut(dye, pair) >= 120 && !(edge && dye === WHITE));
 
 /** For each accessory, for each colour in its picture, a rule for every variant, or one if they are all the same. */
 export type Rules = readonly (readonly string[])[];
@@ -78,7 +80,7 @@ export const RULES: readonly Rules[] = /* @__PURE__ */ COLOUR_RULES.split(',').m
  */
 export function coloursOf(rules: Rules, variant: number, pair: PairColours): string[] {
   const { colours: [hair, face, ink], dark, hairIs } = pair;
-  const A = (pair.accents ??= accentsOf(hair, face))[variant]!;
+  const A = (pair.accents ??= accentsOf(pair))[variant]!;
   const letters: Record<string, string> = { W: WHITE, K: BLACK, G: 'ffc83d', H: hair, F: face, I: ink, A };
   const colourOf = (code: string) => letters[code[0]!] ?? code.slice(0, 6);
 

@@ -1,11 +1,11 @@
 import { CAT_MOUTH, DYED_HAIR, blockOf } from './blocks.js';
-import { PAIR_COLOURS, RULES, coloursOf, rulesOf } from './colours.js';
+import { PAIR_COLOURS, RULES, coloursOf, dyesFor, rulesOf } from './colours.js';
 import { chooseMark, marksFor, type Marked } from './marks.js';
 import { cut, looksOf, pictureOf, valueAt, type Look, type Picture } from './packed.js';
 import { pairOf } from './pairs.js';
 import { starsOf } from './ranks.js';
 import {
-  CUT_HALVES, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_CLASSIC, FIRST_HIGH_HEAD, HALVES, LOOKS, NINJA, OVER, PICTURES, STEP_SHAPES,
+  CUT_HALVES, DYED, EARED_HEADS, FIRST_HIGH_HEAD, HALVES, LOOKS, NINJA, OVER, PICTURES, STEP_SHAPES,
   TAPES, TAPE_RULES, VARIANTS,
 } from './tables.js';
 
@@ -39,10 +39,10 @@ const highBetween = (from: number, to: number, below = 7) => HAIRCUTS.filter((ro
 /** The heads that can wear glasses, with only hair, and with ears or a tuft. The last also wear nothing. */
 const HEADS = /* @__PURE__ */ (() => [highBetween(0, GRID), cut(EARED_HEADS, GRID).map((digits) => shape(digits))])();
 const STEPPING_HEADS = /* @__PURE__ */ STEP_SHAPES.map((all) => cut(all, 10).map((digits) => shape(digits)));
-/** Under a hat, around tape and with a dye. The second list is for Peeks with two stars or more: every fifth one. */
+/** Under a hat, around tape and with a dye. All are for Peeks with up to one star, every fifth for up to three, every 21st for more. */
 const CUTS = /* @__PURE__ */ (() => {
   const all = joined(CUT_HALVES);
-  return [all, all.filter((_, i) => i % 5 === 0)] as const;
+  return [1, 5, 21].map((step) => all.filter((_, i) => i % step === 0));
 })();
 /** The haircuts with room for Boom below them, and with room for a cat mouth. */
 const BOOM_HAIRCUTS = /* @__PURE__ */ highBetween(3, 9);
@@ -113,7 +113,8 @@ export function draw(n: number): Drawing {
   const { pose, head, eyes: sort, accessory, start, faces } = blockOf(n);
   const stepping = pose === 3;
   const marked = sort > 3;
-  const few = +(starsOf(n) > 1);
+  const stars = starsOf(n);
+  const few = +(stars > 1) + +(stars > 3);
   const cells = new Uint8Array(GRID * GRID);
 
   n = (n - start) % faces;
@@ -266,9 +267,8 @@ export function draw(n: number): Drawing {
           edge ||= x % 11 === 0;
         }
       });
-      // White comes first, and would vanish into a white page at the edge.
-      const dyes = DYE_OF.split(' ')[pair - FIRST_CLASSIC]!;
-      dye = [DYES.split(' ')[+dyes[which + +(edge && dyes[0] === '0')]!]!];
+      const dyes = dyesFor(own, edge);
+      dye = [dyes[(pair + which) % dyes.length]!];
     }
     face(a, below(rows, a, look[0]), look);
   }

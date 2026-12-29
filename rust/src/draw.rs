@@ -1,7 +1,7 @@
 //! From a number to a picture.
 use crate::marks::{self, Chosen};
 use crate::tables::{
-    ACCESSORIES, COLOURS, CUTS, DYED, DYES, DYE_OF, EARED_HEADS, FIRST_CLASSIC, FIRST_HIGH_HEAD,
+    ACCESSORIES, COLOURS, CUTS, DYED, DYES, EARED_HEADS, FIRST_HIGH_HEAD,
     HAIRCUTS, LOOKS, MAX_COLOURS, NINJA, STEP_SHAPES, TAPES, TAPE_TRACKS, TRACKS,
 };
 use crate::{rgba, Extra, Over, Peek, Track, GRID};
@@ -33,8 +33,8 @@ impl Peek {
         let (block, _, face) = self.place();
         let [pose, _, head, eyes] = block.parts;
         let stepping = pose == 3;
-        // Peeks with two stars or more have every fifth cut.
-        let every = if block.stars > 1 { 5 } else { 1 };
+        // Peeks with two or three stars have every fifth cut, and with more every 21st.
+        let every = [1, 1, 5, 5].get(block.stars as usize).copied().unwrap_or(21);
         let cuts = || CUTS.iter().copied().step_by(every);
         let mut cells = Cells([0; 144]);
         let mut digits = Digits(face as usize);
@@ -158,10 +158,13 @@ impl Peek {
                     least = 0;
                     let which = digits.next(4);
                     let edge = cells.dye(way, pattern, &top);
-                    // White comes first, and would vanish into a white page at the edge.
-                    let dyes = DYE_OF[self.pair() as usize - FIRST_CLASSIC];
-                    let which = which + usize::from(edge && dyes[0] == 0);
-                    dye = Some(DYES[dyes[which]]);
+                    // White would vanish into a white page at the edge.
+                    let [hair, face, ..] = COLOURS[self.pair() as usize];
+                    let mut dyes = DYES.iter().filter(|&&dye| {
+                        apart(dye, hair).min(apart(dye, face)) >= 120 && !(edge && dye == 0xff_ffff)
+                    });
+                    let nth = (self.pair() as usize + which) % dyes.clone().count();
+                    dye = dyes.nth(nth).copied();
                 } else if head == 0 {
                     // Boom, UwU and a cat mouth need room below the hair, and so do eyes above a muffler.
                     let shape = match eyes {
@@ -256,6 +259,12 @@ impl Peek {
 fn below_all(top: &[usize; GRID]) -> usize {
     let deepest = top[1..11].iter().fold(0, |y, &row| y.max(row + 1));
     deepest.max(top[0]).max(top[11])
+}
+
+/// How far two colours are apart, over all three channels.
+fn apart(a: u32, b: u32) -> u32 {
+    let channels = a.to_be_bytes().into_iter().zip(b.to_be_bytes());
+    channels.map(|(a, b)| u32::from(a.abs_diff(b))).sum()
 }
 
 /// The haircuts with the face starting above a row in all of these columns.
