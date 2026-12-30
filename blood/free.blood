@@ -1,0 +1,111 @@
+/// The next free Peek.
+namespace peeks
+
+/// The first free Peek, starting with this one. After that it goes through all the light Peeks of the
+/// same kind, then through the rest of the rank, then through the ranks above, and then those below.
+/// Each one has another face and another hair colour than the one before. `.None` if all are taken.
+///
+/// This is a suggestion, not a reservation. Two people signing up together can be offered the same
+/// number, so put a unique column in your database and call this again if the insert fails. If your
+/// check can fail, loop over [[Peek.candidates]].
+pub fn Peek.next_free(p: Peek, is_taken: Peek -> bool) -> Option<Peek> {
+    for peek in p.candidates() {
+        if !is_taken(peek) { return .Some(peek) }
+    }
+    .None
+}
+
+/// The Peeks that [[Peek.next_free]] tries, in order, with the designs of [[DEFAULT_SET]].
+pub fn Peek.candidates(p: Peek) -> Candidates { candidates_from(p, DEFAULT_SET) }
+
+/// The same, with the designs of this set and the ones before it. If this Peek itself is from a later
+/// set, that one counts. `.None` if there is no such set.
+pub fn Peek.candidates_of_set(p: Peek, set: u32) -> Option<Candidates> {
+    if set_exists(set) { .Some(candidates_from(p, set)) } else { .None }
+}
+
+/// See [[Peek.candidates]].
+pub struct Candidates {
+    /// The Peek itself, if its pair is dark. No walk has those.
+    priv dark: Option<Peek>
+    /// Positions in WALKS, with the next one at `at`.
+    priv walks: Vec<u64>
+    priv at: u64
+    /// The blocks of the walk it is on, and how many steps it has gone there.
+    priv blocks: Vec<u64>
+    priv step: u64
+    /// Where every walk starts: a position among its pairs, and one among its faces.
+    priv pair: u64
+    priv face: u64
+}
+
+impl std.Iter<Peek> for Candidates {
+    fn next(mut s: Self) -> Option<Peek> {
+        if s.dark is .Some(peek) {
+            s.dark = .None
+            return .Some(peek)
+        }
+        if s.at == s.walks.len() { return .None }
+        let walk = WALKS[s.walks[s.at]]
+        if s.step == 0 { s.blocks = blocks_of(s.walks[s.at]) }
+        // Once around the pairs with every start: each face meets each pair once. Going back a start,
+        // not forward, also changes the face when there are only two pairs.
+        let round = s.step / walk.pairs
+        let i = s.step % walk.pairs
+        let face = (s.face + (walk.faces - round + i) * walk.face_step) % walk.faces
+        let pair = (s.pair + i * walk.pair_step) % walk.pairs
+        s.step += 1
+        if s.step == walk.faces * walk.pairs {
+            s.at += 1
+            s.step = 0
+        }
+        for block in s.blocks {
+            if face < BLOCKS[block].faces { return .Some(peek_at(block, pair, face)) }
+            face -= BLOCKS[block].faces
+        }
+        .None
+    }
+}
+
+priv fn candidates_from(p: Peek, set: u32) -> Candidates {
+    let place = place_of(p)
+    let own = BLOCKS[place.block]
+    let newest = std.num.max(own.set, set)
+    let home: u64 = 0
+    while !on_walk(home, place.block) { home += 1 }
+    let face = place.face
+    for block in blocks_of(home) {
+        if block < place.block { face += BLOCKS[block].faces }
+    }
+    let pair = place.pair
+    let dark: Option<Peek> = .None
+    if pair >= own.named {
+        // It is no part of the walk, so what follows it is already the next step.
+        dark = .Some(p)
+        pair += WALKS[home].pair_step
+        face += WALKS[home].face_step
+    }
+    let walks: Vec<u64> = [home]
+    let rank = rank_of(place.block)
+    for i in 0..RANKS.len() {
+        // Its own rank, those above it, and then those below it from near to far.
+        let wanted = if rank + i < RANKS.len() { rank + i } else { RANKS.len() - 1 - i }
+        for walk in 0..WALKS.len() {
+            if walk == home || WALKS[walk].set > newest { continue }
+            if rank_of(blocks_of(walk)[0]) == wanted { walks.push(walk) }
+        }
+    }
+    Candidates { dark, walks, at: 0, blocks: [], step: 0, pair, face }
+}
+
+/// If a walk goes over a block.
+priv fn on_walk(walk: u64, block: u64) -> bool {
+    let w = WALKS[walk]
+    let b = BLOCKS[block]
+    b.set == w.set && b.kind == w.kind && b.first_pair == w.first_pair && b.named == w.pairs
+}
+
+/// The blocks a walk goes over, in the order of their numbers.
+priv fn blocks_of(walk: u64) -> Vec<u64> {
+    [block for block in 0..BLOCKS.len() if on_walk(walk, block)]
+}

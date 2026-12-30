@@ -1,4 +1,4 @@
-# The tests of the three packages, for ci.yml and mac.yml. The inputs are lists in JSON.
+# The tests of the four packages, for ci.yml and mac.yml. The inputs are lists in JSON.
 name: Languages
 on:
   workflow_call:
@@ -48,6 +48,29 @@ jobs:
       - run: python -W error -m unittest discover tests -v
         working-directory: python
       - run: pip install ./python && cd / && python -c "from peeks import Peek; print(Peek.of('mia@example.com').svg())"
+  blood:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        exclude:
+          - os: windows-latest # Blood itself is still experimental there
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: blood
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the version of Blood in workspace.blood
+        run: |
+          version=$(sed -n 's/.*toolchain: "\(.*\)".*/\1/p' workspace.blood)
+          curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$version/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "$version"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood check
+      - run: blood lint
+      - run: blood test --release
+      - run: blood run peeks.examples.main -- mia@example.com
   js:
     strategy:
       fail-fast: false

@@ -1,0 +1,125 @@
+/// `Peek`, one face held as its number, and what can be asked about it.
+namespace peeks
+
+/// How many squares a Peek is wide and high.
+pub const GRID: u64 = 12
+
+/// One Peek, held as its number.
+@derive(Copy, Eq, Ord, Hash, Show)
+pub struct Peek { priv raw: u32 }
+
+/// One choice for a part of a Peek. Names may change, so compare positions in the lists.
+@derive(Eq, Show)
+pub struct Part {
+    pub name: str
+    /// Chances out of 1,000 that a text gets it, in [[DEFAULT_SET]]. It is 0 for what only later sets have.
+    pub chance: f64
+    /// What it adds to the stars of a Peek.
+    pub stars: u64
+}
+
+/// The four parts a Peek is made of, as positions in [[POSES]], [[WEAR]], [[HEADS]] and [[EYES]].
+@derive(Copy, Eq, Show)
+pub struct Parts { pub pose: u64, pub wear: u64, pub head: u64, pub eyes: u64 }
+
+/// How rare a Peek is. Names may change, so compare positions in [[RANKS]].
+@derive(Eq, Show)
+pub struct Rank {
+    pub name: str
+    /// Chances out of 1,000 that a text gets this rank, in [[DEFAULT_SET]].
+    pub chance: f64
+    /// How many Peeks of this rank [[DEFAULT_SET]] can give out.
+    pub room: u32
+}
+
+/// Two colours a person can choose, as `0xRRGGBB`. See [[pair_colours]].
+@derive(Copy, Eq, Show)
+pub struct Pair {
+    /// Also the background.
+    pub hair: u32
+    pub face: u32
+    /// Dark faces are never given by name, only chosen.
+    pub dark: bool
+}
+
+/// How many colour pairs there are.
+pub const PAIR_COUNT: u64 = COLOURS.len()
+
+/// The colours of the pair at a position below [[PAIR_COUNT]], or `.None`.
+pub fn pair_colours(pair: u64) -> Option<Pair> {
+    if pair >= COLOURS.len() { return .None }
+    let row = COLOURS[pair]
+    // A dark face has ink in the colour of its hair.
+    .Some(Pair { hair: row[0], face: row[1], dark: row[2] == row[0] })
+}
+
+/// The Peek with this number, or `.None` if the number is not below [[COUNT]].
+pub fn Peek.from_number(number: u32) -> Option<Peek> {
+    if number < COUNT { .Some(Peek { raw: number }) } else { .None }
+}
+
+/// The number to store.
+pub fn Peek.number(p: Peek) -> u32 { p.raw }
+
+/// Which colour pair this Peek has, as a position below [[PAIR_COUNT]].
+pub fn Peek.pair(p: Peek) -> u64 {
+    let place = place_of(p)
+    pair_at(place.block, place.pair)
+}
+
+/// All the colour pairs this face comes in.
+pub fn Peek.pairs(p: Peek) -> Vec<u64> {
+    let own = place_of(p).block
+    let pairs: Vec<u64> = []
+    for at in 0..BLOCKS.len() {
+        if !same_drawing(own, at) { continue }
+        for i in 0..BLOCKS[at].pairs { pairs.push(pair_at(at, i)) }
+    }
+    pairs
+}
+
+/// The same face, and so the same rank, in another colour pair, or `.None` if it is not one of
+/// [[Peek.pairs]]. Somebody else can have it already, so check that first if nobody may share.
+pub fn Peek.with_pair(p: Peek, pair: u64) -> Option<Peek> {
+    let place = place_of(p)
+    for at in 0..BLOCKS.len() {
+        if !same_drawing(place.block, at) { continue }
+        for i in 0..BLOCKS[at].pairs {
+            if pair_at(at, i) == pair { return .Some(peek_at(at, i, place.face)) }
+        }
+    }
+    .None
+}
+
+/// The four parts this Peek is made of. Colours do not matter.
+pub fn Peek.parts(p: Peek) -> Parts {
+    let b = BLOCKS[place_of(p).block]
+    Parts { pose: b.pose, wear: b.wear, head: b.head, eyes: b.eyes }
+}
+
+/// What this Peek wears, for example `"crown"`, or how its hair is dyed or taped. If it is neither,
+/// what [[Peek.on_face]] says.
+pub fn Peek.wears(p: Peek) -> Option<str> {
+    match BLOCKS[place_of(p).block].extra {
+        .Accessory(i) => .Some(ACCESSORIES[i].name.clone()),
+        .Dyed(way) => .Some(DYED[way].0.clone()),
+        .Tape(i) => .Some(TAPES[i].name.clone()),
+        .Nothing | .CatMouth => p.on_face(),
+    }
+}
+
+/// The tears, the sticker or the muffler on the face, for example `"big tear"`.
+pub fn Peek.on_face(p: Peek) -> Option<str> {
+    let place = place_of(p)
+    let choices = mark_choices(place.block)
+    if choices == 0 { return .None }
+    // It is the highest digit of the face.
+    let choice = place.face / (BLOCKS[place.block].faces / choices)
+    .Some(MARKS[choose_mark(BLOCKS[place.block].eyes, choice).mark].name.clone())
+}
+
+/// How many stars this Peek has. Colours do not matter.
+pub fn Peek.stars(p: Peek) -> u64 { BLOCKS[place_of(p).block].stars }
+
+/// Which rank this Peek has, as a position in [[RANKS]]. It follows from the stars.
+pub fn Peek.rank(p: Peek) -> u64 { rank_of(place_of(p).block) }

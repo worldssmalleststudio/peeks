@@ -1,0 +1,106 @@
+/// From a text to a number.
+namespace peeks
+
+/// The Peek for an email, user id or any other text, from [[DEFAULT_SET]].
+///
+/// Spaces and line breaks at the ends are ignored, and so is the case of letters. Nothing else is
+/// changed.
+pub fn Peek.of(name: str) -> Peek { choose(name, DEFAULT_SET) }
+
+/// The same, with the designs of this set and the ones before it. A text always gives the same Peek
+/// for the same set. `.None` if there is no such set.
+pub fn Peek.of_set(name: str, set: u32) -> Option<Peek> {
+    if set_exists(set) { .Some(choose(name, set)) } else { .None }
+}
+
+priv fn choose(name: str, set: u32) -> Peek {
+    let roller = Roller.new(tidy(name))
+    let kind = kind_at(set, roller.next() % 10_000)
+    // 53 bits, far more than there are Peeks.
+    let high = (roller.next() % 0x20_0000).to_u64() << 32
+    kind_peek(kind, (high | roller.next().to_u64()) % kind_room(kind))
+}
+
+/// One kind of Peek, with the designs of a set and the ones before it.
+@derive(Copy)
+priv struct Kind {
+    set: u32
+    /// The position in the chances of the set.
+    kind: u64
+    chance: u32
+    /// What was left of the place.
+    place: u32
+}
+
+/// The kind at a place from 0 up to 10,000, by the chances of the set.
+priv fn kind_at(set: u32, place: u32) -> Kind {
+    let row = set.to_u64() - 1
+    let left = place
+    let kind: u64 = 0
+    while left >= CHANCES[row][kind] {
+        left -= CHANCES[row][kind]
+        kind += 1
+    }
+    Kind { set, kind, chance: CHANCES[row][kind], place: left }
+}
+
+/// How many Peeks of a kind there are to choose from: every face in every light pair.
+priv fn kind_room(k: Kind) -> u64 {
+    let room: u64 = 0
+    for b in BLOCKS {
+        if b.kind == k.kind && b.set <= k.set { room += b.faces * b.named }
+    }
+    room
+}
+
+/// One of those.
+priv fn kind_peek(k: Kind, i: u64) -> Peek {
+    let left = i
+    let last: u64 = 0
+    for b in BLOCKS {
+        if b.kind != k.kind || b.set > k.set { continue }
+        last = b.start + left
+        if left < b.faces * b.named { break }
+        left -= b.faces * b.named
+    }
+    Peek { raw: last.to_u32() }
+}
+
+/// Rolls numbers from a text. All arithmetic is on 32 bits: a byte-wise hash into four words, then
+/// the sfc32 generator.
+@derive(Copy)
+priv struct Roller { a: u32, b: u32, c: u32, d: u32 }
+
+@overflow(wrap)
+priv fn Roller.new(text: str) -> Roller {
+    let r = Roller { a: 0xdead_beef, b: 0x41c6_ce57, c: 0x9e37_79b9, d: 0x85eb_ca6b }
+    r.take(SALT)
+    r.take(text)
+    for _ in 0..16 { let _ = r.next() }
+    r
+}
+
+@overflow(wrap)
+priv fn Roller.take(mut r: Roller, bytes: [u8]) {
+    for byte in bytes {
+        let k = byte.to_u32()
+        r.a = (r.a ^ k) * 0x9e37_79b1
+        r.b = (r.b ^ k) * 0x5f35_6495
+        r.c = (r.c ^ k) * 0x38b3_4ae5
+        r.d = (r.d ^ k) * 0xa1e3_8b93
+        r.a ^= r.b >> 13
+        r.b ^= r.c >> 11
+        r.c ^= r.d >> 15
+        r.d ^= r.a >> 12
+    }
+}
+
+@overflow(wrap)
+priv fn Roller.next(mut r: Roller) -> u32 {
+    let t = r.a + r.b + r.d
+    r.a = r.b ^ (r.b >> 9)
+    r.b = r.c + (r.c << 3)
+    r.c = r.c.rotate_left(21) + t
+    r.d += 1
+    t
+}

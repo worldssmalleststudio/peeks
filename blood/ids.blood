@@ -1,0 +1,56 @@
+/// From an id that counts up to a number.
+namespace peeks
+
+/// The Peek for a user id that counts up: 0, 1, 2 and so on. No two ids get the same Peek until all of
+/// one kind are given out. After that, ids of that kind get one that an earlier id already has.
+///
+/// Only for ids that count up. For any other id use [[Peek.of]].
+pub fn Peek.from_id(id: u64) -> Peek { choose_by_id(id, DEFAULT_SET) }
+
+/// The same, with the designs of this set and the ones before it. Only ids with the same set are kept
+/// apart. `.None` if there is no such set.
+pub fn Peek.from_id_of_set(id: u64, set: u32) -> Option<Peek> {
+    if set_exists(set) { .Some(choose_by_id(id, set)) } else { .None }
+}
+
+@overflow(wrap)
+priv fn choose_by_id(id: u64, set: u32) -> Peek {
+    let thousands = id / 10_000
+    let kind = kind_at(set, shuffle((id % 10_000).to_u32(), 10_000, thousands.to_u32() * 8))
+    let room = kind_room(kind)
+    // Every id of this kind has its own count, and so its own place in the shuffled kind.
+    let count = thousands * kind.chance.to_u64() + kind.place.to_u64()
+    let key = 0u32 - (kind.kind.to_u32() + 1) * 8
+    kind_peek(kind, shuffle((count % room).to_u32(), room.to_u32(), key).to_u64())
+}
+
+/// Every bit of the input changes about half of the output. This is the end of MurmurHash3.
+@overflow(wrap)
+priv fn mix(x: u32) -> u32 {
+    let h = (x ^ (x >> 16)) * 0x85eb_ca6b
+    h = (h ^ (h >> 13)) * 0xc2b2_ae35
+    h ^ (h >> 16)
+}
+
+/// Shuffles the numbers below `size` and says where `x` ends up. No two end up in the same place. This
+/// is a small cipher (a Feistel network), run again until the result is in range.
+@overflow(wrap)
+priv fn shuffle(x: u32, size: u32, key: u32) -> u32 {
+    let bits: u32 = 0
+    while bits < 32 && (size - 1) >> bits > 0 { bits += 1 }
+    let low = bits / 2
+    let low_mask = (1u32 << low) - 1
+    let high_mask = (1u32 << (bits - low)) - 1
+    let place = x
+    while true {
+        let a = place >> low
+        let b = place & low_mask
+        a ^= mix(mix(key + 1) ^ b) & high_mask
+        b ^= mix(mix(key + 2) ^ a) & low_mask
+        a ^= mix(mix(key + 3) ^ b) & high_mask
+        b ^= mix(mix(key + 4) ^ a) & low_mask
+        place = (a << low) | b
+        if place < size { break }
+    }
+    place
+}

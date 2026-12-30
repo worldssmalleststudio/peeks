@@ -1,0 +1,8 @@
+/// `peeks`: a little pixel face for every person, made from their email or user id, as an SVG or as
+/// pixels. The same faces as the JavaScript, Rust and Python packages. Pure Blood: `caps: []`, no FFI.
+Package {
+    name: "peeks"
+    version: "0.2.0"
+    caps: []
+    test_caps: [.Fs]
+}

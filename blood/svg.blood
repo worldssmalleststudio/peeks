@@ -1,0 +1,93 @@
+/// From a number to an SVG.
+namespace peeks
+
+/// How [[Peek.svg]] draws.
+@derive(Copy)
+pub struct Svg {
+    /// Width and height in pixels. `.None` lets the page decide.
+    pub size: Option<u32> = .None
+    /// Read out by screen readers. Without one the picture is hidden from them, which is right when
+    /// the name is already next to it.
+    pub title: view str = ""
+}
+
+/// The picture as an SVG document: `peek.svg(size: .Some(48), title: "Mia")`, or `peek.svg(.{})`.
+pub fn Peek.svg(p: Peek, options: Svg) -> str {
+    let drawing = draw(p)
+    let out = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12""#
+    if options.size is .Some(size) {
+        out.push(r#" width=""#)
+        std.text.push_u64(mut out, size.to_u64())
+        out.push(r#"" height=""#)
+        std.text.push_u64(mut out, size.to_u64())
+        out.push("\"")
+    }
+    out.push(r#" shape-rendering="crispEdges""#)
+    if options.title.is_empty() {
+        out.push(r#" aria-hidden="true">"#)
+    } else {
+        out.push(r#" role="img"><title>"#)
+        for c in options.title.chars() { push_escaped(mut out, c) }
+        out.push("</title>")
+    }
+    // The shapes never overlap: a colour lying under another would show as a thin rim when an app
+    // rounds the corners.
+    for c in 0..MAX_COLOURS {
+        let left = [false; 144]
+        let any = false
+        for i in 0..144 {
+            if drawing.cells[i] == c {
+                left[i] = true
+                any = true
+            }
+        }
+        if !any { continue }
+        out.push(r##"<path fill="#"##)
+        std.text.push_hex_u64(mut out, drawing.colours[c].to_u64(), 6)
+        out.push(r#"" d=""#)
+        push_rectangles(mut out, mut left)
+        out.push(r#""/>"#)
+    }
+    out.push("</svg>")
+    out
+}
+
+/// Covers the marked cells with rectangles: from each uncovered cell go right, then down.
+priv fn push_rectangles(mut out: str, mut left: [bool; 144]) {
+    for y in 0..GRID {
+        for x in 0..GRID {
+            let i = y * GRID + x
+            let w: u64 = 0
+            while x + w < GRID && left[i + w] { w += 1 }
+            if w == 0 { continue }
+            let h: u64 = 0
+            while y + h < GRID && all_columns(0, w, { j => left[i + h * GRID + j] }) {
+                for j in 0..w { left[i + h * GRID + j] = false }
+                h += 1
+            }
+            out.push("M")
+            std.text.push_u64(mut out, x)
+            out.push(" ")
+            std.text.push_u64(mut out, y)
+            out.push("h")
+            std.text.push_u64(mut out, w)
+            out.push("v")
+            std.text.push_u64(mut out, h)
+            out.push("h-")
+            std.text.push_u64(mut out, w)
+            out.push("z")
+        }
+    }
+}
+
+/// Escapes for XML, and swaps characters XML cannot hold for U+FFFD.
+priv fn push_escaped(mut out: str, c: std.text.Char) {
+    let code: u32 = c
+    if code == '&' { out.push("&amp;") }
+    else if code == '<' { out.push("&lt;") }
+    else if code == '>' { out.push("&gt;") }
+    else if code == '"' { out.push("&quot;") }
+    else if code < 0x20 && code != '\t' && code != '\n' && code != '\r' { out.push("\u{fffd}") }
+    else if code == 0xfffe || code == 0xffff { out.push("\u{fffd}") }
+    else { std.text.push_char(mut out, c) }
+}

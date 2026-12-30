@@ -1,0 +1,142 @@
+/// What the rows of the tables are, and how a number is a place in them.
+namespace peeks
+
+/// One drawing in a range of colour pairs. A number in it is `start + pair * faces + face`.
+priv struct Block {
+    /// The release of designs that it came with.
+    set: u32
+    /// A position in the chances of a set. All faces of a kind are equally likely, and have the same rank.
+    kind: u64
+    /// Positions in POSES, WEAR, HEADS and EYES.
+    pose: u64
+    wear: u64
+    head: u64
+    eyes: u64
+    extra: Extra
+    stars: u64
+    start: u64
+    faces: u64
+    /// The first colour pair, how many there are, and how many of those can be given by name. For
+    /// dyed hair, a position in DYED_PAIRS. See [[pair_at]].
+    first_pair: u64
+    pairs: u64
+    named: u64
+}
+
+/// What else there is to see besides the parts, as a position in the list of its name.
+@derive(Copy, Eq)
+priv enum Extra { Nothing, CatMouth, Dyed(u64), Tape(u64), Accessory(u64) }
+
+/// A way over all Peeks of one set, kind and range of colours. Every step changes the face and the hair.
+@derive(Copy)
+priv struct Walk {
+    set: u32
+    kind: u64
+    first_pair: u64
+    pairs: u64
+    pair_step: u64
+    faces: u64
+    face_step: u64
+}
+
+/// `count` lists of `colours` tracks each, from `first` on in VARIANT_TRACKS.
+@derive(Copy)
+priv struct Variants { first: u64, count: u64, colours: u64 }
+
+/// The colour of one letter in every pair, from `first` on in TRACK_COLOURS. `pairs` says which one
+/// each pair takes, counting from the character 0. It is empty if there is only one.
+priv struct Track { first: u64, pairs: str }
+
+/// Something a Peek can wear.
+priv struct Accessory {
+    name: str
+    over: Over
+    picture: [[u8; 12]; 12]
+    /// The picture for stepping in, if that is another one.
+    stepping: Option<[[u8; 12]; 12]>
+    variants: Variants
+}
+
+/// What a thing to wear hides of the face.
+@derive(Copy, Eq)
+priv enum Over {
+    Nothing
+    /// The eyes, and a smile below is crooked.
+    CrookedGlasses
+    /// The eyes.
+    Glasses
+    /// One eye.
+    EyePatch
+    /// All but the face, with hair below its edge.
+    Hood
+    /// All but the face.
+    Ghost
+}
+
+/// Tape in the hair. It also comes mirrored, together with the haircut.
+priv struct Tape { name: str, colours: u64, picture: [str; 5] }
+
+/// A colour pair for dyed hair, and the first `count` of `dyes` are what it can have.
+@derive(Copy)
+priv struct DyedPair { pair: u64, count: u64, dyes: [u64; 4] }
+
+/// A tear, a sticker or a muffler.
+priv struct Mark {
+    name: str
+    /// The position in EYES.
+    eyes: u64
+    /// If it needs a head with only hair.
+    hair: bool
+    column: u64
+    /// If it moves with the eyes: 0 is no, 1 with their gap, and 2 also with how wide they are.
+    follows: u64
+    /// The row it starts in, counted from the first below the eyes, and the last and the first one it
+    /// may start in.
+    row: i64
+    lowest: i64
+    highest: i64
+    /// The choices of sides: 0 both, 1 left, 2 right.
+    sides: [u8; 3]
+    side_count: u64
+    picture: [str; 8]
+    /// Where its looks are in LOOKS.
+    first_look: u64
+    look_count: u64
+    variants: Variants
+}
+
+/// Where a Peek is: a position in BLOCKS, that of the pair in the block, and that of the face in it.
+@derive(Copy)
+priv struct Place { block: u64, pair: u64, face: u64 }
+
+priv fn place_of(p: Peek) -> Place {
+    let n = p.raw.to_u64()
+    let block = std.slice.partition_point(BLOCKS) { b => b.start <= n } - 1
+    let i = n - BLOCKS[block].start
+    Place { block, pair: i / BLOCKS[block].faces, face: i % BLOCKS[block].faces }
+}
+
+priv fn peek_at(block: u64, pair: u64, face: u64) -> Peek {
+    Peek { raw: (BLOCKS[block].start + pair * BLOCKS[block].faces + face).to_u32() }
+}
+
+priv fn rank_of(block: u64) -> u64 {
+    let stars = BLOCKS[block].stars
+    if stars < 3 { stars } else if stars < 5 { 3 } else { 4 }
+}
+
+/// The colour pair at a position in the range of a block. Dyed hair only comes in some pairs, so its
+/// blocks count the places in a list of those.
+priv fn pair_at(block: u64, i: u64) -> u64 {
+    let place = BLOCKS[block].first_pair + i
+    if BLOCKS[block].extra is .Dyed(_) { DYED_PAIRS[place].pair } else { place }
+}
+
+/// If two blocks have the same drawing. New colours for an old drawing are a block of their own. Dyed
+/// hair with one bright colour has fewer dyes, and so fewer faces, and it stays among its own.
+priv fn same_drawing(i: u64, j: u64) -> bool {
+    let a = BLOCKS[i]
+    let b = BLOCKS[j]
+    a.pose == b.pose && a.wear == b.wear && a.head == b.head && a.eyes == b.eyes
+        && a.extra == b.extra && a.faces == b.faces
+}

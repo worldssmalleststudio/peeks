@@ -1,0 +1,78 @@
+/// From a number to pixels, also of a Peek on its way in.
+namespace peeks
+
+/// The edge of the picture that a Peek comes in from.
+@derive(Copy, Eq, Show)
+pub enum Edge { Bottom, Top, Left, Right }
+
+/// The picture as 12 by 12 colours, `0xRRGGBB`, row by row.
+pub fn Peek.pixels(p: Peek) -> [u32; 144] {
+    let drawing = draw(p)
+    let out = [0u32; 144]
+    for i in 0..144 { out[i] = drawing.colours[drawing.cells[i]] }
+    out
+}
+
+/// The picture as RGBA bytes, `size` pixels wide and high.
+///
+/// Multiples of 12 give equal squares. The result is `size * size * 4` bytes, so set a limit if the
+/// size comes from a request.
+pub fn Peek.rgba(p: Peek, size: u64) -> Vec<u8> { enlarge(p.pixels(), size) }
+
+/// Which edge this Peek comes in from. Colours do not matter.
+pub fn Peek.edge(p: Peek) -> Edge {
+    let place = place_of(p)
+    let b = BLOCKS[place.block]
+    // The side is the lowest digit of a turned face, and the mirror the highest of one stepping in.
+    if b.pose == 0 { .Bottom }
+    else if b.pose == 1 { if place.face % 2 == 0 { .Left } else { .Right } }
+    else if b.pose == 2 { .Top }
+    else if place.face < b.faces / 2 { .Left }
+    else { .Right }
+}
+
+/// One frame of a moving Peek, like [[Peek.pixels]]. The offset is how many squares it is behind its
+/// edge: 0 is the finished picture, 12 is only hair, and below 0 it leans further in. The timing is in
+/// `peeks.motion`.
+///
+/// The Peek already moves in from its own [[Peek.edge]] here. Do not move the picture as well.
+pub fn Peek.frame(p: Peek, offset: i64) -> [u32; 144] {
+    let pixels = p.pixels()
+    let hair = COLOURS[p.pair()][0]
+    let by = std.num.clamp(offset, -12, 12)
+    let (dx, dy): (i64, i64) = match p.edge() {
+        .Bottom => (0, -by),
+        .Top => (0, by),
+        .Left => (by, 0),
+        .Right => (-by, 0),
+    }
+    let out = [0u32; 144]
+    for i in 0..144 {
+        let x = (i % GRID).to_i64() + dx
+        let y = (i / GRID).to_i64() + dy
+        // Further in than its place, the row at the edge goes on.
+        let inside_x = std.num.clamp(x, 0, 11)
+        let inside_y = std.num.clamp(y, 0, 11)
+        out[i] = if by > 0 && (x != inside_x || y != inside_y) { hair }
+            else { pixels[(inside_y * 12 + inside_x).to_u64()] }
+    }
+    out
+}
+
+/// [[Peek.frame]] as RGBA bytes, `size` pixels wide and high, like [[Peek.rgba]].
+pub fn Peek.frame_rgba(p: Peek, offset: i64, size: u64) -> Vec<u8> { enlarge(p.frame(offset), size) }
+
+priv fn enlarge(pixels: [u32; 144], size: u64) -> Vec<u8> {
+    let out = Vec.with_capacity<u8>(size * size * 4)
+    for y in 0..size {
+        let row = cell_at(y, size) * GRID
+        for x in 0..size {
+            out.push_u32_be((pixels[row + cell_at(x, size)] << 8) | 0xff)
+        }
+    }
+    out
+}
+
+/// The cell under a pixel. Samples at pixel centres, as an SVG renderer does, so faces stay
+/// symmetrical.
+priv fn cell_at(pixel: u64, size: u64) -> u64 { (2 * pixel + 1) * GRID / (2 * size) }

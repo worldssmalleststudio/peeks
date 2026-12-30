@@ -1,0 +1,11 @@
+/// Prints the number and the SVG for a name: `blood run peeks.examples.main -- mia@example.com`
+namespace peeks.examples
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let name = if args.len() > 0 { args[0].clone() } else { "mia@example.com" }
+    let peek = peeks.Peek.of(name)
+    std.sys.Stdio.eprintln("$name is Peek ${peek.number()} of ${peeks.COUNT}")
+    std.sys.Stdio.write_out(peek.svg(size: .Some(240), title: name))?
+    std.sys.Stdio.write_out("\n")?
+}

@@ -1,0 +1,294 @@
+/// The same checks as in the other languages, on the same file: spec/vectors.json. Run them in this
+/// folder with `blood test`.
+namespace peeks.tests
+
+@derive(std.Json)
+struct Vectors {
+    count: u32
+    inputs: Vec<Input>
+    ids: Vec<Vec<u64>>
+    pictures: Vec<Picture>
+    svg: Vec<SvgCase>
+    scaled: Vec<Scaled>
+    next: Vec<Next>
+    motion: Motion
+}
+
+@derive(std.Json)
+struct Input { note: str, input: str, repeat: Option<u64>, numbers: Vec<u32> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+struct Picture {
+    number: u32
+    pose: str
+    wear: str
+    head: str
+    eyes: str
+    wears: Option<str>
+    on_face: Option<str>
+    stars: u64
+    rank: str
+    key: Map<str, str>
+    rows: Vec<str>
+    svg: str
+}
+
+@derive(std.Json)
+struct SvgCase { number: u32, size: Option<u32>, title: Option<str>, svg: str }
+
+@derive(std.Json)
+struct Scaled { number: u32, size: u64, digest: str }
+
+@derive(std.Json)
+struct Next { number: u32, set: u32, limit: u64, last: u32, offers: Vec<Vec<u64>> }
+
+@derive(std.Json)
+struct Motion { slides: Vec<Slide>, hop: Vec<Vec<i64>>, frames: Vec<Frame>, digest: str }
+
+@derive(std.Json)
+struct Slide { from: i64, changes: Vec<Vec<i64>> }
+
+@derive(std.Json)
+struct Frame { number: u32, edge: str, offset: i64, key: Map<str, str>, rows: Vec<str> }
+
+priv fn vectors() -> Vectors needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    std.json.decode<Vectors>(std.sys.Fs.read_text("../spec/vectors.json")?)?
+}
+
+priv fn peek(number: u32) -> peeks.Peek needs { std.test.Asserts } {
+    let assert .Some(p) = peeks.Peek.from_number(number)
+    p
+}
+
+/// FNV-1a, 64-bit, over whole numbers.
+@overflow(wrap)
+priv fn fnv(digest: u64, value: u32) -> u64 { (digest ^ value.to_u64()) * 0x0100_0000_01b3 }
+
+priv const FNV: u64 = 0xcbf2_9ce4_8422_2325
+
+priv fn digest_of(pixels: [u32]) -> u64 {
+    let digest = FNV
+    for colour in pixels { digest = fnv(digest, colour) }
+    digest
+}
+
+/// One digest goes into another as two halves, the high one first.
+priv fn fnv_digest(digest: u64, value: u64) -> u64 {
+    fnv(fnv(digest, (value >> 32).to_u32()), value.to_u32())
+}
+
+priv fn hex(value: u64, width: u64) -> str {
+    let out = ""
+    std.text.push_hex_u64(mut out, value, width)
+    out
+}
+
+/// If the picture is the one written as rows of letters.
+priv fn looks_like(pixels: [u32; 144], rows: Vec<str>, key: Map<str, str>) -> bool {
+    for i in 0..144 {
+        let x = i % 12
+        let .Some(colour) = key.get_view(rows[i / 12][x..x + 1]) else { return false }
+        if colour != hex(pixels[i].to_u64(), 6) { return false }
+    }
+    true
+}
+
+test "inputs give the numbers of every set" {
+    provide { std.sys.Host } {
+        let v = vectors()?
+        assert v.count == peeks.COUNT
+        for case in v.inputs {
+            let input = ""
+            for _ in 0..case.repeat ?? 1 { input.push(case.input) }
+            assert case.numbers.len() == peeks.NEWEST_SET.to_u64()
+            for i in 0..case.numbers.len() {
+                assert peeks.Peek.of_set(input, i.to_u32() + 1) == .Some(peek(case.numbers[i]))
+            }
+        }
+    }
+}
+
+test "ids that count up give the numbers of every set" {
+    provide { std.sys.Host } {
+        for row in vectors()?.ids {
+            for set in 1..row.len() {
+                assert peeks.Peek.from_id_of_set(row[0], set.to_u32()) == .Some(peek(row[set].to_u32()))
+            }
+        }
+    }
+}
+
+test "sets and numbers that do not exist are refused" {
+    for set in [0u32, peeks.NEWEST_SET + 1, std.u32.MAX] {
+        assert peeks.Peek.of_set("mia", set) == .None
+        assert peeks.Peek.from_id_of_set(7, set) == .None
+        assert peeks.Peek.of("mia").candidates_of_set(set) is .None
+    }
+    assert peeks.Peek.from_number(peeks.COUNT) == .None
+}
+
+test "without a set it is the default one" {
+    for id in 0..2000u64 {
+        assert peeks.Peek.of_set("user$id", peeks.DEFAULT_SET) == .Some(peeks.Peek.of("user$id"))
+        assert peeks.Peek.from_id_of_set(id, peeks.DEFAULT_SET) == .Some(peeks.Peek.from_id(id))
+    }
+}
+
+/// The same value as in the other languages. If this fails, people would get another face than the one
+/// they have: change the code back, not the value.
+test "names and ids get the same peek forever" {
+    let digest = FNV
+    for id in 0..10_000u64 {
+        digest = fnv(digest, peeks.Peek.of("user$id@example.com").number())
+        digest = fnv(digest, peeks.Peek.from_id(id).number())
+    }
+    assert hex(digest, 16) == "b109ddb6fad3ee21"
+}
+
+test "one picture of every block with its parts, stars and rank" {
+    provide { std.sys.Host } {
+        for case in vectors()?.pictures {
+            let p = peek(case.number)
+            let parts = p.parts()
+            assert peeks.POSES[parts.pose].name == case.pose
+            assert peeks.WEAR[parts.wear].name == case.wear
+            assert peeks.HEADS[parts.head].name == case.head
+            assert peeks.EYES[parts.eyes].name == case.eyes
+            assert p.stars() == case.stars
+            assert peeks.RANKS[p.rank()].name == case.rank
+            assert p.wears() == case.wears
+            assert p.on_face() == case.on_face
+            assert looks_like(p.pixels(), case.rows, case.key)
+            assert p.svg(.{}) == case.svg
+        }
+    }
+}
+
+test "svg size and title" {
+    provide { std.sys.Host } {
+        for case in vectors()?.svg {
+            let title = case.title ?? ""
+            assert peek(case.number).svg(size: case.size, title: title) == case.svg
+        }
+    }
+}
+
+test "scaled pixels" {
+    provide { std.sys.Host } {
+        for case in vectors()?.scaled {
+            let digest = FNV
+            for byte in peek(case.number).rgba(case.size) { digest = fnv(digest, byte.to_u32()) }
+            assert hex(digest, 16) == case.digest
+        }
+    }
+    assert peek(0).rgba(0).len() == 0
+}
+
+/// Only up to the first 100,000 here. The Rust tests go to the end of each case.
+test "order of free numbers" {
+    provide { std.sys.Host } {
+        for case in vectors()?.next {
+            let .Some(all) = peek(case.number).candidates_of_set(case.set) else { continue }
+            let at: u64 = 0
+            let offer: u64 = 0
+            for p in all {
+                if offer < case.offers.len() && case.offers[offer][0] == at {
+                    assert p.number().to_u64() == case.offers[offer][1]
+                    offer += 1
+                }
+                at += 1
+                if at == 100_000 { break }
+            }
+            assert offer >= 7
+        }
+    }
+}
+
+test "next_free skips what is taken" {
+    let mia = peeks.Peek.of("mia@example.com")
+    assert mia.next_free { _ => false } == .Some(mia)
+    let other = mia.next_free { p => p == mia }
+    assert other is .Some(p) && p != mia && p.rank() == mia.rank()
+}
+
+test "changing colours keeps the face and the rank" {
+    let mia = peeks.Peek.of("mia@example.com")
+    let assert .Some(other) = mia.with_pair(90)
+    assert other.pair() == 90
+    assert other.rank() == mia.rank()
+    assert other.with_pair(mia.pair()) == .Some(mia)
+    assert mia.with_pair(peeks.PAIR_COUNT) == .None
+    assert mia.pairs().len() == peeks.PAIR_COUNT
+    assert peeks.pair_colours(mia.pair()) == .Some(peeks.Pair { hair: 0x3e8e41, face: 0xffd8cc, dark: false })
+    assert peeks.pair_colours(peeks.PAIR_COUNT) == .None
+    for i in 0..1000u32 {
+        let p = peek(i * 950_009)
+        assert p.pairs().contains(p.pair())
+        assert p.with_pair(p.pair()) == .Some(p)
+    }
+}
+
+test "set_for gives the set an app had when somebody joined" {
+    let upgrades = [20270301u64, 20280101]
+    assert peeks.set_for(20261231u64, []) == 1
+    assert peeks.set_for(20270228u64, upgrades) == 1
+    assert peeks.set_for(20270301u64, upgrades) == 2
+    assert peeks.set_for(20290101u64, upgrades) == 3
+}
+
+test "edges and frames" {
+    provide { std.sys.Host } {
+        let v = vectors()?
+        for case in v.motion.frames {
+            let p = peek(case.number)
+            let edge = match p.edge() { .Bottom => "bottom", .Top => "top", .Left => "left", .Right => "right" }
+            assert edge == case.edge
+            assert looks_like(p.frame(case.offset), case.rows, case.key)
+        }
+        // The first case of every block, as there is one set.
+        let digest = FNV
+        for case in v.pictures {
+            for offset in 0..29u64 {
+                digest = fnv_digest(digest, digest_of(peek(case.number).frame(offset.to_i64() - 14)))
+            }
+        }
+        assert hex(digest, 16) == v.motion.digest
+    }
+    assert peek(0).frame_rgba(0, 25) == peek(0).rgba(25)
+}
+
+/// When the offset changes, and what it changes to.
+priv fn changes(offset_at: u64 -> i64) -> Vec<Vec<i64>> {
+    let all: Vec<Vec<i64>> = []
+    for ms in 0..1000u64 {
+        let offset = offset_at(ms)
+        if ms == 0 || all[all.len() - 1][1] != offset { all.push([ms.to_i64(), offset]) }
+    }
+    all
+}
+
+test "slides and hops like the web package" {
+    provide { std.sys.Host } {
+        let v = vectors()?.motion
+        for case in v.slides { assert changes({ ms => peeks.motion.slide(case.from, ms) }) == case.changes }
+        assert changes({ ms => peeks.motion.hop(ms) }) == v.hop
+    }
+    assert peeks.motion.slide(peeks.motion.HIDDEN, std.u64.MAX) == 0
+}
+
+/// Every letter up to U+1FFFF, before, between and after a capital sigma, against what the Rust package
+/// 0.2.0 gives. It fails if a Blood with a newer Unicode changes how a text gets its lowercase.
+test "letters of every script get the same peek forever" {
+    let digest = FNV
+    for code in 0x80..0x2_0000u32 {
+        let .Some(c) = std.text.Char.check(code) else { continue }
+        let name = ""
+        std.text.push_char(mut name, c)
+        name.push("Σa")
+        std.text.push_char(mut name, c)
+        name.push("Σ")
+        digest = fnv(digest, peeks.Peek.of(name).number())
+    }
+    assert hex(digest, 16) == "5feca7d4f51a3df9"
+}
