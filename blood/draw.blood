@@ -1,0 +1,535 @@
+/// From a number to a picture. spec/SPEC.md has the rules.
+namespace peeks
+
+@derive(Copy)
+priv struct Look { eyes: u64, gap: u64, cheeks: u64, mouth: u64 }
+
+/// 144 cells, row by row. Each is an index into the colours: 0 hair, 1 face, 2 ink, 3 cheek, 4 tongue,
+/// and from 5 on the colours of the accessory, the tape or the dye, and then those of a mark.
+priv struct Drawing { colours: [u32; 16], cells: [u64; 144] }
+
+/// What is left of a face number. Each choice takes the lowest digit off, in its own base.
+@derive(Copy)
+priv struct Digits { left: u64 }
+
+priv fn draw(p: Peek) -> Drawing {
+    let place = place_of(p)
+    let b = BLOCKS[place.block]
+    let pair = pair_at(place.block, place.pair)
+    let digits = Digits { left: place.face }
+    let side = if b.pose == 1 { next(mut digits, 2) } else { 0 }
+    let d = Drawing { colours: [0u32; 16], cells: [0u64; 144] }
+    for i in 0..5 { d.colours[i] = COLOURS[pair][i] }
+
+    match b.extra {
+        .Accessory(i) => {
+            if ACCESSORIES[i].over is .Hood | .Ghost { draw_hood(mut d, mut digits, i, b.eyes, pair) }
+            else if ACCESSORIES[i].over is .Nothing { draw_hat(mut d, mut digits, i, place.block, pair) }
+            else { draw_glasses(mut d, mut digits, i, place.block, pair) }
+        }
+        .Tape(i) => draw_tape(mut d, mut digits, i, place.block, pair)
+        .Dyed(way) => draw_dyed(mut d, mut digits, way, place, pair)
+        .Nothing | .CatMouth => {
+            if b.pose == 3 { draw_stepping(mut d, mut digits, b.head, b.eyes) }
+            else { draw_hair(mut d, mut digits, place.block, pair) }
+        }
+    }
+
+    if b.pose == 1 {
+        let before = d.cells
+        for i in 0..144 {
+            let x = i % GRID
+            let y = i / GRID
+            let to = if side == 1 { (11 - x) * GRID + y } else { x * GRID + 11 - y }
+            d.cells[to] = before[i]
+        }
+    } else if b.pose == 2 {
+        let before = d.cells
+        for i in 0..144 { d.cells[143 - i] = before[i] }
+    } else if b.pose == 3 {
+        if next(mut digits, 2) == 1 { flat(mut d, 10, 10, 1) } // a hand
+        if next(mut digits, 2) == 1 { mirror(mut d) }
+    }
+    d
+}
+
+/// Hoods and the ghost, which cover all but the face.
+priv fn draw_hood(mut d: Drawing, mut digits: Digits, accessory: u64, eyes: u64, pair: u64) {
+    let hood = ACCESSORIES[accessory].over is .Hood
+    if hood {
+        // There is hair below everything on the edge of a hood, or a light tooth would run into the face.
+        let edge = ACCESSORIES[accessory].picture[4]
+        let shape = pick_shape(mut digits, FRINGES, 1) { rows =>
+            all_columns(0, 12) { x => rows[x] > '5' || edge[x] == 'a' }
+        }
+        let _ = body(mut d, shape, 0)
+    }
+    paint(mut d, 5, ACCESSORIES[accessory].variants, next(mut digits, ACCESSORIES[accessory].variants.count), pair)
+    // No cheek of a cat mouth may be in the first or the last column.
+    let look = pick_look(mut digits, eyes) { l => l.gap > 0 || l.cheeks == 0 || l.mouth < 5 }
+    put(mut d, ACCESSORIES[accessory].picture)
+    face(mut d, 2 + look.gap, 9 - look.gap, if hood { 7 } else { 5 }, look)
+}
+
+/// Glasses and the eye patch, which go over the eyes.
+priv fn draw_glasses(mut d: Drawing, mut digits: Digits, accessory: u64, block: u64, pair: u64) {
+    let b = BLOCKS[block]
+    let glasses = ACCESSORIES[accessory]
+    let right: u64 = 9
+    let y: u64 = 10
+    let stepping = false
+    if b.pose == 3 && glasses.stepping is .Some(_) {
+        stepping = true
+        right = 7
+        y = 9
+        let _ = body(mut d, capped(pick_step(mut digits, b.head)), 0)
+    } else if b.head == 1 {
+        let _ = body(mut d, capped(EARED_HEADS[next(mut digits, EARED_HEADS.len())]), 0)
+    } else {
+        let _ = body(mut d, capped(pick_haircut(mut digits, 0, 12, '7')), 0)
+    }
+    paint(mut d, 5, glasses.variants, next(mut digits, glasses.variants.count), pair)
+    if stepping && glasses.stepping is .Some(picture) { put(mut d, picture) }
+    else { put(mut d, glasses.picture) }
+    let mouth = next(mut digits, 9) + 1 // plus 5 with cheeks, and never neither
+    lower_face(mut d, 2, right, y, mouth / 5, mouth % 5, glasses.over)
+    if glasses.over is .EyePatch && next(mut digits, 2) == 1 { mirror(mut d) }
+}
+
+/// Everything else to wear.
+priv fn draw_hat(mut d: Drawing, mut digits: Digits, accessory: u64, block: u64, pair: u64) {
+    let b = BLOCKS[block]
+    let hat = ACCESSORIES[accessory]
+    let ninja = accessory == NINJA
+    let _ = body(mut d, if ninja { CUTS[0] } else { pick_cut(mut digits, b.stars) { _ => true } }, 0)
+    paint(mut d, 5, hat.variants, next(mut digits, hat.variants.count), pair)
+    let choices = mark_choices(block)
+    if choices > 0 {
+        let chosen = choose_mark(b.eyes, next(mut digits, choices))
+        put(mut d, hat.picture)
+        face(mut d, 2 + chosen.look.gap, 9 - chosen.look.gap, 7, chosen.look)
+        mark(mut d, chosen, 7, 5 + hat.variants.colours, pair)
+    } else {
+        let look = pick_look(mut digits, b.eyes) { l =>
+            if ninja { l.cheeks == 0 && l.mouth == 1 } // only the eyes show, so one of each is enough
+            else { b.pose != 3 || l.gap > 0 } // two columns will be outside the picture
+        }
+        put(mut d, hat.picture)
+        if ninja { face(mut d, 2 + look.gap, 9 - look.gap, 6, Look { cheeks: 0, mouth: 0, ..look }) }
+        else { face(mut d, 2 + look.gap, 9 - look.gap, 7, look) }
+    }
+    if b.pose == 3 {
+        for y in 0..GRID {
+            for x in 0..GRID { d.cells[y * GRID + x] = if x < 10 { d.cells[y * GRID + x + 2] } else { 0 } }
+        }
+        set(mut d, 9, 5, 0)
+    }
+}
+
+/// Nothing to wear, stepping in from the side.
+priv fn draw_stepping(mut d: Drawing, mut digits: Digits, head: u64, eyes: u64) {
+    let shape = pick_step(mut digits, head)
+    let kind = if eyes == 0 { next(mut digits, 3) } else { 4 + next(mut digits, 2) }
+    let mouth = [1u64, 3, 4][next(mut digits, 3)]
+    let cheeks = next(mut digits, 2)
+    let down = next(mut digits, 2)
+    let _ = body(mut d, shape, down.to_i64())
+    face(mut d, 2, 7, 5 + down, Look { eyes: kind, gap: 0, cheeks, mouth })
+}
+
+priv fn draw_tape(mut d: Drawing, mut digits: Digits, kind: u64, block: u64, pair: u64) {
+    let b = BLOCKS[block]
+    let tape = TAPES[kind]
+    let mirrored = next(mut digits, 2) == 1
+    let first = next(mut digits, 4)
+    for i in 0..tape.colours { d.colours[5 + i] = track_colour(TAPE_TRACKS[first + i], pair) }
+    // There has to be hair below all of the tape.
+    let shape = pick_cut(mut digits, b.stars) { rows => hair_below(kind, rows) }
+    let top = body(mut d, shape, 0)
+    letters(mut d, tape.picture, 0, 0, false, 5)
+    if mirrored {
+        mirror(mut d)
+        let before = top
+        for x in 0..GRID { top[x] = before[11 - x] }
+    }
+    let choices = mark_choices(block)
+    if choices > 0 {
+        marked_face(mut d, top, choose_mark(b.eyes, next(mut digits, choices)), 5 + tape.colours, pair)
+    } else {
+        let look = pick_look(mut digits, b.eyes) { _ => true }
+        face(mut d, 2 + look.gap, 9 - look.gap, below_eyes(top, look, true) + 1, look)
+    }
+}
+
+priv fn draw_dyed(mut d: Drawing, mut digits: Digits, way: u64, place: Place, pair: u64) {
+    let b = BLOCKS[place.block]
+    let pattern = next(mut digits, DYED[way].1)
+    // A row higher, there is room for any eyes above a muffler.
+    let top = body(mut d, pick_cut(mut digits, b.stars) { _ => true }, if b.eyes > 5 { -1 } else { 0 })
+    let dyed = DYED_PAIRS[b.first_pair + place.pair]
+    d.colours[5] = DYES[dyed.dyes[next(mut digits, dyed.count)]]
+    for x in 0..GRID {
+        for y in 0..top[x] {
+            if is_dyed(way, pattern, x, y, top[x]) { set(mut d, x, y, 5) }
+        }
+    }
+    let choices = mark_choices(place.block)
+    if choices > 0 {
+        marked_face(mut d, top, choose_mark(b.eyes, next(mut digits, choices)), 6, pair)
+    } else {
+        let look = pick_look(mut digits, b.eyes) { l => b.head > 0 || b.eyes > 1 || l.mouth < 5 }
+        face(mut d, 2 + look.gap, 9 - look.gap, below_eyes(top, look, true) + 1, look)
+    }
+}
+
+/// Only hair, or a head with ears or a tuft.
+priv fn draw_hair(mut d: Drawing, mut digits: Digits, block: u64, pair: u64) {
+    let b = BLOCKS[block]
+    let cat = b.extra is .CatMouth
+    let choices = mark_choices(block)
+    let top = [0u64; 12]
+    let least: u64 = 0
+    if b.head == 0 {
+        // Boom, UwU and a cat mouth need room below the hair, and so do eyes above a muffler.
+        let shape = if b.eyes == 2 { pick_haircut(mut digits, 3, 9, '7') }
+            else if b.eyes == 3 { pick_haircut(mut digits, 1, 11, '7') }
+            else if b.eyes == 4 || b.eyes == 5 { pick_cut(mut digits, b.stars) { _ => true } }
+            else if b.eyes > 5 {
+                pick_shape(mut digits, HAIRCUTS, 1) { rows =>
+                    rows[0] < '7' && rows[11] < '7' && all_columns(1, 11) { x => rows[x] < '6' }
+                }
+            }
+            else if cat { pick_haircut(mut digits, 1, 11, '7') }
+            else { pick_haircut(mut digits, 0, 0, '7') }
+        top = body(mut d, shape, 0)
+    } else {
+        let i = next(mut digits, EARED_HEADS.len())
+        let down = next(mut digits, if choices > 0 { 2 } else { 3 })
+        top = body(mut d, EARED_HEADS[i], down.to_i64() - 1)
+        if i >= FIRST_HIGH_HEAD { least = down + 4 }
+    }
+    if choices > 0 {
+        marked_face(mut d, top, choose_mark(b.eyes, next(mut digits, choices)), 5, pair)
+        return
+    }
+    let look = pick_look(mut digits, b.eyes) { l => b.head > 0 || b.eyes > 1 || cat == (l.mouth > 4) }
+    // The first row below the hair where the eyes fit. No lock may hang right next to them, but ears
+    // may, except next to smiling ones and UwU, which are wider.
+    let close = b.head != 1 || look.eyes == 6 || look.eyes == 8
+    let y = std.num.max(least, below_eyes(top, look, close))
+    face(mut d, 2 + look.gap, 9 - look.gap, y + 1, look)
+}
+
+/// The lowest row of hair where the eyes go. `close` also counts the columns between them.
+priv fn below_eyes(top: [u64; 12], look: Look, close: bool) -> u64 {
+    let a = 2 + look.gap
+    let b = 9 - look.gap
+    let y = std.num.max(std.num.max(top[a - 1], top[a]), std.num.max(top[b], top[b + 1]))
+    if close { std.num.max(y, std.num.max(top[a + 1], top[b - 1])) } else { y }
+}
+
+/// A face with a mark, which needs all of the face below the hair.
+priv fn marked_face(mut d: Drawing, top: [u64; 12], chosen: Chosen, first: u64, pair: u64) {
+    let y = std.num.max(top[0], top[11])
+    for x in 1..11 { y = std.num.max(y, top[x] + 1) }
+    face(mut d, 2 + chosen.look.gap, 9 - chosen.look.gap, y, chosen.look)
+    mark(mut d, chosen, y, first, pair)
+}
+
+priv fn next(mut digits: Digits, count: u64) -> u64 {
+    let digit = digits.left % count
+    digits.left /= count
+    digit
+}
+
+/// One of every `step`th shape in a list, of those that fit.
+priv fn pick_shape(mut digits: Digits, shapes: [[u8; 12]], step: u64, fits: [u8; 12] -> bool) -> [u8; 12] {
+    let count: u64 = 0
+    for i in 0..shapes.len() {
+        if i % step == 0 && fits(shapes[i]) { count += 1 }
+    }
+    let digit = next(mut digits, count)
+    for i in 0..shapes.len() {
+        if i % step != 0 || !fits(shapes[i]) { continue }
+        if digit == 0 { return shapes[i] }
+        digit -= 1
+    }
+    shapes[0]
+}
+
+/// One of the haircuts with the face starting above a row in all columns from `from` up to `to`.
+priv fn pick_haircut(mut digits: Digits, from: u64, to: u64, below: u8) -> [u8; 12] {
+    pick_shape(mut digits, HAIRCUTS, 1) { rows => all_columns(from, to) { x => rows[x] < below } }
+}
+
+/// One of the cuts. Peeks with two or three stars have every fifth, and with more every 21st.
+priv fn pick_cut(mut digits: Digits, stars: u64, fits: [u8; 12] -> bool) -> [u8; 12] {
+    pick_shape(mut digits, CUTS, if stars < 2 { 1 } else if stars < 4 { 5 } else { 21 }, fits)
+}
+
+/// A shape for stepping in. It has 10 columns, and the other two stay hair.
+priv fn pick_step(mut digits: Digits, head: u64) -> [u8; 12] {
+    let ten = if head == 0 { STEPS_PLAIN[next(mut digits, STEPS_PLAIN.len())] }
+        else { STEPS_EARED[next(mut digits, STEPS_EARED.len())] }
+    let shape = [HAIR_ONLY; 12]
+    for x in 0..10 { shape[x] = ten[x] }
+    shape
+}
+
+/// The digit of a column without face: row 12, which is below the picture.
+priv const HAIR_ONLY: u8 = '<'
+
+priv fn capped(shape: [u8; 12]) -> [u8; 12] {
+    let out = shape
+    for x in 0..GRID {
+        if out[x] > '6' && out[x] != HAIR_ONLY { out[x] = '6' }
+    }
+    out
+}
+
+/// One of the looks that fit, for a choice of eyes.
+priv fn pick_look(mut digits: Digits, eyes: u64, fits: Look -> bool) -> Look {
+    let (first, all) = EYE_LOOKS[eyes]
+    let count: u64 = 0
+    for i in first..first + all {
+        if fits(look_at(i)) { count += 1 }
+    }
+    let digit = next(mut digits, count)
+    let at = first
+    while digit > 0 || !fits(look_at(at)) {
+        if fits(look_at(at)) { digit -= 1 }
+        at += 1
+    }
+    look_at(at)
+}
+
+priv fn look_at(i: u64) -> Look {
+    let l = LOOKS[i]
+    Look { eyes: l[0].to_u64(), gap: l[1].to_u64(), cheeks: l[2].to_u64(), mouth: l[3].to_u64() }
+}
+
+priv fn all_columns(from: u64, to: u64, fits: u64 -> bool) -> bool {
+    for x in from..to {
+        if !fits(x) { return false }
+    }
+    true
+}
+
+/// If there is hair below all of a tape.
+priv fn hair_below(tape: u64, rows: [u8; 12]) -> bool {
+    for y in 0..5 {
+        let row: [u8] = TAPES[tape].picture[y]
+        for x in 0..row.len() {
+            if row[x] != '.' && (rows[x] - '0').to_u64() <= y + 1 { return false }
+        }
+    }
+    true
+}
+
+/// If a cell of the hair has the dye, in one of the patterns of a way in DYED. `end` is the row where
+/// the face starts in its column.
+priv fn is_dyed(way: u64, pattern: u64, x: u64, y: u64, end: u64) -> bool {
+    match way {
+        0 => {
+            if pattern < GRID { return x == pattern }
+            // two columns wide: straight, or slanted to one side or the other
+            let left = (pattern - GRID) % 11
+            let slant = (pattern - GRID) / 11
+            let from = if slant == 1 { left + y / 2 } else { left }
+            let at = if slant == 2 { x + y / 2 } else { x }
+            at == from || at == from + 1
+        }
+        1 => x >= pattern && x < pattern + 3 && (y > 1 || (x == pattern + 1 && y > 0)),
+        2 => (x > 5) == (pattern == 1),
+        3 => y + (if end > 4 { 2 } else { 1 }) >= end,
+        4 => ((if pattern % 2 == 1 { 11 - x } else { x }) + y > 8) == (pattern < 2),
+        // roots with an uneven edge: the hair below them is dyed, or they are
+        5 => y >= (if (x + pattern) % 4 == 0 { 3 } else { 2 }),
+        6 => y < (if (x + pattern) % 4 == 0 { 3 } else { 2 }),
+        7 => (x >= 4 && x < 8) == (pattern == 0),
+        8 => (x / 2 + y / 2) % 2 == pattern,
+        9 => (COW_SPOTS[pattern][y] >> (11 - x)) & 1 == 1,
+        10 => x < 2 || x > 9,
+        _ => {
+            let left = [1u64, 2, 6, 7][pattern]
+            let corner: u64 = if y == 0 || y == 3 { 1 } else { 0 }
+            y < 4 && x >= left + corner && x < left + 4 - corner
+        }
+    }
+}
+
+/// The colour of a track in a pair.
+priv fn track_colour(track: u64, pair: u64) -> u32 {
+    let pairs: [u8] = TRACKS[track].pairs
+    let which: u8 = if pairs.len() == 0 { 0 } else { pairs[pair] - '0' }
+    TRACK_COLOURS[TRACKS[track].first + which.to_u64()]
+}
+
+/// Sets the colours from `first` on to those of a variant.
+priv fn paint(mut d: Drawing, first: u64, variants: Variants, variant: u64, pair: u64) {
+    for i in 0..variants.colours {
+        let track = VARIANT_TRACKS[variants.first + variant * variants.colours + i]
+        d.colours[first + i] = track_colour(track, pair)
+    }
+}
+
+/// Colours one cell. Below the last row this does nothing.
+priv fn set(mut d: Drawing, x: u64, y: u64, c: u64) {
+    if y < GRID { d.cells[y * GRID + x] = c }
+}
+
+priv fn tall(mut d: Drawing, x: u64, y: u64) {
+    set(mut d, x, y, 2)
+    set(mut d, x, y + 1, 2)
+}
+
+/// Two cells side by side, starting at x.
+priv fn flat(mut d: Drawing, x: u64, y: u64, c: u64) {
+    set(mut d, x, y, c)
+    set(mut d, x + 1, y, c)
+}
+
+/// Fills each column with face, from the row in the shape and some more down. Returns those rows.
+priv fn body(mut d: Drawing, shape: [u8; 12], down: i64) -> [u64; 12] {
+    let top = [0u64; 12]
+    for x in 0..GRID {
+        top[x] = ((shape[x] - '0').to_i64() + down).to_u64()
+        for y in top[x]..GRID { set(mut d, x, y, 1) }
+    }
+    top
+}
+
+priv fn mirror(mut d: Drawing) {
+    let before = d.cells
+    for i in 0..144 { d.cells[i] = before[i / GRID * GRID + 11 - i % GRID] }
+}
+
+/// Puts the picture of an accessory on top.
+priv fn put(mut d: Drawing, picture: [[u8; 12]; 12]) {
+    for y in 0..GRID {
+        for x in 0..GRID {
+            let letter = picture[y][x]
+            if letter != '.' { d.cells[y * GRID + x] = (letter - 'a').to_u64() + 5 }
+        }
+    }
+}
+
+/// Puts rows of letters at a row and a column, counted from the right side if `flipped`. `first` is the
+/// colour of the letter A.
+priv fn letters(mut d: Drawing, rows: [str], left: u64, top: u64, flipped: bool, first: u64) {
+    for j in 0..rows.len() {
+        let row: [u8] = rows[j]
+        for i in 0..row.len() {
+            if row[i] == '.' { continue }
+            let x = if flipped { 11 - left - i } else { left + i }
+            set(mut d, x, top + j, (row[i] - 'A').to_u64() + first)
+        }
+    }
+}
+
+/// Puts a tear, a sticker or a muffler on a face with its eyes at row y.
+priv fn mark(mut d: Drawing, chosen: Chosen, y: u64, first: u64, pair: u64) {
+    let m = MARKS[chosen.mark]
+    let look = chosen.look
+    paint(mut d, first, m.variants, chosen.variant, pair)
+    let left = m.column
+    if m.follows > 0 { left += look.gap }
+    if m.follows > 1 && (look.eyes == 1 || look.eyes == 2) { left += 1 }
+    let below = y.to_i64() + (if look.eyes == 0 || look.eyes == 2 { 1 } else { 2 })
+    let top = std.num.max(std.num.min(below + m.row, m.lowest), m.highest).to_u64()
+    // A drop on the hair goes to the other side if there is dye where it would be.
+    let dyed = false
+    for i in 0..3 * GRID {
+        if i % GRID > 6 && d.cells[i] == 5 { dyed = true }
+    }
+    let on_left = chosen.side < 2 || (m.lowest == 0 && dyed)
+    if on_left { letters(mut d, m.picture, left, top, false, first) }
+    if chosen.side == 0 || !on_left { letters(mut d, m.picture, left, top, true, first) }
+}
+
+/// Eyes at columns a and b, and below them the cheeks and the mouth.
+priv fn face(mut d: Drawing, a: u64, b: u64, y: u64, look: Look) {
+    match look.eyes {
+        0 => {
+            flat(mut d, a - 1, y, 2)
+            flat(mut d, b, y, 2)
+        }
+        1 => {
+            tall(mut d, a, y)
+            tall(mut d, b, y)
+        }
+        2 => {
+            set(mut d, a, y, 2)
+            set(mut d, b, y, 2)
+        }
+        4 => {
+            tall(mut d, a, y)
+            flat(mut d, b, y + 1, 2)
+        }
+        5 => {
+            flat(mut d, a - 1, y + 1, 2)
+            tall(mut d, b, y)
+        }
+        // smiling
+        6 => for x in [a, b] {
+            set(mut d, x, y, 2)
+            set(mut d, x - 1, y + 1, 2)
+            set(mut d, x + 1, y + 1, 2)
+        }
+        // UwU
+        8 => for x in [a, b] {
+            set(mut d, x - 1, y, 2)
+            set(mut d, x + 1, y, 2)
+            flat(mut d, x - 1, y + 1, 2)
+            set(mut d, x + 1, y + 1, 2)
+        }
+        // big, and Boom
+        _ => {
+            for x in [a - 1, a, b, b + 1] { tall(mut d, x, y) }
+            if look.eyes == 7 {
+                flat(mut d, 5, y + 2, 2)
+                flat(mut d, 4, y + 3, 2)
+                flat(mut d, 6, y + 3, 2)
+                set(mut d, 4, y + 4, 2)
+                set(mut d, 7, y + 4, 2)
+            }
+        }
+    }
+    let below = y + (if look.eyes == 0 || look.eyes == 2 { 1 } else { 2 })
+    lower_face(mut d, a, b, below, look.cheeks, look.mouth, .Nothing)
+}
+
+/// Cheeks outside columns a and b, and a mouth in the middle. A smile below something over the eyes is
+/// flatter.
+priv fn lower_face(mut d: Drawing, a: u64, b: u64, below: u64, cheeks: u64, mouth: u64, over: Over) {
+    let cat: u64 = if mouth > 4 { 1 } else { 0 }
+    let y = below + cat
+    if cheeks == 1 {
+        set(mut d, a - 1 - cat, y, 3)
+        set(mut d, b + 1 + cat, y, 3)
+    }
+    let x = (a + b - 1) / 2
+    if mouth == 5 {
+        for at in [x - 1, x + 1, x + 3] { set(mut d, at, y, 2) }
+        for at in [x, x + 2] { set(mut d, at, y + 1, 2) }
+        return
+    }
+    if mouth == 6 {
+        for at in [x - 2, x, x + 1, x + 3] { set(mut d, at, y, 2) }
+        for at in [x - 1, x + 2] { set(mut d, at, y + 1, 2) }
+        flat(mut d, x, y + 1, 4)
+        return
+    }
+    if mouth == 2 {
+        if over is .CrookedGlasses {
+            set(mut d, x + 2, y - 1, 2)
+        } else {
+            set(mut d, x - 1, y, 2)
+            set(mut d, x + 2, y, 2)
+        }
+        if over is .Nothing { y += 1 }
+    }
+    if mouth > 0 { flat(mut d, x, y, 2) }
+    // tongue out, or open
+    if mouth > 2 { flat(mut d, x, y + 1, if mouth == 3 { 4 } else { 2 }) }
+}

@@ -1,0 +1,35 @@
+/// How the web package moves a Peek, for apps that want the same.
+///
+/// The offset is the one `peeks.Peek.frame` takes. It only changes in whole squares: draw again when it
+/// changes.
+namespace peeks.motion
+
+/// At this offset only hair is left.
+pub const HIDDEN: i64 = 12
+/// Sliding in takes this many milliseconds, and [[SLIDE_MS_PER_PIXEL]] more for every square.
+pub const SLIDE_MS: u64 = 170
+/// See [[SLIDE_MS]].
+pub const SLIDE_MS_PER_PIXEL: u64 = 24
+/// How far it shoots past its place on the way in.
+pub const SLIDE_OVERSHOOT: f64 = 2.1
+/// Going back behind the edge. With `t` going from 0 to 1, the offset is `12 * t * t`.
+pub const DUCK_MS: u64 = 150
+/// A hop has offset -1 for the first half of this, and 0 for the other.
+pub const HOP_MS: u64 = 260
+
+/// The offset of a Peek that slides in, so many milliseconds after it started at the offset `from`,
+/// which is usually [[HIDDEN]]. It goes a little below 0 on the way, so 0 alone does not mean that it
+/// is over. That is after `SLIDE_MS + from * SLIDE_MS_PER_PIXEL` milliseconds.
+pub fn slide(from: i64, ms: u64) -> i64 {
+    let total = SLIDE_MS.to_f64() + from.to_f64() * SLIDE_MS_PER_PIXEL.to_f64()
+    if ms.to_f64() >= total { return 0 }
+    let u = ms.to_f64() / total - 1.0
+    let s = SLIDE_OVERSHOOT
+    // To the nearest whole number, and up from the middle, as in JavaScript.
+    let offset = -from.to_f64() * ((s + 1.0) * u * u * u + s * u * u) + 0.5
+    let whole = offset.to_i64()
+    if whole.to_f64() > offset { whole - 1 } else { whole }
+}
+
+/// The offset of a Peek that hops, so many milliseconds after it started.
+pub fn hop(ms: u64) -> i64 { if ms < HOP_MS / 2 { -1 } else { 0 } }

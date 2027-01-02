@@ -2,7 +2,7 @@
 //
 //   node design/settle.mjs
 //
-// It writes the tables of the spec and of all three packages, the test vectors, and the picture in the README. It gives
+// It writes the tables of the spec and of all four packages, the test vectors, and the picture in the README. It gives
 // every block its numbers. Blocks of a released set must stay as they are, and the tests check that.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -292,7 +292,7 @@ const lines = (list, per, indent) =>
 const quote = (s) => `'${s.replace(/['\\]/g, '\\$&')}'`;
 const double = (s) => `"${s}"`;
 const hex = (c) => '0x' + c;
-/** For Rust, where a whole number is not a fraction. */
+/** For Rust and Blood, where a whole number is not a fraction. */
 const float = (n) => (Number.isInteger(n) ? n + '.0' : String(n));
 /** A small number as one character, counting from the character 0. */
 const character = (n) => {
@@ -623,6 +623,61 @@ writeFileSync(
     ...partLists.map(([name, all]) => python(`${ABOUT_PARTS[name]} Name, chance and stars.`, `${name} = ${tupled(all.map((p) => tuple([double(p.name), p.chance, p.stars])))}`)),
     python(`${ABOUT.ranks} Name, chance and room.`, `RANKS = ${tupled(ranks.map((r) => tuple([double(r.name), r.chance, r.room])))}`),
     python(`${ABOUT.walks}\n# Set, kind, first pair, pairs, step over the pairs, faces, step over the faces.`, `WALKS = ${tupled(walks.map((w) => tuple(WALK.map((key) => w[key]))))}`),
+  ].join('\n'),
+);
+
+const blood = (about, declaration) => `/// ${about}\npriv const ${declaration}\n`;
+const shared = (about, declaration) => blood(about, declaration).replace('\npriv const', '\npub const');
+// A constant in Blood cannot hold lists of different lengths. So those are all in one list, and whatever owns some of them
+// knows where its own start.
+const starts = (lists) => lists.map((_, i) => lists.slice(0, i).flat().length);
+const lookLists = [...LOOKS, ...marks.map((m) => m.looks)];
+const lookStarts = starts(lookLists);
+const colourStarts = starts(allTracks.map(([colours]) => colours));
+const variantLists = [...accessories, ...marks].map((a) => a.variants.flat());
+const variantStarts = starts(variantLists);
+const variantsOf = (a, i) => `variants: Variants { first: ${variantStarts[i]}, count: ${a.variants.length}, colours: ${a.variants[0].length} }`;
+const rowsIn = (picture) => `[\n${lines(rowsOf(picture).map((r) => `b"${r}"`), 1, '            ')}        ]`;
+const padded = (list, length, empty) => `[${[...list, ...Array(length - list.length).fill(empty)].join(', ')}]`;
+const longest = (lists) => Math.max(...lists.map((l) => l.length));
+const [tapeRows, markRows, mostDyes] = [TAPES.map((t) => t.picture), marks.map((m) => m.picture), DYED_PAIRS.map((p) => p.dyes)].map(longest);
+if (new Set([...accessories, ...marks].flatMap((a, i) => a.variants.map((v) => `${i} ${v.length}`))).size !== variantLists.length) throw new Error('All variants of a thing need as many colours');
+writeFileSync(
+  path('blood/tables.blood'),
+  [
+    '/// The drawings, colours and chances. Written by design/settle.mjs. Do not change it by hand.\nnamespace peeks\n',
+    blood(ABOUT.salt, `SALT: str = ${double(SALT)}`),
+    blood('Hair, face, ink, cheek and tongue of every pair.', `COLOURS: [[u32; 5]; ${COLOURS.length}] = ${array(COLOURS.map((r) => `[${r.map(hex).join(', ')}]`))}`),
+    blood(ABOUT.haircuts, `HAIRCUTS: [[u8; 12]; ${SHAPES.haircuts.length}] = ${shapesIn(SHAPES.haircuts)}`),
+    blood(ABOUT.heads, `EARED_HEADS: [[u8; 12]; ${SHAPES.heads[1].length}] = ${shapesIn(SHAPES.heads[1])}`),
+    blood(ABOUT.high, `FIRST_HIGH_HEAD: u64 = ${SHAPES.firstHighHead}`),
+    blood('Stepping in from the left, for the first 10 columns, without ears or tufts.', `STEPS_PLAIN: [[u8; 10]; ${steps[0].length}] = ${shapesIn(steps[0])}`),
+    blood('The same with ears or tufts.', `STEPS_EARED: [[u8; 10]; ${steps[1].length}] = ${shapesIn(steps[1])}`),
+    blood(ABOUT.cuts, `CUTS: [[u8; 12]; ${SHAPES.cuts.length}] = ${shapesIn(SHAPES.cuts)}`),
+    blood(ABOUT.fringeHalves, `FRINGES: [[u8; 12]; ${SHAPES.fringes.length}] = ${shapesIn(SHAPES.fringes)}`),
+    blood('Eyes, gap, cheeks and mouth: first those for each choice of eyes, and then those of each mark.', `LOOKS: [[u8; 4]; ${lookLists.flat().length}] = ${array(lookLists.flat().map((k) => `[${[...k].join(', ')}]`), 8)}`),
+    blood('Where the looks of each choice of eyes start, and how many there are.', `EYE_LOOKS: [(u64, u64); ${LOOKS.length}] = [${LOOKS.map((l, i) => `(${lookStarts[i]}, ${l.length})`).join(', ')}]`),
+    blood(ABOUT.accessories, `ACCESSORIES: [Accessory; ${accessories.length}] = [\n${accessories.map((a, i) => `    Accessory {\n        name: "${a.name}",\n        over: .${['Nothing', 'CrookedGlasses', 'Glasses', 'EyePatch', 'Hood', 'Ghost'][a.over]},\n        picture: ${rowsIn(a.picture)},\n        stepping: ${a.stepping ? `.Some(${rowsIn(a.stepping)})` : '.None'},\n        ${variantsOf(a, i)},\n    },\n`).join('')}]`),
+    blood(ABOUT.ninja, `NINJA: u64 = ${ninja}`),
+    blood('The tracks of all variants, first those of the accessories and then those of the marks.', `VARIANT_TRACKS: [u64; ${variantLists.flat().length}] = ${array(variantLists.flat(), 20)}`),
+    blood('The most colours one picture can have.', `MAX_COLOURS: u64 = ${maxColours}`),
+    blood('For each track, where its colours start in TRACK_COLOURS, and which of them each pair takes.', `TRACKS: [Track; ${allTracks.length}] = ${array(allTracks.map(([, pairs], i) => `Track { first: ${colourStarts[i]}, pairs: "${characters(pairs).replaceAll('\\', '\\\\')}" }`))}`),
+    blood('The colours of all tracks.', `TRACK_COLOURS: [u32; ${allTracks.flatMap(([colours]) => colours).length}] = ${array(allTracks.flatMap(([colours]) => colours).map(hex), 10)}`),
+    blood(ABOUT.dyes, `DYES: [u32; ${DYES.length}] = [${DYES.map(hex).join(', ')}]`),
+    blood(ABOUT.dyedPairs, `DYED_PAIRS: [DyedPair; ${DYED_PAIRS.length}] = ${array(DYED_PAIRS.map(({ pair, dyes }) => `DyedPair { pair: ${pair}, count: ${dyes.length}, dyes: ${padded(dyes, mostDyes, 0)} }`))}`),
+    blood(ABOUT.cowSpots, `COW_SPOTS: [[u64; ${spots[0].length}]; ${spots.length}] = [${spots.map((rows) => `[${rows.join(', ')}]`).join(', ')}]`),
+    blood(ABOUT.dyed, `DYED: [(str, u64); ${DYED.length}] = ${array(DYED.map((d) => `("${d.name}", ${d.patterns})`), 4)}`),
+    blood(ABOUT.tapes, `TAPES: [Tape; ${TAPES.length}] = ${array(TAPES.map((t) => `Tape { name: "${t.name}", colours: ${lettersOf(t)}, picture: ${padded(t.picture.map(double), tapeRows, '""')} }`))}`),
+    blood(`${ABOUT.tapeTracks} They are here twice, to start at any of them.`, `TAPE_TRACKS: [u64; 8] = [${[...tapeTracks, ...tapeTracks].join(', ')}]`),
+    blood(`${ABOUT.marks} SPEC.md says what the numbers are.`, `MARKS: [Mark; ${marks.length}] = [\n${marks.map((m, i) => `    Mark {\n        name: "${m.name}",\n        eyes: ${m.eyes},\n        hair: ${!!m.hair},\n        column: ${m.column},\n        follows: ${m.follows},\n        row: ${m.row},\n        lowest: ${m.lowest},\n        highest: ${m.highest},\n        sides: b"${m.sides.padEnd(3, '.')}",\n        side_count: ${m.sides.length},\n        picture: ${padded(m.picture.map(double), markRows, '""')},\n        first_look: ${lookStarts[LOOKS.length + i]},\n        look_count: ${m.looks.length},\n        ${variantsOf(m, accessories.length + i)},\n    },\n`).join('')}]`),
+    shared(`${ABOUT.sets} Every release of new designs adds one.`, `NEWEST_SET: u32 = ${SETS.length}`),
+    shared(ABOUT.usual, `DEFAULT_SET: u32 = ${DEFAULT_SET}`),
+    shared(`${ABOUT.count} Valid numbers are below it.`, `COUNT: u32 = ${peeks}`),
+    blood(ABOUT.chances, `CHANCES: [[u32; ${KINDS.length}]; ${SETS.length}] = ${array(SETS.map((chances) => padded(chances, KINDS.length, 0)))}`),
+    blood(ABOUT.blocks, `BLOCKS: [Block; ${blocks.length}] = ${array(blocks.map((b) => `Block { set: ${b.set}, kind: ${b.kind}, pose: ${b.parts[0]}, wear: ${b.parts[1]}, head: ${b.parts[2]}, eyes: ${b.parts[3]}, extra: ${{ [NOTHING]: '.Nothing', [CAT_MOUTH]: '.CatMouth' }[b.accessory] ?? (b.accessory <= TAPED_HAIR ? `.Tape(${TAPED_HAIR - b.accessory})` : b.accessory < 0 ? `.Dyed(${dyed(b)})` : `.Accessory(${b.accessory})`)}, stars: ${b.stars}, start: ${b.start}, faces: ${b.faces}, first_pair: ${b.firstPair}, pairs: ${b.pairs}, named: ${b.named} }`))}`),
+    ...partLists.map(([name, all]) => shared(ABOUT_PARTS[name], `${name}: [Part; ${all.length}] = ${array(all.map((p) => `Part { name: "${p.name}", chance: ${float(p.chance)}, stars: ${p.stars} }`))}`)),
+    shared(ABOUT.ranks, `RANKS: [Rank; ${ranks.length}] = ${array(ranks.map((r) => `Rank { name: "${r.name}", chance: ${float(r.chance)}, room: ${r.room} }`))}`),
+    blood(ABOUT.walks, `WALKS: [Walk; ${walks.length}] = ${array(walks.map((w) => `Walk { set: ${w.set}, kind: ${w.kind}, first_pair: ${w.firstPair}, pairs: ${w.pairs}, pair_step: ${w.pairStep}, faces: ${w.faces}, face_step: ${w.faceStep} }`))}`),
   ].join('\n'),
 );
 

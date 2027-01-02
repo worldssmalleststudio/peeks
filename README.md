@@ -4,8 +4,8 @@ A little pixel face for every person, made from their email or user id.
 
 ![A wall of Peeks](assets/wall.svg)
 
-- **The same text always gives the same face**, on the web, in Rust and in Python, down to the pixel. Capital letters and
-  spaces at the ends make no difference, and everything else does.
+- **The same text always gives the same face**, on the web, in Rust, Python and Blood, down to the pixel. Capital letters
+  and spaces at the ends make no difference, and everything else does.
 - **954,258,504 different Peeks:** 3,608,874 faces, in 392 colour pairs. People can change the colours and keep their face.
 - **No network, no image files, no dependencies.** Everything is drawn on the spot as SVG or pixels.
 - **They can move.** That code is only loaded if you use it.
@@ -79,6 +79,22 @@ svg = peek.svg(size=48, title="Mia")
 
 More in [python/README.md](python/README.md).
 
+## Blood
+
+```sh
+blood pkg add github:worldssmalleststudio/peeks@blood-v0.2.0 --path blood --name peeks
+```
+
+```blood
+let peek = peeks.Peek.of("mia@example.com")
+assert peek.number() == 201069322
+let svg = peek.svg(size: .Some(48), title: "Mia")
+```
+
+Made with Blood 0.0.28. Blood changes a lot before its 1.0, so use that version.
+
+More in [blood/README.md](blood/README.md).
+
 ## Two people can get the same Peek
 
 The number comes from the text alone, and a hash cannot promise that two texts never meet. Any two people have a chance of about
@@ -119,7 +135,8 @@ async function givePeek(user) {
 
   For the next 50, ask for more and leave out the ones you had: `candidates(first, 100).slice(50)`, with the same first number.
 
-  In Rust that is `peek.candidates().take(50)`, and in Python `islice(peek.candidates(), 50)`.
+  In Rust that is `peek.candidates().take(50)`, and in Python `islice(peek.candidates(), 50)`. In Blood, loop over
+  `peek.candidates()` and stop after 50.
 - If a Peek is taken, the next one has the same rank, but another face and other hair. So nobody gets a near copy.
 - Commons run out at about 83 million people in one app. After that, new people get something rarer.
 - Look in your database again when somebody changes their colours. Another person can have that face in those colours.
@@ -224,14 +241,15 @@ When there is a second set, this is how to ask for the designs of set 1:
 | React | `<Peek name={email} set={1} />` |
 | Rust | `Peek::of_set(email, 1)`, `Peek::from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 | Python | `Peek.of(email, 1)`, `Peek.from_id(id, 1)`, `peek.next_free(is_taken, 1)` |
+| Blood | `Peek.of_set(email, 1)`, `Peek.from_id_of_set(id, 1)`, `peek.candidates_of_set(1)` |
 
 ## Working on Peeks
 
-You need Rust, Python 3.11 or later, and Node 22 or later.
+You need Rust, Python 3.11 or later, and Node 22 or later. For the Blood package you also need Blood 0.0.28.
 
 ```sh
 cd js && npm ci && cd ..
-./test.sh                 # all three test suites, in under a minute
+./test.sh                 # all test suites, the one of Blood only if you have it
 ./test.sh full            # looks at very many more Peeks and takes minutes, GitHub does it too
 cd js && npm run demo     # builds demo/dist/index.html, open it in a browser
 ```

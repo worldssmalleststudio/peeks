@@ -1,0 +1,7 @@
+/// `peeks.examples`: prints the number and the SVG for a name.
+Package {
+    name: "peeks.examples"
+    entry: "peeks.examples.main"
+    caps: [.Env, .Stdio]
+    deps: [Dep { name: "peeks" }]
+}

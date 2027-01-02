@@ -1,0 +1,16 @@
+/// Which designs somebody can get.
+namespace peeks
+
+/// The set for somebody who joined at a certain time, for apps that do not save the number.
+///
+/// `upgrades` are the times when your app itself went over to set 2, set 3 and so on, in that order.
+/// If it started with set 2, put the day it started first. Any type for times will do.
+pub fn set_for<T: std.Ord>(joined: T, upgrades: [T]) -> u32 {
+    let set: u32 = 1
+    for time in upgrades {
+        if time <= joined { set += 1 }
+    }
+    set
+}
+
+priv fn set_exists(set: u32) -> bool { set >= 1 && set <= NEWEST_SET }

@@ -1,0 +1,5 @@
+/// The example is a package of its own, so nobody who adds `peeks` gets it too.
+Workspace {
+    members: [".", "examples"]
+    toolchain: "0.0.28"
+}

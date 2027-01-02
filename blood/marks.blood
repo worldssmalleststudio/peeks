@@ -1,0 +1,47 @@
+/// Tears, stickers and mufflers.
+namespace peeks
+
+/// A tear, a sticker or a muffler on one face.
+@derive(Copy)
+priv struct Chosen {
+    /// The position in MARKS.
+    mark: u64
+    look: Look
+    variant: u64
+    /// 0 is both, 1 left and 2 right.
+    side: u64
+}
+
+priv fn choices_of(mark: u64) -> u64 {
+    MARKS[mark].look_count * MARKS[mark].variants.count * MARKS[mark].side_count
+}
+
+/// How many choices a block has. Some need a head with only hair.
+priv fn mark_choices(block: u64) -> u64 {
+    let b = BLOCKS[block]
+    let only_hair = (b.head == 0 || b.head == 2) && !(b.extra is .Accessory(_))
+    let choices: u64 = 0
+    for i in 0..MARKS.len() {
+        if MARKS[i].eyes == b.eyes && (only_hair || !MARKS[i].hair) { choices += choices_of(i) }
+    }
+    choices
+}
+
+/// One of those choices.
+priv fn choose_mark(eyes: u64, choice: u64) -> Chosen {
+    let left = choice
+    let mark: u64 = 0
+    while MARKS[mark].eyes != eyes || left >= choices_of(mark) {
+        if MARKS[mark].eyes == eyes { left -= choices_of(mark) }
+        mark += 1
+    }
+    let m = MARKS[mark]
+    let rest = left / m.look_count
+    let side: u8 = m.sides[rest / m.variants.count] - '0'
+    Chosen {
+        mark,
+        look: look_at(m.first_look + left % m.look_count),
+        variant: rest % m.variants.count,
+        side: side.to_u64(),
+    }
+}
